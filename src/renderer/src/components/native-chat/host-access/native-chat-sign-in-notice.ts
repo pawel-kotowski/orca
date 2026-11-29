@@ -118,6 +118,16 @@ function signInDescription(
   t: Translate
 ): string {
   if (!signIn.loginCommand) {
+    // Named, so a press never signs in an account the user did not mean.
+    if (signIn.accountEmail) {
+      return t(
+        'components.native-chat.signInNotice.signsInClaudeAccountEmail',
+        'Signs in {{email}}',
+        {
+          email: signIn.accountEmail
+        }
+      )
+    }
     return t(
       'components.native-chat.signInNotice.signsInClaudeAccount',
       'Signs in this Claude account'

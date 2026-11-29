@@ -1,10 +1,9 @@
-import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store/index'
 import { useAppStoreWithHostStatuses } from '@/store/slices/runtime-status/views/use-runtime-status-view'
-import { signInToClaudeAccount } from '@/lib/provider-accounts/claude-account-sign-in'
 import { getRendererAppPlatform } from '@/app-shell/platform/renderer-app-platform'
 import { readAgentInventoryForTarget } from '@/lib/agent-session/launch/inventory/agent-detection-target-inventory'
 import { runtimeHostPlatform } from '@/components/terminal-pane/pty-transport/host-ownership/pty-owner-machine-platform'
@@ -29,6 +28,9 @@ import {
 import type { AgentCliUpdateView } from '@/components/agent-cli-update/use-agent-cli-update'
 import { useNativeChatCliUpdate } from './native-chat-cli-update'
 import { openAgentSettingsAction } from '@/components/settings/navigation/open-agent-settings'
+import { useStructuredClaudeAccount } from '../native-chat-structured-claude-account'
+import { nativeChatSignInAccountId } from './native-chat-sign-in-account-id'
+import { useManagedClaudeSignIn } from './native-chat-managed-claude-sign-in'
 
 const SIGN_IN_FAILURE_KINDS: ReadonlySet<string> = new Set([
   'notSignedIn',
@@ -68,6 +70,8 @@ export type NativeChatSignIn = {
   signedIn?: boolean
   signIn: () => void
   loginCommand?: string
+  /** The managed account Sign in signs in, so the notice can name it. */
+  accountEmail?: string
 }
 
 type NativeChatInstall = {
@@ -131,44 +135,10 @@ export function nativeChatSetupAction(
   return undefined
 }
 
-/** Offer selected-account sign-in until successful, then report signed in until the failure or failure-row count changes. */
-function useManagedClaudeSignIn(
-  accountId: string | null,
-  failure: unknown,
-  failureRows: number
-): NativeChatSignIn | null {
-  const [signingIn, setSigningIn] = useState(false)
-  // Why a ref: the notice and a transcript row both sign in, and state lags a double press.
-  const signingInRef = useRef(false)
-  const [signedInFor, setSignedInFor] = useState<{ failure: unknown; rows: number } | null>(null)
-  const signIn = useCallback(() => {
-    if (!accountId || signingInRef.current) {
-      return
-    }
-    signingInRef.current = true
-    setSigningIn(true)
-    void signInToClaudeAccount(accountId)
-      .then((signedIn) => {
-        if (signedIn) {
-          setSignedInFor({ failure, rows: failureRows })
-        }
-      })
-      .finally(() => {
-        signingInRef.current = false
-        setSigningIn(false)
-      })
-  }, [accountId, failure, failureRows])
-  const signedInSinceFailure =
-    signedInFor !== null && signedInFor.failure === failure && signedInFor.rows === failureRows
-  // Why memoized: rows read it through context, and a chat re-renders on every streamed token.
-  return useMemo(
-    () => (accountId ? { signingIn, signedIn: signedInSinceFailure, signIn } : null),
-    [accountId, signedInSinceFailure, signingIn, signIn]
-  )
-}
-
 type NativeChatHostSetupInput = {
   agent: string
+  tabId: string
+  sessionId: string
   target: RuntimeClientTarget
   worktreeId: string | null
   groupId?: string
@@ -185,15 +155,36 @@ function useNativeChatSignIn(
   terminal: NativeChatHostCommandTerminal | null
 ): NativeChatSignIn | null {
   // Why local only: the hidden sign-in runs on this device, and Claude chats run on its host.
-  const accountId = useAppStore((s) =>
+  const managedChat =
     input.agent === 'claude' && input.target.kind === 'local' && input.account !== 'system'
-      ? (s.settings?.activeClaudeManagedAccountIdsByRuntime?.host ??
-        s.settings?.activeClaudeManagedAccountId ??
-        null)
-      : null
+  const { agent, tabId, sessionId, target, worktreeId } = input
+  const scope = useMemo(
+    () =>
+      managedChat
+        ? {
+            kind: 'structured' as const,
+            agent,
+            tabId,
+            sessionId,
+            target,
+            worktreeId,
+            botName: null
+          }
+        : null,
+    [managedChat, agent, tabId, sessionId, target, worktreeId]
+  )
+  // The account this chat launches on, as the footer names it: never the host-wide selection
+  // when the workspace or its project has its own.
+  const hostAccount = useStructuredClaudeAccount(scope)
+  const accountId = useAppStore((s) =>
+    managedChat ? nativeChatSignInAccountId(s.settings, { hostAccount, worktreeId }) : null
+  )
+  const accountEmail = useAppStore(
+    (s) => s.settings?.claudeManagedAccounts?.find((entry) => entry.id === accountId)?.email
   )
   const managed = useManagedClaudeSignIn(
     accountId,
+    accountEmail,
     input.failure,
     input.startFailures.filter((fact) => isNativeChatSignInFailureKind(fact.kind)).length
   )
@@ -222,7 +213,6 @@ function useNativeChatSignIn(
     remote: input.target.kind !== 'local',
     shell
   })
-  const { agent } = input
   const viaTerminal = useMemo(
     () =>
       command && terminal

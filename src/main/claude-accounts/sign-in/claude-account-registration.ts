@@ -97,6 +97,13 @@ export class ClaudeAccountRegistration {
       managedAuthRuntime: target.runtime ?? 'host',
       wslDistro: target.runtime === 'wsl' ? (target.wslDistro ?? null) : null
     } as const
+    // Why: saving would relabel the account as whoever signed in, so its workspaces would run on a
+    // subscription nobody chose for them. The same email in another organization is still its owner.
+    if (saved && !isSameClaudeEmail(saved.email, login.email)) {
+      throw new Error(
+        `You signed in as ${describeLogin(login)}, but this account is ${describeLogin(saved)}. Orca kept the account as ${saved.email}, but Claude wrote that login into its folder: sign in again as ${saved.email}.`
+      )
+    }
     if (
       // A saved account may sign in again as itself even when another folder now shares its login.
       !(saved && isSameClaudeLogin(saved, login)) &&
@@ -150,6 +157,10 @@ function signInTarget(request: ClaudeAccountSelectionTarget): ClaudeAccountSelec
   return target.runtime === 'wsl'
     ? { runtime: 'wsl', wslDistro: target.wslDistro }
     : { runtime: 'host' }
+}
+
+function isSameClaudeEmail(left: string, right: string): boolean {
+  return left.trim().toLowerCase() === right.trim().toLowerCase()
 }
 
 // Same-email rows differ only by organization, so name it when known.
