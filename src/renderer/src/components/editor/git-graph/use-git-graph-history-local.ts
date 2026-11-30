@@ -14,6 +14,10 @@ import type {
   GitHistoryRefs,
   GitHistoryResult
 } from '../../../../../shared/git/history/git-history-types'
+import {
+  gitGraphHistoryRetryDelayMs,
+  isRetryableGitGraphHistoryError
+} from './git-graph-history-retry-local'
 
 export const GIT_GRAPH_PAGE_SIZE = 200
 
@@ -60,6 +64,10 @@ export function useClassicGitGraphHistory(
     setState(loadedByKey.get(cacheKey) ?? EMPTY)
   }
   const requestRef = useRef(0)
+  // A busy or reconnecting box: the graph stays "Loading" and asks again by itself.
+  const retryRef = useRef<{ timer?: ReturnType<typeof setTimeout>; attempt: number }>({
+    attempt: 0
+  })
   const stateRef = useRef(state)
   stateRef.current = state
 
@@ -69,6 +77,7 @@ export function useClassicGitGraphHistory(
         return
       }
       const requestId = ++requestRef.current
+      clearTimeout(retryRef.current.timer)
       const skip = append ? stateRef.current.items.length : 0
       // Why the first page's token: later pages walk the same revisions it pinned on the host.
       const historyToken = append ? stateRef.current.result?.historyToken : undefined
@@ -98,6 +107,7 @@ export function useClassicGitGraphHistory(
           void loadRef.current(false)
           return
         }
+        retryRef.current.attempt = 0
         setState((prev) => {
           const next = {
             loading: false,
@@ -114,6 +124,19 @@ export function useClassicGitGraphHistory(
         if (requestRef.current !== requestId) {
           return
         }
+        if (isRetryableGitGraphHistoryError(error)) {
+          const retry = retryRef.current
+          retry.timer = setTimeout(
+            () => {
+              if (requestRef.current === requestId) {
+                void loadRef.current(append)
+              }
+            },
+            gitGraphHistoryRetryDelayMs(retry.attempt++)
+          )
+          return
+        }
+        retryRef.current.attempt = 0
         setState((prev) => ({
           ...prev,
           loading: false,
@@ -135,6 +158,8 @@ export function useClassicGitGraphHistory(
     }
     void load(false)
   }, [cacheKey, head, load])
+
+  useEffect(() => () => clearTimeout(retryRef.current.timer), [])
 
   const refresh = useCallback(() => void load(false), [load])
   const loadMore = useCallback(() => {

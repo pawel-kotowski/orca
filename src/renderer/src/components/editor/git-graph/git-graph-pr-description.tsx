@@ -197,7 +197,7 @@ export function GitGraphPullRequestDescription({
       </div>
       {open && (
         <div
-          className="mt-1 mr-1 rounded-md border border-border bg-background/70 px-4 py-3 text-sm leading-relaxed text-foreground"
+          className="mt-1 mr-1 rounded-md border border-border bg-background/70 px-4 py-3 text-xs leading-relaxed text-foreground"
           onClick={(event) => event.stopPropagation()}
         >
           {loaded.status === 'loading' && (
@@ -223,7 +223,13 @@ export function GitGraphPullRequestDescription({
                 bodyImageUrls={details.bodyImageUrls}
                 variant="document"
                 githubRepo={gitGraphPullRequestRepo(link)}
-                className="min-w-0 max-w-full overflow-hidden break-words [&_a]:break-all [&_code]:break-words [&_pre]:max-w-full"
+                className={cn(
+                  'min-w-0 max-w-full overflow-hidden break-words [&_a]:break-all [&_code]:break-words [&_pre]:max-w-full',
+                  // The graph's rows are text-xs scaled by its zoom; the document renderer's fixed
+                  // pixel headings and tables would stand out at any zoom, so they follow the body
+                  // here (Paweł, 2026-11-30: "font size is not in line ... its too big now").
+                  '[&_h1]:text-[1.3em] [&_h2]:text-[1.2em] [&_h3]:text-[1.1em] [&_table]:text-[1em] [&_pre]:text-[0.95em] [&_code]:text-[0.95em]'
+                )}
               />
             ) : (
               <span className="italic text-muted-foreground">No description provided.</span>
