@@ -5,6 +5,8 @@ import { claudeConfigDirEnv } from '../../claude-accounts/session-login/claude-h
 import { claudeStateFileAsync } from '../../claude-accounts/sign-in/claude-account-folder'
 import type { AgentHookServer } from '../server/agent-hook-server'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
+import { antigravityIdleCompactionLimitSpent } from './idle-compaction-account-limit'
+import { resolveAntigravityTranscriptPath } from './idle-compaction-antigravity-facts-local'
 import { readIdleCompactionSessionFacts } from './idle-compaction-session-facts'
 import { structuredIdleCompactionTarget } from './idle-compaction-structured-chat'
 import { IDLE_COMPACTION_MIN_TOKENS, IdleCompactionScheduler } from './idle-compaction-scheduler'
@@ -98,6 +100,12 @@ export function installIdleCompaction(
         ? claudeAllowsIdleCompaction(transcriptPath, accountDir)
         : Promise.resolve(true),
     readFacts: readIdleCompactionSessionFacts,
+    resolveTranscriptPath: (agent, sessionId) =>
+      agent === 'antigravity' ? resolveAntigravityTranscriptPath(sessionId) : Promise.resolve(null),
+    limitSpent: (agent) =>
+      agent === 'antigravity'
+        ? antigravityIdleCompactionLimitSpent(getRuntime()?.getUsageRateLimits() ?? null)
+        : Promise.resolve(false),
     terminalHandle: (paneKey) => getRuntime()?.getTerminalHandleForPaneKey(paneKey) ?? null,
     inputHold: (handle) => {
       const runtime = getRuntime()

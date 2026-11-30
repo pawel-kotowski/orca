@@ -49,6 +49,8 @@ import { antigravityChatRulesMeta } from './antigravity-chat-rules'
 import { discardAntigravityListingSession } from './antigravity-listing-session'
 import { parseAgyModelListing } from './antigravity-model-listing'
 import { managedRuntimeReleasesRevision } from '../node-runtime/managed-runtime-installation'
+import { ANTIGRAVITY_WORKSPACE_ACCOUNT_ENV } from '../../shared/antigravity-workspace-account'
+import { prepareAntigravityAccountForLaunch } from './native-account-launch'
 import {
   AGY_SKIP_PERMISSIONS_FLAG,
   antigravityHostAcpChecksRevision,
@@ -123,6 +125,8 @@ const ANTIGRAVITY_MANAGED_LAUNCH_SPEC = {
     discardSession: discardAntigravityListingSession
   },
   instructions: deliverAntigravityInstructions,
+  compaction: true,
+  compactionInstructions: true,
   transcriptImport: ANTIGRAVITY_TRANSCRIPT_IMPORT,
   sessionHistory: ANTIGRAVITY_SESSION_HISTORY,
   privateTempDirectory: true,
@@ -186,6 +190,15 @@ const ANTIGRAVITY_HOST_LAUNCH_SPEC: AcpLaunchSpec = {
         throw new Error("this chat runs on the host's agy")
       }
       return env
+    },
+    prepare: async (env) => {
+      if (env[ANTIGRAVITY_WORKSPACE_ACCOUNT_ENV]?.trim()) {
+        await prepareAntigravityAccountForLaunch({
+          launchAgent: 'antigravity',
+          env,
+          envIsComplete: true
+        })
+      }
     }
   },
   minimumVersions: [ANTIGRAVITY_HOST_ACP_MINIMUM_VERSION],

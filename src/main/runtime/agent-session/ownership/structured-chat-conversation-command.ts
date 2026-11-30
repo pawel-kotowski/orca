@@ -1,4 +1,13 @@
-const FLAGS = new Set(['--resume', '-r', '--session-id', '--session', '-s', '--conversation'])
+const FLAGS = new Set([
+  '--resume',
+  '-resume',
+  '-r',
+  '--session-id',
+  '--session',
+  '-s',
+  '--conversation',
+  '-conversation'
+])
 
 /** The words of each command in a line, quotes off. A `ps` line has none, so it is read plainly too. */
 function commandsOf(line: string): string[][] {

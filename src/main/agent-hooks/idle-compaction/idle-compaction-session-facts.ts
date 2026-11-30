@@ -1,10 +1,17 @@
 import { open } from 'node:fs/promises'
+import { antigravitySessionFacts } from './idle-compaction-antigravity-facts-local'
 
 /** Agents whose session file says how full the context is, and which read `/compact`. */
-export type IdleCompactionAgent = 'claude' | 'codex' | 'omp' | 'pi'
+export type IdleCompactionAgent = 'claude' | 'codex' | 'omp' | 'pi' | 'antigravity'
 
 export function isIdleCompactionAgent(agent: string | undefined): agent is IdleCompactionAgent {
-  return agent === 'claude' || agent === 'codex' || agent === 'omp' || agent === 'pi'
+  return (
+    agent === 'claude' ||
+    agent === 'codex' ||
+    agent === 'omp' ||
+    agent === 'pi' ||
+    agent === 'antigravity'
+  )
 }
 
 /** What an agent's session file says about its context since a turn ended. */
@@ -181,5 +188,7 @@ export async function readIdleCompactionSessionFacts(
     case 'omp':
     case 'pi':
       return piSessionFacts(rows, since)
+    case 'antigravity':
+      return antigravitySessionFacts(rows, since)
   }
 }

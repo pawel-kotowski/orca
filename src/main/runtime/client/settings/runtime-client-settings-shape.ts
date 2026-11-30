@@ -110,6 +110,8 @@ export type RuntimeClientSettingsUpdate = Pick<
   | 'workspaceCleanupPolicy'
   | 'claudeAccountDefaultByRepoId'
   | 'claudeAccountByWorktreeId'
+  | 'antigravityAccountDefaultByRepoId'
+  | 'antigravityAccountByWorktreeId'
   | 'nativeChatAppearance'
   | 'appFontFamily'
   | 'browserProfileScope'

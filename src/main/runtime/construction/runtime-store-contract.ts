@@ -212,6 +212,8 @@ export type RuntimeStore = {
     voice?: VoiceSettings
     claudeAgentTeamsMode?: GlobalSettings['claudeAgentTeamsMode']
     claudeAccountByWorktreeId?: GlobalSettings['claudeAccountByWorktreeId']
+    antigravityAccountByWorktreeId?: GlobalSettings['antigravityAccountByWorktreeId']
+    antigravityAccountDefaultByRepoId?: GlobalSettings['antigravityAccountDefaultByRepoId']
     claudeAccountSwitchRunningSessions?: GlobalSettings['claudeAccountSwitchRunningSessions']
     // Read query-responder kill switches per ingested chunk to capture reply ownership.
     terminalMainSideEffectAuthority?: GlobalSettings['terminalMainSideEffectAuthority']

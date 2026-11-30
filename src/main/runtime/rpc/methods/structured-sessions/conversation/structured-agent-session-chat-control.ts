@@ -19,6 +19,7 @@ import { sendAgentTurn } from '../../../../orchestration/turn-delivery/send-agen
 import { defineMethod, type RpcContext } from '../../../core'
 import { resolveStructuredWorkerIdentity } from '../../../../orchestration/terminal-authority/structured-sessions/structured-worker-authority'
 import { claudeChatProfileArgsRefusal } from '../../../../../claude/structured/launch/claude-chat-launch-profile'
+import { antigravityChatProfileArgsRefusal } from '../../../../../antigravity/antigravity-chat-launch-profile-local'
 import {
   requireInstalledStructuredHost,
   structuredCallerFor
@@ -90,13 +91,23 @@ export type ChatLaunchFacts = {
  *  one) leaves the chat with; refused when its arguments are Orca's own. */
 export function nextChatLaunchProfile(
   current: ChatLaunchProfile | null,
-  change: { profile?: ChatLaunchProfile; claudeConfigDir?: string }
+  change: { profile?: ChatLaunchProfile; claudeConfigDir?: string },
+  agent: string = 'claude'
 ): ChatLaunchProfile {
   const next = {
     ...(change.profile ?? current),
     ...(change.claudeConfigDir ? { claudeConfigDir: change.claudeConfigDir } : {})
   }
-  const refusal = claudeChatProfileArgsRefusal(next.args ?? [])
+  if (agent === 'antigravity' && next.claudeConfigDir) {
+    throw new Error('invalid_argument: --claude-config-dir is for Claude chats only.')
+  }
+  const args = next.args ?? []
+  const refusal =
+    agent === 'claude'
+      ? claudeChatProfileArgsRefusal(args)
+      : agent === 'antigravity'
+        ? antigravityChatProfileArgsRefusal(args)
+        : null
   if (refusal) {
     throw new Error(`invalid_argument: ${refusal}`)
   }
@@ -224,12 +235,17 @@ export const STRUCTURED_AGENT_SESSION_CHAT_CONTROL_METHODS = [
       const { claudeConfigDir, profile } = params
       const sessionId = chatOf(params, ctx)
       const host = await requireInstalledStructuredHost(ctx, sessionId)
-      if (!host.deps.store.getRecord(sessionId)) {
+      const record = host.deps.store.getRecord(sessionId)
+      if (!record) {
         throw new Error('agent_session_identity_required: no chat with this session id')
       }
       chatLaunchProfiles().set(
         sessionId,
-        nextChatLaunchProfile(chatLaunchProfileFor(sessionId), { profile, claudeConfigDir })
+        nextChatLaunchProfile(
+          chatLaunchProfileFor(sessionId),
+          { profile, claudeConfigDir },
+          record.provider
+        )
       )
       if (host.childAccountHome(sessionId) === undefined) {
         return { outcome: 'next_start' as const }

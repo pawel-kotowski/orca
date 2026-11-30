@@ -144,6 +144,8 @@ export type WorktreeCreationRequest = {
   setupOnly?: boolean
   /** Claude account saved as the new workspace's own before its terminals or chat start. */
   claudeAccountId?: string
+  /** Antigravity account saved as the new workspace's own before its terminals or chat start. */
+  antigravityAccountId?: string
 }
 
 export type PendingVmEnvironmentCheck = {

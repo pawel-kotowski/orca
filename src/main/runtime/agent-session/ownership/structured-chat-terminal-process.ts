@@ -5,6 +5,7 @@ import {
 } from '../../../../shared/process-observation/tables/process-table-index'
 import { recognizeAgentProcessFromCommandLine } from '../../../../shared/agent-status/process/agent-process-recognition'
 import { readClaudeSessionRecords } from './claude-session-records'
+import { readAntigravitySessionHolders } from '../../../antigravity/live-antigravity-session-holder-local'
 import { commandResumesConversation } from './structured-chat-conversation-command'
 import {
   confirmRootShellAloneFromProcessTable,
@@ -28,6 +29,7 @@ export type TerminalProcesses = {
 
 const CLAUDE_SERVICE = /\bclaude(\.exe)? daemon run\b|\/claude\/versions\/\S+ daemon run\b/
 const CLAUDE_BACKGROUND = /\bbg-(spare|pty-host)\b/
+const ANTIGRAVITY_PROCESS = /\bagy(?:\.exe)?\b|antigravity/i
 
 /** This machine's processes, read once for everything that looks at them now. */
 export async function readTerminalProcesses(): Promise<TerminalProcesses> {
@@ -36,6 +38,13 @@ export async function readTerminalProcesses(): Promise<TerminalProcesses> {
     // After the processes, so that one on its way to the background was still in the foreground
     // there or has its record by now.
     const records = await readClaudeSessionRecords((pid) => index.byPid.has(pid)).catch(() => null)
+    const agyPids = [...index.byPid.values()]
+      .filter((row) => !row.stat?.startsWith('Z') && ANTIGRAVITY_PROCESS.test(row.command))
+      .map((row) => row.pid)
+    const antigravityHolders = await readAntigravitySessionHolders({
+      live: (pid) => index.byPid.has(pid),
+      candidatePids: agyPids
+    }).catch(() => null)
     const interactive = paneAgentProcess()
     // A one-shot `claude -p --resume … &` writes the conversation too.
     const isAgent = (row: { command: string; stat?: string }) =>
@@ -59,12 +68,22 @@ export async function readTerminalProcesses(): Promise<TerminalProcesses> {
         if ([...index.byPid.values()].some((row) => !apart.has(row.pid) && names(row, id))) {
           return true
         }
-        if (agent !== 'claude') {
-          return false
-        }
         const runs = (pid: number, kind: RegExp) => {
           const row = index.byPid.get(pid)
           return row !== undefined && !row.stat?.startsWith('Z') && kind.test(row.command)
+        }
+        if (agent === 'antigravity') {
+          if (antigravityHolders === null) {
+            return null
+          }
+          return antigravityHolders.some(
+            ({ sessionId, pid }) =>
+              sessionId === id &&
+              (pid === null || (!apart.has(pid) && runs(pid, ANTIGRAVITY_PROCESS)))
+          )
+        }
+        if (agent !== 'claude') {
+          return false
         }
         if (records?.some(({ pid, sessionId }) => sessionId === id && runs(pid, /claude/i))) {
           return true

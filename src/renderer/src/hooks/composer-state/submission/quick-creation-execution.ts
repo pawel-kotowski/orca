@@ -163,7 +163,8 @@ export function useQuickCreationExecution(input: QuickCreationExecutionInput) {
         launchInputs: options?.launchInputs,
         legacyLaunchInputs: options?.legacyLaunchInputs,
         ephemeralVm: Boolean(ephemeralVmRecipe),
-        claudeAccountId: options?.claudeAccountId
+        claudeAccountId: options?.claudeAccountId,
+        antigravityAccountId: options?.antigravityAccountId
       })
 
       if (isSubmissionCancelled()) {
@@ -240,7 +241,8 @@ export function useQuickCreationExecution(input: QuickCreationExecutionInput) {
         quickTelemetry: quickStartup.telemetry,
         suppressTerminalFocusOnCompletion: createMultiple,
         setupOnly: options?.setupOnly === true,
-        claudeAccountId: options?.claudeAccountId
+        claudeAccountId: options?.claudeAccountId,
+        antigravityAccountId: options?.antigravityAccountId
       })
 
       if (isSubmissionCancelled()) {

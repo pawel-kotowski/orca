@@ -18,12 +18,13 @@ export function structuredTerminalSwitch(
   scope: Pick<NativeChatStructuredAccountScope, 'agent' | 'worktreeId' | 'botName'>
 ): StructuredTerminalSwitch {
   const { agent } = scope
-  if (!scope.worktreeId || !isAiVaultAgent(agent) || !agentForksConversations(agent)) {
+  if (!scope.worktreeId || !isAiVaultAgent(agent)) {
     return null
   }
-  return scope.botName === null && adoptsCliConversations(agent) && !agentForksThroughChat(agent)
-    ? 'same'
-    : 'copy'
+  if (scope.botName === null && adoptsCliConversations(agent) && !agentForksThroughChat(agent)) {
+    return 'same'
+  }
+  return agentForksConversations(agent) ? 'copy' : null
 }
 
 /**

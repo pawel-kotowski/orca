@@ -41,6 +41,7 @@ import {
 import { prepareCreatedWorktreeActivation } from '@/lib/workspace/creation/worktree-creation-initial-tabs'
 import type { UISlice } from '@/store/slices/ui/ui-slice-contract'
 import { saveWorkspaceClaudeAccount } from '@/lib/workspace-claude-account'
+import { saveWorkspaceAntigravityAccount } from '@/lib/workspace-antigravity-account-local'
 import { showActivityTabsForLaunch } from '@/lib/activity-workbench-visibility'
 
 export async function executeWorktreeCreation(
@@ -161,6 +162,9 @@ export async function executeWorktreeCreation(
   if (preparedRequest.claudeAccountId) {
     // Saved before any terminal or chat starts, so every launch here reads it.
     await saveWorkspaceClaudeAccount(worktree.id, preparedRequest.claudeAccountId)
+  }
+  if (preparedRequest.antigravityAccountId) {
+    await saveWorkspaceAntigravityAccount(worktree.id, preparedRequest.antigravityAccountId)
   }
 
   if (!structuredLaunch) {

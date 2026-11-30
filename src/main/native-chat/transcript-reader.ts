@@ -10,6 +10,7 @@ import { errorMessage } from '../../shared/errors/error-message'
 import { resolveSessionFilePath, type ResolveSessionFileOptions } from './session-file-resolver'
 import { openTranscriptReadStream } from './transcript-filesystem/wsl-transcript-fs-access'
 import { wslTranscriptFsRefusal } from './transcript-filesystem/wsl-transcript-fs-error'
+import { decodeAntigravityChatTranscriptLine } from './transcript-decoding/transcript-line-decoders-antigravity-chat-local'
 import { decodeClaudeChatTranscriptLine } from './transcript-decoding/transcript-line-decoders-claude'
 import { decodeCodexTranscriptLine } from './transcript-decoding/transcript-line-decoders-codex'
 import { decodeGrokTranscriptLine } from './transcript-decoding/transcript-line-decoders-grok'
@@ -79,6 +80,15 @@ export async function readNativeChatTranscript(
     if (transcriptAgent === 'omp') {
       return {
         messages: await readTranscript(filePath, decodeOmpTranscriptLine, options.sourceOrder)
+      }
+    }
+    if (transcriptAgent === 'antigravity') {
+      return {
+        messages: await readTranscript(
+          filePath,
+          decodeAntigravityChatTranscriptLine,
+          options.sourceOrder
+        )
       }
     }
     return { error: `Unsupported agent for Chat UI transcript: ${agent}` }

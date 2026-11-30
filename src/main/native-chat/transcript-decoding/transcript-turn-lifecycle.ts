@@ -7,6 +7,7 @@ import { asRecord } from '../../ai-vault/parsing/session-record-fields'
 import { extractString } from '../../../shared/text/trimmed-string'
 import { parseJsonObject } from '../../ai-vault/parsing/session-json-object'
 import { timestampMs } from '../../ai-vault/parsing/session-record-time'
+import { decodeAntigravityTurnLifecycle } from './transcript-line-decoders-antigravity-chat-local'
 import { decodeClaudeTranscriptLine } from './transcript-line-decoders-claude'
 import { isClaudeTaskNotificationRecord } from './transcript-line-decoders-claude-local'
 import {
@@ -30,6 +31,9 @@ export function nativeChatTurnLifecycleDecoderForAgent(
   }
   if (transcriptAgent === 'claude') {
     return decodeClaudeTurnLifecycle
+  }
+  if (transcriptAgent === 'antigravity') {
+    return decodeAntigravityTurnLifecycle
   }
   return null
 }

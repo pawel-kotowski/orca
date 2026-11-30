@@ -35,6 +35,7 @@ import {
   claudeVersionedModelId
 } from './claude-terminal-model-identity'
 import { useClaudeTerminalSessionStart } from './use-claude-terminal-session-start'
+import { takeAntigravityTerminalSessionReport } from './antigravity-terminal-session-options-local'
 
 import { enqueueSessionOptionSettingsWrite } from '../native-chat-session-option-settings-write'
 
@@ -130,8 +131,8 @@ export function useNativeChatSessionOptions(args: {
   ])
 
   useEffect(() => {
-    // Claude uses terminal-frame evidence; other agents report model IDs in status hooks.
-    if (!surface || agent === 'claude' || !reportedModel || !targetPtyId) {
+    // Claude uses terminal-frame evidence; other agents report model IDs in status hooks (or transcript for Antigravity).
+    if (!surface || agent === 'claude' || !targetPtyId) {
       return
     }
     const catalog = getAgentSessionOptionCatalog(agent)
@@ -141,6 +142,21 @@ export function useNativeChatSessionOptions(args: {
     const models =
       (discoveryContext ? readNativeChatEnrichedModels(agent, discoveryContext.hostKey) : null) ??
       catalog.models
+    if (agent === 'antigravity') {
+      const report = takeAntigravityTerminalSessionReport(appliedReportByPty, targetPtyId, models, {
+        reportedModel,
+        transcriptModel,
+        reportedEffort,
+        sessionId: reportingSessionId
+      })
+      if (report) {
+        surface.reportSessionOptions(report.values, report.forNewModel)
+      }
+      return
+    }
+    if (!reportedModel) {
+      return
+    }
     // A new agent or session in the same terminal reports afresh, even the same model.
     const report = takeNativeChatStatusReport(
       appliedReportByPty,
@@ -164,7 +180,8 @@ export function useNativeChatSessionOptions(args: {
     reportedModel,
     reportingSessionId,
     surface,
-    targetPtyId
+    targetPtyId,
+    transcriptModel
   ])
 
   useEffect(() => {

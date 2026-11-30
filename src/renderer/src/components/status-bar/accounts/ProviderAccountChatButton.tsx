@@ -21,7 +21,7 @@ export function ProviderAccountChatButton({
   onKeyDown,
   ...buttonProps
 }: ComponentProps<typeof Button> & {
-  provider: 'claude'
+  provider: 'claude' | 'antigravity'
   target: RuntimeClientTarget
   add?: boolean
   disabled: boolean

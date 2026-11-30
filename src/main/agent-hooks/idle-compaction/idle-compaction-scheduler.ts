@@ -57,6 +57,10 @@ export type IdleCompactionDeps = {
     transcriptPath: string,
     since: number
   ) => Promise<IdleCompactionSessionFacts>
+  /** Resolves a terminal session's transcript path when the hook reported only its session id. */
+  resolveTranscriptPath?: (agent: IdleCompactionAgent, sessionId: string) => Promise<string | null>
+  /** True when the agent's account quota is too spent for a terminal idle compaction. */
+  limitSpent?: (agent: IdleCompactionAgent) => Promise<boolean>
   /** The pane's terminal, or null when this runtime does not own it. */
   terminalHandle: (paneKey: string) => string | null
   /** Why typing now would be unsafe (draft, dialog, prompt, unsettled screen); null when it is not. */
@@ -69,19 +73,26 @@ export type IdleCompactionDeps = {
 
 type Armed = {
   agent: IdleCompactionAgent
-  target: { transcriptPath: string } | { chat: IdleCompactionChat }
+  target: { transcriptPath: string } | { providerSessionId: string } | { chat: IdleCompactionChat }
   turnEndedAt: number
   /** The pane's event count when armed; any later event means the agent moved on. */
   seq: number
   timer: { cancel: () => void }
 }
 
-function compactionTarget(event: EnrichedAgentHookEventPayload): Armed['target'] | null {
+function compactionTarget(
+  event: EnrichedAgentHookEventPayload,
+  agent: string | undefined
+): Armed['target'] | null {
   const { providerSession } = event
   if (!event.structuredHost) {
-    return providerSession?.transcriptPath
-      ? { transcriptPath: providerSession.transcriptPath }
-      : null
+    if (providerSession?.transcriptPath) {
+      return { transcriptPath: providerSession.transcriptPath }
+    }
+    if (agent === 'antigravity' && providerSession?.id) {
+      return { providerSessionId: providerSession.id }
+    }
+    return null
   }
   const sessionId = event.tabId ? structuredAgentSessionIdFromTabId(event.tabId) : null
   return sessionId && providerSession
@@ -114,7 +125,7 @@ export class IdleCompactionScheduler {
     this.seqByPane.set(paneKey, seq)
     this.cancel(paneKey)
     const agent = event.payload.agentType ?? event.source
-    const target = compactionTarget(event)
+    const target = compactionTarget(event, agent)
     if (
       event.payload.state !== 'done' ||
       event.restoredUnconfirmed ||
@@ -198,7 +209,11 @@ export class IdleCompactionScheduler {
     }
     const source = 'chat' in target ? await this.deps.chats.source(agent, target.chat) : null
     const transcriptPath =
-      'chat' in target ? (source?.transcriptPath ?? null) : target.transcriptPath
+      'chat' in target
+        ? (source?.transcriptPath ?? null)
+        : 'transcriptPath' in target
+          ? target.transcriptPath
+          : ((await this.deps.resolveTranscriptPath?.(agent, target.providerSessionId)) ?? null)
     // Without its transcript nothing says that Claude's cache still lives.
     if (chat && agent === 'claude' && !transcriptPath) {
       return 'unreadable'
@@ -239,6 +254,9 @@ export class IdleCompactionScheduler {
     }
     const hold = this.deps.inputHold(handle)
     if (hold) {
+      return 'held'
+    }
+    if (await this.deps.limitSpent?.(agent).catch(() => false)) {
       return 'held'
     }
     try {

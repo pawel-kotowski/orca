@@ -30,23 +30,37 @@ import { addAppKeyListener, removeAppKeyListener } from '@/lib/keyboard/app-keyb
 export function resolveNativeChatToggleShortcutDetectedAgent({
   terminalTabId,
   terminalLayout,
-  agentStatusByPaneKey
+  agentStatusByPaneKey,
+  sleepingAgentSessionsByPaneKey
 }: {
   terminalTabId: string
   terminalLayout?: TerminalLayoutSnapshot | null
   agentStatusByPaneKey: ReadonlyMap<string, { agentType?: AgentType }>
+  sleepingAgentSessionsByPaneKey?: Readonly<Record<string, { agent?: AgentType }>>
 }): AgentType | null {
   const activeLeafId = resolveNativeChatActiveLayoutLeafId(terminalLayout)
   if (activeLeafId) {
-    return agentStatusByPaneKey.get(`${terminalTabId}:${activeLeafId}`)?.agentType ?? null
+    const paneKey = `${terminalTabId}:${activeLeafId}`
+    return (
+      agentStatusByPaneKey.get(paneKey)?.agentType ??
+      sleepingAgentSessionsByPaneKey?.[paneKey]?.agent ??
+      null
+    )
   }
   if (!isNativeChatTabWideFallbackSafe(terminalLayout)) {
     return null
   }
-  return (
+  const liveAgent =
     Array.from(agentStatusByPaneKey.entries()).find(([paneKey]) =>
       paneKey.startsWith(`${terminalTabId}:`)
     )?.[1].agentType ?? null
+  if (liveAgent) {
+    return liveAgent
+  }
+  return (
+    Object.entries(sleepingAgentSessionsByPaneKey ?? {}).find(([paneKey]) =>
+      paneKey.startsWith(`${terminalTabId}:`)
+    )?.[1]?.agent ?? null
   )
 }
 
@@ -118,7 +132,8 @@ export function useNativeChatToggleShortcut(worktreeId: string, isWorktreeActive
       const detectedAgent = resolveNativeChatToggleShortcutDetectedAgent({
         terminalTabId: tab.entityId,
         terminalLayout,
-        agentStatusByPaneKey: state.agentStatusByPaneKey
+        agentStatusByPaneKey: state.agentStatusByPaneKey,
+        sleepingAgentSessionsByPaneKey: state.sleepingAgentSessionsByPaneKey
       })
       const titleFallbackAgent =
         tabWideFallbackSafe && terminalTab

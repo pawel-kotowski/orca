@@ -8,7 +8,7 @@ import type { TuiAgent } from '../catalog/tui-agent'
  * mentions claude later stays a terminal.
  */
 export function launchAgentFromCommand(command: string | null | undefined): TuiAgent | undefined {
-  const words = command?.trim().split(/\s+/) ?? []
+  const words = command?.trim().match(/(?:\\.|[^\s'"]|'[^']*'|"[^"]*")+/g) ?? []
   const first = words.find(
     (word) => !/^[A-Za-z_][A-Za-z0-9_]*=/.test(word) && word !== 'exec' && word !== 'env'
   )
@@ -21,6 +21,9 @@ export function launchAgentFromCommand(command: string | null | undefined): TuiA
   }
   if (name === 'claude' || /^claude-(as|robotec|mos|personal)$/.test(name)) {
     return 'claude'
+  }
+  if (name === 'agy' || /^agy-(as|robotec|mos|personal)$/.test(name)) {
+    return 'antigravity'
   }
   return name === 'codex' ? 'codex' : undefined
 }

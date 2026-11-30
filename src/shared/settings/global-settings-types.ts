@@ -328,6 +328,10 @@ export type GlobalSettings = GlobalSettingsBase & {
   claudeAccountByWorktreeId?: Record<string, string>
   /** Claude account the New Workspace composer preselects for each project, by repo id. */
   claudeAccountDefaultByRepoId?: Record<string, string>
+  /** Antigravity account each workspace's agents run on, by worktree id, ahead of the host selection. */
+  antigravityAccountByWorktreeId?: Record<string, string>
+  /** Antigravity account the New Workspace composer preselects for each project, by repo id. */
+  antigravityAccountDefaultByRepoId?: Record<string, string>
   /** Dismissed the "System default may hold a copied login" notice in Settings > Accounts. */
   claudeCopiedSystemDefaultNoticeDismissed?: boolean
   /** Scope bash/zsh HISTFILE and fish_history by worktree so ArrowUp does not expose other worktrees’ commands; default true. */

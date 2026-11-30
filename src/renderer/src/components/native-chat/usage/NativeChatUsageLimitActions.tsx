@@ -15,6 +15,7 @@ import { AgentSessionContinuationDialog } from '@/components/agent-session-conti
 import { buildAgentSessionContinuationPrompt } from '../../../../../shared/agent-session/conversation-context/agent-session-continuation'
 import type { AgentSessionContinuationRequest } from '../../../../../shared/agent-session/conversation-context/agent-session-continuation'
 import { useStructuredUsageLimitAccount } from './NativeChatStructuredUsageLimitAccount'
+import { useStructuredAntigravityUsageLimitAccount } from './NativeChatStructuredAntigravityUsageLimitAccount-local'
 import { ClaudeSwitcherMenu } from '@/components/status-bar/accounts/ClaudeSwitcherMenu'
 import { ProviderAccountChatButton } from '@/components/status-bar/accounts/ProviderAccountChatButton'
 import { isTuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent-config'
@@ -104,7 +105,11 @@ export function NativeChatUsageLimitActionsProvider({
     directory.runtimeEnvironmentId ===
       (pane.target.kind === 'environment' ? pane.target.environmentId : null)
   const workspaceAccount = useStructuredUsageLimitAccount(active && pane.isVisible, view)
-  let account: ReactNode = workspaceAccount
+  const antigravityAccount = useStructuredAntigravityUsageLimitAccount(
+    active && pane.isVisible,
+    view
+  )
+  let account: ReactNode = workspaceAccount ?? antigravityAccount
   if (account === null && pane.agent === 'claude' && active && pane.isVisible) {
     if (canSwitchAccount === undefined) {
       account = <ProviderAccountChatButton provider="claude" target={pane.target} disabled busy />

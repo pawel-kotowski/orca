@@ -22,6 +22,7 @@ import { tuiAgentToAgentKind } from '../../../../../shared/agent-status/identity
 import { getAgentLabel } from '@/lib/agent-catalog/agent-catalog'
 import { translate } from '@/i18n/i18n'
 import { CLAUDE_WORKSPACE_ACCOUNT_ENV } from '../../../../../shared/claude-workspace-account'
+import { ANTIGRAVITY_WORKSPACE_ACCOUNT_ENV } from '../../../../../shared/antigravity-workspace-account'
 import { requireExecutionHostPlatform } from '@/runtime/hosts/platform/execution-host-facts'
 import type { ExecutionHostPlatformFact } from '@/runtime/hosts/platform/execution-host-platform-fact'
 
@@ -39,6 +40,8 @@ export type QuickComposerStartupInput = {
   route?: WorktreeCreationRequest['agentLaunchRoute']
   /** The Claude account picked in the composer; the startup spawn runs on it. */
   claudeAccountId?: string | null
+  /** The Antigravity account picked in the composer; the startup spawn runs on it. */
+  antigravityAccountId?: string | null
 }
 
 export type QuickComposerStartup = {
@@ -94,6 +97,12 @@ export function buildQuickComposerStartup(input: QuickComposerStartupInput): Qui
     startupPlan.env = {
       ...startupPlan.env,
       [CLAUDE_WORKSPACE_ACCOUNT_ENV]: input.claudeAccountId
+    }
+  }
+  if (startupPlan && agent === 'antigravity' && input.antigravityAccountId) {
+    startupPlan.env = {
+      ...startupPlan.env,
+      [ANTIGRAVITY_WORKSPACE_ACCOUNT_ENV]: input.antigravityAccountId
     }
   }
   const telemetry: AgentStartedTelemetry | null =

@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Why: local build adds Antigravity workspace account selection alongside Claude */
 import type { ComposerModalData } from './composer-modal-data'
 import { toast } from 'sonner'
 import {
@@ -47,6 +48,7 @@ import { getFolderWorkspacePrimaryActionLabel } from '@/components/sidebar/works
 import { useAgentMenuObservation } from '@/components/agent/launch-menu/use-new-tab-agent-menu-rows'
 import { addAppKeyListener, removeAppKeyListener } from '@/lib/keyboard/app-keyboard-router'
 import { useComposerClaudeAccount } from '@/components/new-workspace/use-composer-claude-account'
+import { useComposerAntigravityAccount } from '@/components/new-workspace/use-composer-antigravity-account-local'
 
 // Keep Add Project’s clone/SSH machinery outside the composer entry render, matching App loading.
 const HostedAddRepoDialog = lazyWithRetry(
@@ -223,6 +225,11 @@ function QuickTabBody({
     projectName: cardProps.selectedRepo?.displayName ?? '',
     agent: quickAgent
   })
+  const antigravityAccount = useComposerAntigravityAccount({
+    workspace: cardProps.agentRows?.target.workspace,
+    projectName: cardProps.selectedRepo?.displayName ?? '',
+    agent: quickAgent
+  })
 
   const handleQuickAgentChange = useCallback(
     (
@@ -246,6 +253,7 @@ function QuickTabBody({
       setupOnly: quickAgent === null,
       launchChoice: launchSelection.choice,
       claudeAccountId: claudeAccount.accountId,
+      antigravityAccountId: antigravityAccount.accountId,
       onLegacyPreparationFailure: (error) => {
         if (isSubmissionCancelled()) {
           return
@@ -293,7 +301,8 @@ function QuickTabBody({
     isSubmissionCancelled,
     modalData,
     cardProps,
-    claudeAccount.accountId
+    claudeAccount.accountId,
+    antigravityAccount.accountId
   ])
   const {
     addProjectOpen,
@@ -397,6 +406,7 @@ function QuickTabBody({
         }
         primaryActionLabel={primaryActionLabel}
         claudeAccount={claudeAccount.field}
+        antigravityAccount={antigravityAccount.field}
         onOpenAgentSettings={(invoker) => {
           agentSettingsInvoker.current = invoker
           setAgentSettingsOpen(true)

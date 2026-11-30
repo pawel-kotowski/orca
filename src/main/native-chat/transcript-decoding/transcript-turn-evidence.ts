@@ -7,6 +7,7 @@ import { resolveNativeChatTranscriptAgent } from '../../../shared/native-chat/na
 import { parseJsonObject } from '../../ai-vault/parsing/session-json-object'
 import { asRecord } from '../../ai-vault/parsing/session-record-fields'
 import { extractString } from '../../../shared/text/trimmed-string'
+import { decodeAntigravityTurnLifecycle } from './transcript-line-decoders-antigravity-chat-local'
 import { decodeClaudeTurnLifecycle, decodeCodexTurnLifecycle } from './transcript-turn-lifecycle'
 
 export type NativeChatTurnEvidence = {
@@ -19,7 +20,7 @@ export type NativeChatTurnEvidence = {
  *  decoded reply stamped with that turn or found before its start. Activity after an end voids it. */
 export function nativeChatTurnEvidenceObserverForAgent(agent: AgentType) {
   const provider = resolveNativeChatTranscriptAgent(agent)
-  if (provider !== 'claude' && provider !== 'codex') {
+  if (provider !== 'claude' && provider !== 'codex' && provider !== 'antigravity') {
     return null
   }
   let newest: NativeChatTurnLifecycle | undefined
@@ -36,14 +37,19 @@ export function nativeChatTurnEvidenceObserverForAgent(agent: AgentType) {
       const marker =
         provider === 'codex'
           ? decodeCodexTurnLifecycle(line, fallbackId)
-          : decodeClaudeTurnLifecycle(line, fallbackId)
+          : provider === 'antigravity'
+            ? decodeAntigravityTurnLifecycle(line, fallbackId)
+            : decodeClaudeTurnLifecycle(line, fallbackId)
       if (!newest) {
         if (!marker) {
           activityAfterEnd ||=
             !!message ||
             record?.type === 'user' ||
             record?.type === 'assistant' ||
-            record?.type === 'response_item'
+            record?.type === 'response_item' ||
+            record?.type === 'GENERIC' ||
+            record?.type === 'PLANNER_RESPONSE' ||
+            record?.type === 'USER_INPUT'
           return
         }
         newest = marker
@@ -54,10 +60,11 @@ export function nativeChatTurnEvidenceObserverForAgent(agent: AgentType) {
         if (
           activityAfterEnd ||
           (provider === 'claude' &&
-            !['end_turn', 'max_tokens', 'stop_sequence', 'refusal'].includes(String(reason)))
+            !['end_turn', 'max_tokens', 'stop_sequence', 'refusal'].includes(String(reason))) ||
+          (provider === 'antigravity' && record?.status !== 'DONE')
         ) {
           invalid = true
-        } else if (provider === 'claude') {
+        } else if (provider === 'claude' || provider === 'antigravity') {
           proved = isTextReply(message)
           invalid = !proved
           replyOffset = offset

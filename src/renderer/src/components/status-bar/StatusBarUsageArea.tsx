@@ -184,6 +184,8 @@ export function StatusBarUsageArea({
                           antigravity={p}
                           accounts={antigravityAccounts}
                           triggerContent={rowNode}
+                          owner={ownerUsage.owner}
+                          onAccountSwitched={() => void handleRefresh()}
                           onManageAccounts={() => handleOpenProviderAccounts('antigravity')}
                         />
                       )

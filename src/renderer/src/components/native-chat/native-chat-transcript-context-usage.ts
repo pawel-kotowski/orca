@@ -3,6 +3,7 @@ import type { AgentType } from '../../../../shared/agent-status/contracts/agent-
 import type { NativeChatMessage } from '../../../../shared/native-chat/native-chat-types'
 import { deriveNativeChatContextUsage } from '../../../../shared/native-chat/native-chat-context-usage'
 import type { NativeChatContextUsageSummary } from '../../../../shared/native-chat/native-chat-context-usage-summary'
+import { antigravityTranscriptContextUsageSummary } from './native-chat-antigravity-context-usage-local'
 
 type ContextWindows = Readonly<Record<string, number>>
 
@@ -87,8 +88,10 @@ export function useNativeChatTranscriptContextUsage(
     }
   }, [path, model])
   const windows = read && read.path === path ? read.windows : null
-  return useMemo(
-    () => (windows ? transcriptContextUsageSummary(messages, windows) : null),
-    [messages, windows]
-  )
+  return useMemo(() => {
+    if (agent === 'antigravity') {
+      return antigravityTranscriptContextUsageSummary(messages)
+    }
+    return windows ? transcriptContextUsageSummary(messages, windows) : null
+  }, [agent, messages, windows])
 }

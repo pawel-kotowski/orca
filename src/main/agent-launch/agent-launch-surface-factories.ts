@@ -16,6 +16,7 @@ import type { TuiAgent } from '../../shared/agent-launch/catalog/tui-agent'
 import type { SetupTrustMismatch } from '../../shared/worktree/create-types'
 import type { AgentLaunchParams } from '../../shared/rpc-contract/agent-launch/agent-launch-params'
 import { claudeChatProfileArgsRefusal } from '../claude/structured/launch/claude-chat-launch-profile'
+import { antigravityChatProfileArgsRefusal } from '../antigravity/antigravity-chat-launch-profile-local'
 import { toAgentLaunchPreferences } from '../../shared/agent-launch/choices/agent-launch-preferences'
 import { assertOpenCodeModelLaunchPreferencesAbsent } from '../opencode/model-launch/opencode-model-startup-plan'
 
@@ -157,6 +158,8 @@ export function chatLaunchProfileInputs(
   }
 }
 
+const CHAT_LAUNCH_PROFILE_AGENTS = new Set(['claude', 'antigravity'])
+
 /** A chat's launch profile and resume start only that agent as a chat, never a terminal. */
 export function assertChatLaunchProfileAdmissible(
   intent: AgentLaunchIntent,
@@ -165,19 +168,29 @@ export function assertChatLaunchProfileAdmissible(
   if (!intent.chatLaunchProfile && !intent.resumeFrom) {
     return
   }
-  if (intent.agent !== 'claude') {
+  if (!CHAT_LAUNCH_PROFILE_AGENTS.has(intent.agent)) {
     throw new AgentLaunchStructuredSessionRefusedError(
       'invalid_argument',
-      'A chat launch profile and --resume are for Claude chats only.'
+      'A chat launch profile and --resume are for Claude and Antigravity chats only.'
     )
   }
   if (intent.surface !== 'chat' || mode !== 'structured') {
     throw new AgentLaunchStructuredSessionRefusedError(
       'invalid_argument',
-      'A chat launch profile and --resume need --surface chat, and a host that opens Claude as a chat here.'
+      'A chat launch profile and --resume need --surface chat, and a host that opens this agent as a chat here.'
     )
   }
-  const refusal = claudeChatProfileArgsRefusal(intent.chatLaunchProfile?.args ?? [])
+  if (intent.agent === 'antigravity' && intent.chatLaunchProfile?.claudeConfigDir) {
+    throw new AgentLaunchStructuredSessionRefusedError(
+      'invalid_argument',
+      '--claude-config-dir is for Claude chats only.'
+    )
+  }
+  const args = intent.chatLaunchProfile?.args ?? []
+  const refusal =
+    intent.agent === 'claude'
+      ? claudeChatProfileArgsRefusal(args)
+      : antigravityChatProfileArgsRefusal(args)
   if (refusal) {
     throw new AgentLaunchStructuredSessionRefusedError('invalid_argument', refusal)
   }

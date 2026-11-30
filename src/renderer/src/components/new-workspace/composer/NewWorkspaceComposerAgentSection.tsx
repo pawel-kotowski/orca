@@ -8,6 +8,7 @@ import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 import type { NewWorkspaceComposerCardProps } from './new-workspace-composer-card-props'
 import { ComposerClaudeAccountField } from '../ComposerClaudeAccountField'
+import { ComposerAntigravityAccountField } from '../ComposerAntigravityAccountField'
 
 type NewWorkspaceComposerAgentSectionProps = Pick<
   NewWorkspaceComposerCardProps,
@@ -23,6 +24,7 @@ type NewWorkspaceComposerAgentSectionProps = Pick<
   | 'advancedOpen'
   | 'onToggleAdvanced'
   | 'claudeAccount'
+  | 'antigravityAccount'
 > & {
   advancedLocked?: boolean
   visibleQuickAgents: React.ComponentProps<typeof AgentCombobox>['agents']
@@ -46,7 +48,8 @@ export function NewWorkspaceComposerAgentSection({
   onToggleAdvanced,
   defaultTuiAgent,
   handleSetDefaultAgent,
-  claudeAccount
+  claudeAccount,
+  antigravityAccount
 }: NewWorkspaceComposerAgentSectionProps): React.JSX.Element {
   const t = useTranslate()
   return (
@@ -93,6 +96,7 @@ export function NewWorkspaceComposerAgentSection({
         />
       </div>
       {claudeAccount ? <ComposerClaudeAccountField {...claudeAccount} /> : null}
+      {antigravityAccount ? <ComposerAntigravityAccountField {...antigravityAccount} /> : null}
 
       <div className="!mb-2">
         <Button

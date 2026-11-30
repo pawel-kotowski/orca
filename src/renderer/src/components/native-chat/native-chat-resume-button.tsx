@@ -24,6 +24,7 @@ import {
   type StructuredResumeConversation
 } from './native-chat-structured-resume'
 import { sendNativeChatTypedCommand } from './session/terminal/send/native-chat-runtime-send'
+import { openNativeChatSessionHistory } from './composer/pickers/native-chat-session-history-open'
 
 function sessionIdFromTranscript(transcriptPath: string | null): string | null {
   const name = transcriptPath?.split(/[\\/]/).pop() ?? null
@@ -121,14 +122,48 @@ export function NativeChatResumeButton(): React.JSX.Element | null {
   // Why controlled: closing the list handed focus back to the button, which opened its tooltip,
   // and with the pointer elsewhere nothing closed it again (Paweł, 2026-11-09).
   const [tooltipOpen, setTooltipOpen] = useState(false)
+  const terminalHistoryResume = scope?.kind === 'terminal' && scope.agent === 'antigravity'
   const offered =
     scope?.kind === 'structured'
       ? structuredChatOffersResume(scope.agent)
-      : scope?.agent === 'claude' && Boolean(scope.transcriptPath)
+      : (scope?.agent === 'claude' && Boolean(scope.transcriptPath)) || terminalHistoryResume
   if (!scope || !offered) {
     return null
   }
   const label = translate('components.native-chat.resumeButton', 'Resume a conversation')
+  if (terminalHistoryResume) {
+    return (
+      <Tooltip open={tooltipOpen} onOpenChange={setTooltipOpen}>
+        <TooltipTrigger asChild>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            aria-label={label}
+            className="text-chat-foreground-faint hover:text-chat-foreground"
+            onClick={() => {
+              setTooltipOpen(false)
+              const unavailable = openNativeChatSessionHistory({
+                terminalTabId: scope.terminalTabId,
+                agent: 'antigravity',
+                resumesInPlace: false,
+                ownConversation: true,
+                search: ''
+              })
+              if (unavailable) {
+                toast.warning(unavailable)
+              }
+            }}
+          >
+            <History className="size-3.5" />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent side="top" sideOffset={4}>
+          {label}
+        </TooltipContent>
+      </Tooltip>
+    )
+  }
   return (
     <Popover
       open={open}

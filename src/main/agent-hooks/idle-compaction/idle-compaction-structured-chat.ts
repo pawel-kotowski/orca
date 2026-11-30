@@ -15,6 +15,7 @@ import {
   idleCompactionLimitSpent,
   type IdleCompactionRateLimits
 } from './idle-compaction-account-limit'
+import { resolveAntigravityTranscriptPath } from './idle-compaction-antigravity-facts-local'
 import {
   readIdleCompactionSessionFacts,
   type IdleCompactionAgent,
@@ -70,6 +71,17 @@ export const structuredIdleCompactionTarget = (
   rateLimits: () => IdleCompactionRateLimits | null
 ): IdleCompactionChatTarget => ({
   source: async (agent, { sessionId, providerSessionId }) => {
+    if (agent === 'antigravity') {
+      const host = getStructuredAgentSessionHost()
+      const record = host?.deps.store.getRecord(sessionId)
+      const home =
+        host && record?.location.wslDistro === null ? await idleCompactionHome(host, record) : null
+      const accountHomePath = agentSessionAccountHomePath(home)
+      const transcriptPath = await resolveAntigravityTranscriptPath(providerSessionId, {
+        accountHomePath
+      })
+      return { transcriptPath, configDir: null }
+    }
     if (agent !== 'claude') {
       const transcriptPath = await resolveSessionFilePath(agent, providerSessionId)
       return { transcriptPath, configDir: null }
@@ -90,11 +102,18 @@ export const structuredIdleCompactionTarget = (
   },
   readFacts: async (agent, chat, transcriptPath, since) => {
     const reads = await getStructuredAgentSessionHost()?.journalReads(chat.sessionId)
-    const tokens = reads ? contextTokensOfUsage(await reads.contextUsage()) : null
-    return chatCompactionFacts(
-      tokens,
-      transcriptPath ? await readIdleCompactionSessionFacts(agent, transcriptPath, since) : null
-    )
+    const usage = reads ? await reads.contextUsage() : null
+    const tokens = usage ? contextTokensOfUsage(usage) : null
+    const transcript = transcriptPath
+      ? await readIdleCompactionSessionFacts(agent, transcriptPath, since).catch(() => null)
+      : null
+    // When ACP has not yet emitted a usage_update (usage.used absent), Antigravity falls back to
+    // transcript.jsonl; an explicit unknown usage (after /clear or compaction) still wins as null.
+    const effectiveTokens =
+      agent === 'antigravity' && tokens === null && usage?.used === undefined
+        ? (transcript?.contextTokens ?? null)
+        : tokens
+    return chatCompactionFacts(effectiveTokens, transcript)
   },
   hold: ({ sessionId, providerSessionId }) => {
     const store = getStructuredAgentSessionHost()?.deps.store

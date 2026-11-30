@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Why: local build adds Antigravity account/usage footer chip alongside Claude */
 import { useContext } from 'react'
 import { useAppStore } from '@/store'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -39,6 +40,10 @@ import {
   type StructuredClaudeUsage
 } from './native-chat-structured-claude-usage'
 import { claudeConfigDirFromTranscriptPath } from '../../../../shared/agent-accounts/claude/claude-session-login'
+import {
+  AntigravityAccountUsageChip,
+  useChatAntigravityUsage
+} from './native-chat-antigravity-account-local'
 
 export {
   NativeChatAccountScopeProvider,
@@ -310,6 +315,10 @@ export function useNativeChatClaudeIdentity(): {
 } | null {
   const scope = useContext(NativeChatAccountScopeContext)
   const usage = useChatClaudeUsage(scope ?? NO_SCOPE)
+  const antigravity = useChatAntigravityUsage(scope)
+  if (scope?.agent === 'antigravity' && antigravity) {
+    return { email: antigravity.usage.email, name: antigravity.usage.name }
+  }
   if (!scope || scope.agent !== 'claude' || !usage || (!usage.email && !usage.name)) {
     return null
   }
@@ -318,7 +327,13 @@ export function useNativeChatClaudeIdentity(): {
 
 export function NativeChatAccountUsageChip(): React.JSX.Element | null {
   const scope = useContext(NativeChatAccountScopeContext)
-  if (!scope || scope.agent !== 'claude') {
+  if (!scope) {
+    return null
+  }
+  if (scope.agent === 'antigravity') {
+    return <AntigravityAccountUsageChip scope={scope} />
+  }
+  if (scope.agent !== 'claude') {
     return null
   }
   return <ClaudeAccountUsageChip scope={scope} />
@@ -427,7 +442,7 @@ function ClaudeAccountUsageChip({
 }
 
 /** One limit as a short bar: how full it is (the status bar's colours), then when it resets. */
-function UsageBar({
+export function UsageBar({
   label,
   window,
   now

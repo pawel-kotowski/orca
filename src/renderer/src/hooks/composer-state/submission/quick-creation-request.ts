@@ -59,6 +59,7 @@ export type QuickCreationRequestInput = {
   suppressTerminalFocusOnCompletion: boolean
   setupOnly: boolean
   claudeAccountId?: string | null
+  antigravityAccountId?: string | null
 }
 
 export type QuickSubmitOptions = {
@@ -69,6 +70,8 @@ export type QuickSubmitOptions = {
   legacyLaunchInputs?: WorktreeCreationRequest['legacyLaunchInputs']
   /** The Claude account the new workspace's agents run on; absent follows the global selection. */
   claudeAccountId?: string | null
+  /** The Antigravity account the new workspace's agents run on; absent follows the host selection. */
+  antigravityAccountId?: string | null
 }
 
 export function buildQuickCreationRequest(
@@ -137,6 +140,7 @@ export function buildQuickCreationRequest(
     quickTelemetry: input.quickTelemetry,
     ...(input.suppressTerminalFocusOnCompletion ? { suppressTerminalFocusOnCompletion: true } : {}),
     ...(input.agent === null ? { setupOnly: input.setupOnly } : {}),
-    ...(input.claudeAccountId ? { claudeAccountId: input.claudeAccountId } : {})
+    ...(input.claudeAccountId ? { claudeAccountId: input.claudeAccountId } : {}),
+    ...(input.antigravityAccountId ? { antigravityAccountId: input.antigravityAccountId } : {})
   }
 }

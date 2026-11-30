@@ -23,6 +23,7 @@ import {
   useNativeChatTerminalUsageLimitAutoContinue
 } from './use-native-chat-terminal-usage-limit-continue'
 import { NativeChatTerminalUsageLimitAccountMenu } from './NativeChatTerminalUsageLimitAccountMenu'
+import { NativeChatTerminalAntigravityUsageLimitAccountMenu } from '../NativeChatStructuredAntigravityUsageLimitAccount-local'
 
 const noop = (): void => {}
 
@@ -109,13 +110,18 @@ export function NativeChatTerminalUsageLimitProvider({
             waitingOn={waitingOn}
             onSwitch={onSwitch}
           />
+        ) : agent === 'antigravity' && offeredId !== null ? (
+          <NativeChatTerminalAntigravityUsageLimitAccountMenu
+            terminalTabId={terminalTabId}
+            onSwitched={sendContinue}
+          />
         ) : null,
       ...(handOff && offeredId !== null ? { handOff } : {}),
       disabled: false,
       // The pane's own Hand Off opens its dialog at once; nothing is gathered here first.
       preparing: false
     }),
-    [agent, offeredId, terminalTabId, transcriptPath, waitingOn, onSwitch, handOff]
+    [agent, offeredId, terminalTabId, transcriptPath, waitingOn, onSwitch, sendContinue, handOff]
   )
   const view = useMemo<NativeChatOrcaStopView>(
     () => ({

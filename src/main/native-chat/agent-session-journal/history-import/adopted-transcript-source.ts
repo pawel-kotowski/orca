@@ -219,7 +219,7 @@ const ADOPTED_SUMMARY_BYTES = 1024 * 1024
 
 function folderCheckedTranscriptAgent(agent: AgentType) {
   const transcriptAgent = agent === 'pi' ? 'omp' : resolveNativeChatTranscriptAgent(agent)
-  return transcriptAgent === 'codex' ? null : transcriptAgent
+  return transcriptAgent === 'codex' || transcriptAgent === 'antigravity' ? null : transcriptAgent
 }
 
 async function readAdoptedHermesIdentity(dbPath: string, source: AdoptedTranscriptSource) {

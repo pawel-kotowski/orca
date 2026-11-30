@@ -26,7 +26,7 @@ export function useNativeChatContextUsageSummary(
   const transcript = useNativeChatTranscriptContextUsage(
     agent,
     structuredTransport || scope?.kind !== 'terminal' ? null : scope.transcriptPath,
-    conversation?.messages ?? NO_MESSAGES
+    structuredTransport ? NO_MESSAGES : (conversation?.messages ?? NO_MESSAGES)
   )
   return structured ?? transcript
 }

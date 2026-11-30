@@ -24,6 +24,7 @@ import type { AddRepoDialogEntryRequest } from '@/components/sidebar/project-adm
 import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
 import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import type { ComposerClaudeAccountFieldProps } from '../ComposerClaudeAccountField'
+import type { ComposerAntigravityAccountFieldProps } from '../ComposerAntigravityAccountField'
 
 import type { EphemeralVmRecipeOption } from '../run-target/run-target-options'
 
@@ -149,4 +150,6 @@ export type NewWorkspaceComposerCardProps = {
   onNestedDialogOpenChange?: (open: boolean) => void
   /** Which Claude account the new workspace runs on; absent hides the picker. */
   claudeAccount?: ComposerClaudeAccountFieldProps
+  /** Which Antigravity account the new workspace runs on; absent hides the field. */
+  antigravityAccount?: ComposerAntigravityAccountFieldProps
 }

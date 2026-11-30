@@ -8,7 +8,12 @@ import {
 } from '../requests/acp-form-elicitation'
 import { acpPermissionPresentation } from '../requests/acp-timeline-requests'
 import type { ModelInfo, ToolCallUpdate } from '../generated/acp-protocol.generated'
-import { pendingAcpResolution, type AcpDialect, type AcpRequestPresentation } from './acp-dialect'
+import {
+  pendingAcpResolution,
+  type AcpCompactionReply,
+  type AcpDialect,
+  type AcpRequestPresentation
+} from './acp-dialect'
 import { acpReplyNoticeFailure } from './acp-reply-notice-failure'
 import { antigravityExecutorErrorWords } from './antigravity-executor-error'
 import {
@@ -197,6 +202,26 @@ export function antigravityModelChoices(
   return [...choices].map(([id, label]) => ({ id, label }))
 }
 
+// agy reports compaction no-ops and failures in a normally completed turn's reply text.
+const COMPACTION_SKIPPED =
+  /\b(?:nothing to compact|already compacted|too short to compact|no messages to compact)\b/i
+const COMPACTION_FAILED =
+  /\b(?:compaction failed|failed to compact|could not compact|unable to compact)\b/i
+
+function compactionReply(text: string): AcpCompactionReply | undefined {
+  const reply = text.trim()
+  if (!reply) {
+    return undefined
+  }
+  if (COMPACTION_SKIPPED.test(reply)) {
+    return { outcome: 'skipped', detail: reply.replace(/^compaction failed:\s*/i, '') }
+  }
+  if (COMPACTION_FAILED.test(reply)) {
+    return { outcome: 'failed', detail: reply }
+  }
+  return undefined
+}
+
 export const ANTIGRAVITY_ACP_DIALECT: AcpDialect = {
   // With forms, ask_question carries a write-in field per question; permissions cannot carry text.
   clientCapabilities: { elicitation: { form: {} } },
@@ -207,6 +232,7 @@ export const ANTIGRAVITY_ACP_DIALECT: AcpDialect = {
   // Calls past WaitMsBeforeAsync, subagents and schedules finish after end_turn (#40447).
   reactiveWakeups: true,
   normalizeToolUpdate,
+  compactionReply,
   promptErrorDetail,
   sessionLost: (error, sessionId) => {
     const detail = acpErrorDataWords(error.data)

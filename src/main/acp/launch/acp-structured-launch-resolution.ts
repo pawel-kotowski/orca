@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Why: local build threads ChatLaunchProfile into ACP structured launches */
 import {
   antigravityChatAuthEnvironment,
   launchAntigravityChatAuth
@@ -47,6 +48,11 @@ import { linkedSkillsSection } from '../../native-chat/native-chat-skill-roots'
 import { noteManagedServerUse } from '../../node-runtime/managed-runtime-release'
 import type { AcpInstructionsLaunch } from './acp-instructions'
 import { acpInstructionsWithVisuals, visualsByInstructions } from './acp-visuals-instructions'
+import type { ChatLaunchProfile } from '../../../shared/agent-launch/contracts/chat-launch-profile'
+import {
+  applyAcpChatLaunchProfileEnv,
+  resolveAcpChatLaunchProfile
+} from './acp-chat-launch-profile-local'
 import { withoutCallerIdentity } from '../../runtime/agent-session/environment/structured-session-child-env'
 
 /** The environment a launch's process gets; see `AcpLaunchSpec.sharedToolProcess`. */
@@ -97,6 +103,8 @@ export type AcpStructuredLaunchPartDeps = {
   inheritedEnv?: NodeJS.ProcessEnv
   probeVersion?: AgentCliVersionReader
   dataDirectory: string
+  launchProfile?: (sessionId: string) => ChatLaunchProfile | null
+  readProfilePromptFile?: (path: string) => Promise<string>
 } & Pick<AcpLaunchVisualsDeps, 'logger'>
 
 export type AcpLaunchSettings = StructuredAgentCommandSettings &
@@ -215,13 +223,17 @@ export function acpStructuredLaunchPart(
       throw AgentCliInstallationError.tooOld(spec.agent, launchVersion)
     }
     const inherited = deps.inheritedEnv ?? process.env
+    const profile = await resolveAcpChatLaunchProfile(spec, identity.sessionId, deps)
+    const profiled = profile
+      ? applyAcpChatLaunchProfileEnv(env, envToDelete, inherited, profile.env)
+      : { env, envToDelete }
     const skill = await loadAcpSkillRoots(spec, deps, {
       sessionId: identity.sessionId,
       roots,
       visualsRoot: visuals?.skill ?? null,
       version: launchVersion.version,
-      env,
-      envToDelete,
+      env: profiled.env,
+      envToDelete: profiled.envToDelete,
       inherited
     })
     const loaded = skill?.loaded ?? []
@@ -235,13 +247,21 @@ export function acpStructuredLaunchPart(
         linkedRoot && loaded.includes(linkedRoot) ? [] : linked.projects
       )
     )
+    const instructionText =
+      [own, toolsOff ? botToolsOffInstruction(toolsOff) : null, profile?.appendSystemPrompt]
+        .filter(Boolean)
+        .join('\n\n') || null
     const delivered = await acpInstructionsWithVisuals(
       spec,
       deps,
       {
         sessionId: identity.sessionId,
-        text: toolsOff ? [own, botToolsOffInstruction(toolsOff)].filter(Boolean).join('\n\n') : own,
-        env: childEnvironmentView({ ...env, ...skill?.env }, inherited, envToDelete),
+        text: instructionText,
+        env: childEnvironmentView(
+          { ...profiled.env, ...skill?.env },
+          inherited,
+          profiled.envToDelete
+        ),
         cwd,
         version: launchVersion.version
       },
@@ -258,7 +278,7 @@ export function acpStructuredLaunchPart(
       ? []
       : ((await spec.ownMcpServers?.({
           cwd,
-          env: childEnvironmentView(env, inherited, envToDelete),
+          env: childEnvironmentView(profiled.env, inherited, profiled.envToDelete),
           version: launchedVersion
         })) ?? [])
     // On a shared name the bot's server wins.
@@ -273,7 +293,8 @@ export function acpStructuredLaunchPart(
     const args = [
       ...spec.args({ fullAccess, pluginDirs: skill?.pluginDirs ?? [], model }),
       ...(skill?.args ?? []),
-      ...(instructions?.args ?? [])
+      ...(instructions?.args ?? []),
+      ...(profile?.args ?? [])
     ]
     return {
       launch: {
@@ -316,11 +337,11 @@ export function acpStructuredLaunchPart(
           : null
       },
       env: withNativeChatVisualsEnv(
-        withBotLaunchToolsEnv({ ...env, ...skill?.env, ...instructions?.env }, tools),
+        withBotLaunchToolsEnv({ ...profiled.env, ...skill?.env, ...instructions?.env }, tools),
         visualsLoaded
       ),
       inheritedEnvToDelete: [
-        ...envToDelete,
+        ...profiled.envToDelete,
         // An inherited scratch directory belongs to a different chat.
         ...(visualsLoaded ? [] : [NATIVE_CHAT_SCRATCH_DIR_ENV]),
         LEGACY_NATIVE_CHAT_VISUALS_DIR_ENV

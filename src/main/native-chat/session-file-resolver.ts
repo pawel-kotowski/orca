@@ -31,6 +31,7 @@ import {
 } from './transcript-discovery/session-file-id-layouts'
 import { findWslSessionPath } from './transcript-discovery/wsl-session-path-scan'
 import { findClaudeSessionFile } from './transcript-discovery/session-file-resolver-claude-probe'
+import { findAntigravitySessionFile } from './transcript-discovery/session-file-resolver-antigravity-local'
 import { parseSshTranscriptPath } from './transcript-filesystem/ssh-transcript-path'
 import { wslTranscriptFsRefusal } from './transcript-filesystem/wsl-transcript-fs-error'
 import type { WslTranscriptFsError } from './transcript-filesystem/wsl-transcript-fs-error'
@@ -69,6 +70,7 @@ export type ResolveSessionFileOptions = {
   codexSessionsDirs?: string[]
   grokSessionsDir?: string
   ompSessionsDir?: string
+  antigravityBrainDir?: string
   /** Hook paths are authoritative: Claude filenames may differ from its reported session ID. */
   transcriptPath?: string
   /** Restrict exact-path resolution to this attested guest. */
@@ -189,6 +191,12 @@ async function resolveSessionFileById(
       wslTier: wslTier && override === undefined,
       signal,
       strictErrors: options.strictErrors
+    })
+  }
+  if (transcriptAgent === 'antigravity') {
+    return findAntigravitySessionFile(trimmedId, {
+      antigravityBrainDir: options.antigravityBrainDir,
+      signal
     })
   }
   transcriptAgent satisfies never

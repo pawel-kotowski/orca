@@ -1,5 +1,6 @@
 import { credentialFileExists } from '../credentials/credential-file-io'
 import { resolve } from 'node:path'
+import { ANTIGRAVITY_WORKSPACE_ACCOUNT_ENV } from '../../shared/antigravity-workspace-account'
 import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
 import { recognizeAgentProcessFromCommandLine } from '../../shared/agent-status/process/agent-process-recognition'
 import { isAntigravityFileStorageHost } from './native-credential-backend'
@@ -30,12 +31,17 @@ export async function prepareAntigravityAccountForLaunch(args: {
   if (!(await credentialFileExists(path))) {
     return
   }
-  if (!(await createEncryptedAntigravityAccountStore(path).read()).selectedAccountId) {
-    return
-  }
+  const vault = await createEncryptedAntigravityAccountStore(path).read()
   const env = args.envIsComplete ? { ...args.env } : { ...process.env, ...args.env }
   for (const key of args.envToDelete ?? []) {
     delete env[key]
+  }
+  const requestedAccountId = env[ANTIGRAVITY_WORKSPACE_ACCOUNT_ENV]?.trim() || null
+  const requestedInVault =
+    requestedAccountId !== null &&
+    vault.accounts.some((account) => account.id === requestedAccountId)
+  if (!requestedInVault && !vault.selectedAccountId) {
+    return
   }
   const home = env.HOME ?? env.USERPROFILE
   if (
@@ -47,5 +53,13 @@ export async function prepareAntigravityAccountForLaunch(args: {
       'This agy launch uses a different credential authority from the selected Antigravity account.'
     )
   }
-  await (await getAntigravityAccountService({ runtime: 'host' })).prepareForLaunch()
+  const service = await getAntigravityAccountService({ runtime: 'host' })
+  if (requestedInVault && requestedAccountId) {
+    const state = await service.listAccounts()
+    if (state.activeAccountId !== requestedAccountId) {
+      await service.selectAccount(requestedAccountId)
+    }
+    return
+  }
+  await service.prepareForLaunch()
 }
