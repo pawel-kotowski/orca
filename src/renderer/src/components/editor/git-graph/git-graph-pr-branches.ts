@@ -153,16 +153,25 @@ export function narrowGitGraphRefs(
 export function useGitGraphBranchStateFilter({
   states,
   refs,
+  refsReady = true,
   prs,
   trunks,
   headRefId,
+  headReady = true,
+  initialRefs = null,
   onRefs
 }: {
   states: readonly GitGraphBranchState[]
   refs: readonly GitHistoryItemRef[]
+  /** False while git.refs is still loading its first list (refs are only from loaded commits). */
+  refsReady?: boolean
   prs: GitGraphPullRequests
   trunks: readonly string[]
   headRefId?: string
+  /** False until the workspace's current branch (or detached HEAD) is known. */
+  headReady?: boolean
+  /** The initial narrowed refs already active on mount (from lastVerdictByWorktree). */
+  initialRefs?: readonly string[] | null
   onRefs: (shown: string[] | null) => void
 }): GitGraphBranchStateRule {
   const rule = useMemo(
@@ -170,9 +179,11 @@ export function useGitGraphBranchStateFilter({
     [headRefId, prs, refs, states, trunks]
   )
   const active = states.length < GIT_GRAPH_BRANCH_STATES.length
-  const lastKey = useRef<string | null>(null)
+  const lastKey = useRef<string | null>(initialRefs ? initialRefs.join('\n') : null)
   // A failed PR list cannot tell states apart: draw every branch rather than only the kept ones.
-  const ready = prs.settled && !prs.error && refs.length > 0
+  // Also wait until git.refs and HEAD are known so a transient partial ref list or missing HEAD
+  // cannot emit a wrong verdict and bounce the graph back and forth.
+  const ready = prs.settled && !prs.error && refsReady && headReady && refs.length > 0
   useEffect(() => {
     // Hiding nothing draws every branch, unless a list is already drawn: on a host too old for
     // `git.refs` the refs come from the drawn commits, so the hidden ones vanish from them, and
@@ -213,7 +224,10 @@ export function useGitGraphPrFilterRefs(
   states: GitGraphBranchState[]
   setStates: (next: GitGraphBranchState[]) => void
   setPrRefs: (shown: string[] | null) => void
+  prRefs: string[] | null
   historyRefs: GitHistoryRefs
+  /** Incremented on Refresh and Fetch so git.refs reloads alongside history and PRs. */
+  reloadSeq: number
   /** The filter is narrowing the graph now. */
   active: boolean
   /** Runs a graph reload (Refresh, after a fetch) and reads the repo's PRs again with it. */
@@ -221,8 +235,11 @@ export function useGitGraphPrFilterRefs(
 } {
   const repoId = useWorktreeById(worktreeId)?.repoId ?? null
   const [states, setStates] = useGitGraphBranchStates()
-  const [prRefs, setVerdict] = useState<string[] | null>(
-    () => lastVerdictByWorktree.get(worktreeId) ?? null
+  const [reloadSeq, setReloadSeq] = useState(0)
+  const [prRefs, setVerdict] = useState<string[] | null>(() =>
+    states.length < GIT_GRAPH_BRANCH_STATES.length
+      ? (lastVerdictByWorktree.get(worktreeId) ?? null)
+      : null
   )
   const setPrRefs = useCallback(
     (shown: string[] | null) => {
@@ -234,12 +251,22 @@ export function useGitGraphPrFilterRefs(
   const historyRefs = prRefs ? narrowGitGraphRefs(refsFilter, prRefs) : refsFilter
   const withPrs = useCallback(
     (reload: () => void) => {
+      setReloadSeq((count) => count + 1)
       invalidateGitGraphPrs(repoId)
       reload()
     },
     [repoId]
   )
-  return { states, setStates, setPrRefs, historyRefs, active: prRefs !== null, withPrs }
+  return {
+    states,
+    setStates,
+    setPrRefs,
+    prRefs,
+    historyRefs,
+    reloadSeq,
+    active: prRefs !== null,
+    withPrs
+  }
 }
 
 /**
@@ -270,50 +297,65 @@ export function useGitGraphVisibleItems(
 /** The repo's PRs (names, colours, descriptions) and the filter's verdict on its branches. */
 export function useGitGraphPullRequestsAndFilter({
   density,
+  worktreeId,
   repoId,
   items,
   pinned,
   result,
   refs,
-  states,
-  active,
-  onRefs
+  refsReady = true,
+  prFilter
 }: {
   density: GitGraphDensity
+  worktreeId: string
   repoId: string | null
   items: readonly GitHistoryItem[]
   pinned: readonly string[]
   result: GitHistoryResult | null
   refs: readonly GitHistoryItemRef[]
-  states: readonly GitGraphBranchState[]
-  /** The filter narrows the graph now (useGitGraphPrFilterRefs). */
-  active: boolean
-  onRefs: (shown: string[] | null) => void
+  refsReady?: boolean
+  prFilter: Pick<
+    ReturnType<typeof useGitGraphPrFilterRefs>,
+    'prRefs' | 'states' | 'active' | 'setPrRefs'
+  >
 }): {
   prNames: ReturnType<typeof useGitGraphPrNames>
   stateRule: GitGraphBranchStateRule
   /** The drawn commits, without the names of the branches the filter hides. */
   items: GitHistoryItem[]
 } {
-  // The PRs are read again when the branches change (a fetch, a push), not on every redraw.
-  const refreshToken = useMemo(() => gitGraphRefsToken(refs), [refs])
+  const worktree = useWorktreeById(worktreeId)
+  const worktreeBranchRefId = worktree?.branch
+    ? worktree.branch.startsWith('refs/')
+      ? worktree.branch
+      : `refs/heads/${worktree.branch}`
+    : undefined
+  // The PRs are read again when the branches change (a fetch, a push), not on every redraw,
+  // and only once git.refs has settled (never for the partial refs on loaded commits).
+  const refreshToken = useMemo(
+    () => (refsReady ? gitGraphRefsToken(refs) : undefined),
+    [refs, refsReady]
+  )
   const prNames = useGitGraphPrNames(
     density,
     repoId,
     items,
     pinned,
     refreshToken,
-    states.length < GIT_GRAPH_BRANCH_STATES.length
+    prFilter.states.length < GIT_GRAPH_BRANCH_STATES.length
   )
   const trunks = useMemo(() => [...pinned, ...GIT_GRAPH_DEFAULT_TRUNKS], [pinned])
   const stateRule = useGitGraphBranchStateFilter({
-    states,
+    states: prFilter.states,
     refs,
+    refsReady,
     prs: prNames.pullRequests,
     trunks,
-    headRefId: result?.currentRef?.id,
-    onRefs
+    headRefId: result?.currentRef?.id ?? worktreeBranchRefId,
+    headReady: Boolean(result || worktree),
+    initialRefs: prFilter.prRefs,
+    onRefs: prFilter.setPrRefs
   })
-  const visible = useGitGraphVisibleItems(items, active ? stateRule.hidden : null)
+  const visible = useGitGraphVisibleItems(items, prFilter.active ? stateRule.hidden : null)
   return { prNames, stateRule, items: visible }
 }

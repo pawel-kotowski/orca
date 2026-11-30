@@ -99,4 +99,69 @@ describe('classic git graph history retry', () => {
     await vi.advanceTimersByTimeAsync(30_000)
     expect(getRuntimeGitHistory).toHaveBeenCalledTimes(1)
   })
+
+  it('keeps result and currentRef visible while switching refs on the same worktree', async () => {
+    const withHead = {
+      ...page,
+      hasMore: true,
+      currentRef: {
+        id: 'refs/heads/no-pr-branch',
+        name: 'no-pr-branch',
+        category: 'branches' as const,
+        revision: 'a'
+      }
+    }
+    let resolveNarrow!: (value: typeof withHead) => void
+    getRuntimeGitHistory
+      .mockResolvedValueOnce(withHead)
+      .mockReturnValueOnce(new Promise((resolve) => (resolveNarrow = resolve)))
+    const id = nextWorktree()
+    const { result, rerender } = renderHook(
+      ({ refs }: { refs: 'all' | string[] }) => useClassicGitGraphHistory(id, refs),
+      { initialProps: { refs: 'all' as 'all' | string[] } }
+    )
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0)
+    })
+    expect(result.current.result?.currentRef?.id).toBe('refs/heads/no-pr-branch')
+    expect(result.current.hasMore).toBe(true)
+
+    rerender({ refs: ['refs/heads/main', 'refs/heads/no-pr-branch'] })
+    // Must not drop result/currentRef to null while loading the narrowed refs (otherwise the PR
+    // filter drops HEAD and bounces back and forth in an infinite loop).
+    expect(result.current.loading).toBe(true)
+    expect(result.current.hasMore).toBe(false)
+    expect(result.current.result?.currentRef?.id).toBe('refs/heads/no-pr-branch')
+    expect(result.current.items).toHaveLength(1)
+
+    await act(async () => {
+      resolveNarrow({ ...withHead, historyToken: 't2', hasMore: false })
+      await vi.advanceTimersByTimeAsync(0)
+    })
+    expect(result.current.loading).toBe(false)
+    expect(result.current.result?.historyToken).toBe('t2')
+  })
+
+  it('cancels a pending retry when switching back to a cached refs scope', async () => {
+    getRuntimeGitHistory.mockResolvedValueOnce(page).mockRejectedValue(queueFull)
+    const id = nextWorktree()
+    const { rerender } = renderHook(
+      ({ refs }: { refs: 'all' | string[] }) => useClassicGitGraphHistory(id, refs),
+      { initialProps: { refs: 'all' as 'all' | string[] } }
+    )
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0)
+    })
+    rerender({ refs: ['refs/heads/main'] })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0)
+    })
+    expect(getRuntimeGitHistory).toHaveBeenCalledTimes(2)
+
+    rerender({ refs: ['all'][0] as 'all' })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(30_000)
+    })
+    expect(getRuntimeGitHistory).toHaveBeenCalledTimes(2)
+  })
 })

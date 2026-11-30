@@ -44,9 +44,11 @@ const loadMore = vi.fn()
 const showAllRefs = vi.fn()
 const reveal = vi.fn()
 
+let worktreeId = 'w-0'
+
 function Harness(props: Props): null {
   const refs = useGitGraphRefList({
-    worktreeId: 'w',
+    worktreeId,
     worktreePath: '/repo',
     ownerTarget: { kind: 'local' },
     historyToken: undefined,
@@ -65,14 +67,21 @@ function Harness(props: Props): null {
 }
 
 const container = document.createElement('div')
-const root = createRoot(container)
+let root: ReturnType<typeof createRoot> | null = null
+let testCount = 0
 const render = async (props: Props) => {
+  root ??= createRoot(container)
   await act(async () => {
-    root.render(<Harness {...props} />)
+    root!.render(<Harness {...props} />)
   })
 }
 
-afterEach(() => {
+afterEach(async () => {
+  if (root) {
+    await act(async () => root!.unmount())
+    root = null
+  }
+  worktreeId = `w-${++testCount}`
   vi.clearAllMocks()
 })
 

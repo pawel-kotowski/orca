@@ -15,7 +15,7 @@ import type { GitHistoryRefs } from '../../../../../shared/git/history/git-histo
 import { useClassicGitGraphHistory } from './use-git-graph-history-local'
 import { GitGraphHeaderRow } from './git-graph-row'
 import { useGitGraphColumns } from './git-graph-columns'
-import { useGitGraphJump, useGitGraphRefList } from './use-git-graph-jump'
+import { useGitGraphJump, useGitGraphRefs } from './use-git-graph-jump'
 import { GitGraphToolbar, useGitGraphDensity, useGitGraphZoom } from './git-graph-toolbar'
 import { GitGraphPullRequestsProvider } from './use-git-graph-pull-requests'
 import { useGitGraphKeys } from './use-git-graph-keys'
@@ -102,16 +102,16 @@ export function GitGraphView({ worktreeId }: { worktreeId: string }): React.JSX.
     worktreeId,
     worktreePath: history.worktreePath,
     ownerTarget,
-    // A fetch or Refresh reads the PRs again too (git-graph-pr-cache.ts).
+    // A fetch or Refresh reads the refs and PRs again too (git-graph-pr-cache.ts).
     onFetched: () => prFilter.withPrs(history.refresh)
   })
   // Branch colours from the terminal theme's palette (Gruvbox's for Paweł).
   const themeColours = useGitGraphThemeColours()
-  const refs = useGitGraphRefList({
+  const { refs, settled: refsReady } = useGitGraphRefs({
     worktreeId,
     worktreePath: history.worktreePath,
     ownerTarget,
-    historyToken: result?.historyToken,
+    reloadKey: `${history.head ?? ''}:${prFilter.reloadSeq}`,
     items: history.items
   })
   const lanes = useGitGraphPinnedLanes(repoKey, refs)
@@ -123,14 +123,14 @@ export function GitGraphView({ worktreeId }: { worktreeId: string }): React.JSX.
   // `items`: a branch the filter hides loses its name too where it sits on a commit still drawn.
   const { prNames, stateRule, items } = useGitGraphPullRequestsAndFilter({
     density,
+    worktreeId,
     repoId: repoKey,
     items: history.items,
     pinned: lanes.pinned,
     result,
     refs,
-    states: prFilter.states,
-    active: prFilter.active,
-    onRefs: prFilter.setPrRefs
+    refsReady,
+    prFilter
   })
   const [rowSpacing, setRowSpacing] = useGitGraphRowSpacing()
   const model = useGitGraphRows({

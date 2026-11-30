@@ -2,7 +2,7 @@
 // to jump to main and to development"). The repo's branches come from git itself, so a branch
 // whose tip is not loaded yet can still be picked: the graph pages on until its tip loads, and
 // leaves Current branch scope for All branches when the branch is not on HEAD's history.
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { getConnectionId } from '@/lib/workspace/ownership/connection-context'
 import { getRuntimeGitRefs } from '@/runtime/source-control/git/runtime-git-status-client'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
@@ -13,6 +13,10 @@ import type {
   GitHistoryResult
 } from '../../../../../shared/git/history/git-history-types'
 import { gitGraphBranchName } from './git-graph-lane-names'
+import {
+  gitGraphHistoryRetryDelayMs,
+  isRetryableGitGraphHistoryError
+} from './git-graph-history-retry-local'
 
 /** How far the graph pages looking for a branch before saying it is too far back. */
 const MAX_JUMP_COMMITS = 6000
@@ -61,43 +65,116 @@ function refsOfItems(items: readonly GitHistoryItem[]): GitHistoryItemRef[] {
   return [...refs.values()]
 }
 
+// Kept across tab remounts (group split/move) so a reopened tab does not fall back to the partial
+// refs on loaded commits while git.refs is in flight.
+const refsByWorktree = new Map<string, GitHistoryItemRef[]>()
+
 /**
  * The repo's branches and tags, read from git: the branch picker, the jumps and the pinned-lane
- * defaults use them. Read again whenever the history reloads (Refresh, a moved HEAD).
+ * defaults use them. Read again only when the repo's refs may have changed (HEAD move, Refresh,
+ * Fetch) — never on a branch-filter change, which only changes which commits are drawn.
  */
-export function useGitGraphRefList({
+export function useGitGraphRefs({
   worktreeId,
   worktreePath,
   ownerTarget,
+  reloadKey,
   historyToken,
   items
 }: {
   worktreeId: string
   worktreePath: string | null
   ownerTarget: RuntimeClientTarget | null
-  historyToken: string | undefined
+  reloadKey?: string | number
+  historyToken?: string
   items: readonly GitHistoryItem[]
-}): GitHistoryItemRef[] {
-  const [gitRefs, setGitRefs] = useState<GitHistoryItemRef[] | null>(null)
+}): { refs: GitHistoryItemRef[]; settled: boolean } {
+  const [refState, setRefState] = useState<{
+    worktreeId: string
+    status: 'loading' | 'loaded' | 'fallback'
+    refs: GitHistoryItemRef[] | null
+  }>(() => {
+    const cached = refsByWorktree.get(worktreeId)
+    return cached
+      ? { worktreeId, status: 'loaded', refs: cached }
+      : { worktreeId, status: 'loading', refs: null }
+  })
+  if (refState.worktreeId !== worktreeId) {
+    const cached = refsByWorktree.get(worktreeId)
+    setRefState(
+      cached
+        ? { worktreeId, status: 'loaded', refs: cached }
+        : { worktreeId, status: 'loading', refs: null }
+    )
+  }
+  const triggerKey = reloadKey ?? historyToken
+  const ownerKey = ownerTarget
+    ? ownerTarget.kind === 'environment'
+      ? `env:${ownerTarget.environmentId}`
+      : 'local'
+    : null
+  const ownerTargetRef = useRef(ownerTarget)
+  ownerTargetRef.current = ownerTarget
   useEffect(() => {
-    if (!worktreePath || !ownerTarget) {
+    const target = ownerTargetRef.current
+    if (!worktreePath || !target || !ownerKey) {
       return
     }
     let live = true
-    getRuntimeGitRefs({
-      target: ownerTarget,
-      worktreeId,
-      worktreePath,
-      connectionId: getConnectionId(worktreeId) ?? undefined
-    })
-      .then((refs) => live && setGitRefs(refs))
-      // A host too old for `git.refs`: the refs on loaded commits stand in.
-      .catch(() => live && setGitRefs(null))
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let attempt = 0
+    const fetchRefs = (): void => {
+      getRuntimeGitRefs({
+        target,
+        worktreeId,
+        worktreePath,
+        connectionId: getConnectionId(worktreeId) ?? undefined
+      })
+        .then((loaded) => {
+          if (!live) {
+            return
+          }
+          refsByWorktree.set(worktreeId, loaded)
+          setRefState((prev) =>
+            prev.worktreeId === worktreeId && prev.status === 'loaded' && prev.refs === loaded
+              ? prev
+              : { worktreeId, status: 'loaded', refs: loaded }
+          )
+        })
+        .catch((error: unknown) => {
+          if (!live) {
+            return
+          }
+          // A busy or reconnecting box: keep any refs we already have and ask again with backoff,
+          // rather than falling back to the partial refs on loaded commits.
+          if (isRetryableGitGraphHistoryError(error)) {
+            timer = setTimeout(fetchRefs, gitGraphHistoryRetryDelayMs(attempt++))
+            return
+          }
+          // A host too old for `git.refs`: the refs on loaded commits stand in.
+          refsByWorktree.delete(worktreeId)
+          setRefState((prev) =>
+            prev.worktreeId === worktreeId && prev.status === 'fallback' && prev.refs === null
+              ? prev
+              : { worktreeId, status: 'fallback', refs: null }
+          )
+        })
+    }
+    fetchRefs()
     return () => {
       live = false
+      clearTimeout(timer)
     }
-  }, [historyToken, ownerTarget, worktreeId, worktreePath])
-  return useMemo(() => gitRefs ?? refsOfItems(items), [gitRefs, items])
+  }, [triggerKey, ownerKey, worktreeId, worktreePath])
+  const refs = useMemo(() => refState.refs ?? refsOfItems(items), [refState.refs, items])
+  return { refs, settled: refState.status !== 'loading' }
+}
+
+/** Backwards-compatible wrapper returning only the ref list. */
+export function useGitGraphRefList(
+  args: Parameters<typeof useGitGraphRefs>[0]
+): GitHistoryItemRef[] {
+  return useGitGraphRefs(args).refs
 }
 
 export function useGitGraphJump({

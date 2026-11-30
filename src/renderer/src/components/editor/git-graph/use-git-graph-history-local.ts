@@ -48,6 +48,7 @@ export function useClassicGitGraphHistory(
   refs: GitHistoryRefs
 ): GitGraphHistoryState & {
   worktreePath: string | null
+  head: string | null
   refresh: () => void
   loadMore: () => void
 } {
@@ -58,10 +59,21 @@ export function useClassicGitGraphHistory(
   const refsKey = typeof refs === 'string' ? refs : JSON.stringify(refs)
   const cacheKey = `${worktreeId}|${refsKey}`
   const [state, setState] = useState<GitGraphHistoryState>(() => loadedByKey.get(cacheKey) ?? EMPTY)
-  const [stateKey, setStateKey] = useState(cacheKey)
-  if (stateKey !== cacheKey) {
-    setStateKey(cacheKey)
-    setState(loadedByKey.get(cacheKey) ?? EMPTY)
+  const [stateScope, setStateScope] = useState({ cacheKey, worktreeId })
+  if (stateScope.cacheKey !== cacheKey) {
+    const sameWorktree = stateScope.worktreeId === worktreeId
+    setStateScope({ cacheKey, worktreeId })
+    const cached = loadedByKey.get(cacheKey)
+    if (cached) {
+      setState(cached)
+    } else if (sameWorktree) {
+      // Same workspace, narrower or wider branch pick: keep the current graph and HEAD visible
+      // while page 1 loads, rather than wiping result to null (which would drop headRefId and
+      // bounce the PR filter between including and excluding HEAD).
+      setState((prev) => ({ ...prev, loading: true, error: null, hasMore: false }))
+    } else {
+      setState(EMPTY)
+    }
   }
   const requestRef = useRef(0)
   // A busy or reconnecting box: the graph stays "Loading" and asks again by itself.
@@ -154,6 +166,9 @@ export function useClassicGitGraphHistory(
   useEffect(() => {
     const cached = loadedByKey.get(cacheKey)
     if (cached && cached.head === head && !cached.error) {
+      requestRef.current += 1
+      clearTimeout(retryRef.current.timer)
+      retryRef.current.attempt = 0
       return
     }
     void load(false)
@@ -168,5 +183,5 @@ export function useClassicGitGraphHistory(
     }
   }, [load])
 
-  return { ...state, worktreePath, refresh, loadMore }
+  return { ...state, worktreePath, head, refresh, loadMore }
 }
