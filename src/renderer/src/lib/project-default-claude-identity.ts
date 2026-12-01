@@ -6,9 +6,10 @@ import { getRepoIdFromWorktreeId } from '../../../shared/worktree/id'
 import { projectMatchesRepo } from '../../../shared/project/project-repo-match'
 import { getProjectIdentityKey } from '../../../shared/project/host-setup/project-host-setup-projection'
 import { getProjectHostSetupProjectionFromState } from '@/store/projects/project-host-setup-selector'
+import { hostAntigravityAccountsSnapshot } from './antigravity-host-accounts-snapshot-local'
 
 type State = Pick<AppState, 'repos' | 'settings'> &
-  Partial<Pick<AppState, 'projects' | 'projectHostSetups' | 'rateLimits'>>
+  Partial<Pick<AppState, 'projects' | 'projectHostSetups'>>
 
 export type ProjectDefaultAccountIdentity = Pick<ClaudeManagedAccount, 'id' | 'email'>
 
@@ -56,14 +57,15 @@ export function projectDefaultClaudeAccount(
       return account
     }
   }
-  const antigravityAccounts = state.rateLimits?.antigravityAccounts ?? []
+  // Project defaults are saved on this machine, so they name this machine's saved accounts.
+  const antigravityAccounts = hostAntigravityAccountsSnapshot('local')?.accounts ?? []
   for (const candidate of repoIds) {
     const accountId = projectDefaultAntigravityAccountId(settings, candidate)
     const account = accountId
-      ? antigravityAccounts.find((entry) => entry.accountId === accountId && Boolean(entry.email))
+      ? antigravityAccounts.find((entry) => entry.id === accountId && Boolean(entry.email))
       : undefined
     if (account?.email) {
-      return { id: account.accountId, email: account.email }
+      return { id: account.id, email: account.email }
     }
   }
   return null

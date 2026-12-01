@@ -1,4 +1,5 @@
-import { ClaudeIcon, GeminiIcon, OpenAIIcon } from '../status-bar/accounts/provider-icons'
+import { ClaudeIcon, OpenAIIcon } from '../status-bar/accounts/provider-icons'
+import { GeminiIcon } from './gemini-icon-local'
 import type { SessionOptionDescriptor } from '../../../../shared/native-chat/input/native-chat-session-options'
 
 export type NativeChatModelProvider = 'anthropic' | 'openai' | 'google'

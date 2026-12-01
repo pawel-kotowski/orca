@@ -9,7 +9,24 @@ vi.mock('@/store/projects/project-host-setup-selector', () => ({
   })
 }))
 
+import { rememberHostAntigravityAccounts } from '@/lib/antigravity-host-accounts-snapshot-local'
 import { resolveNewBrowserTabProfile } from './browser-new-tab-profile'
+
+rememberHostAntigravityAccounts('local', {
+  accounts: [
+    {
+      id: 'ag-work',
+      email: 'pawel@robotec.ai',
+      subject: null,
+      authMethod: 'oauth',
+      createdAt: 0,
+      updatedAt: 0
+    }
+  ],
+  activeAccountId: 'ag-work',
+  selectedAccountId: 'ag-work',
+  currentAccount: null
+})
 
 const kyotu = { id: 'acct-kyotu', email: 'Pawel@KyotuTechnology.com' } as ClaudeManagedAccount
 
@@ -24,11 +41,6 @@ function makeState() {
         'repo-ag-only': 'ag-work',
         'repo-both': 'ag-work'
       }
-    },
-    rateLimits: {
-      antigravityAccounts: [
-        { accountId: 'ag-work', email: 'pawel@robotec.ai', active: true, rateLimits: null }
-      ]
     },
     repos: [
       { id: 'repo-ag-only', displayName: 'ag-only' },

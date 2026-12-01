@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest'
 import { makeTestBot } from '../../main/bots/bot.test-fixture'
 import { normalizePersistedBots } from '../bot-types'
-import { applyBotUpdates, BotUpdate } from '../rpc-contract/bots-params'
+import { applyBotUpdates } from '../rpc-contract/bots-params'
+import { BotUpdate } from '../rpc-contract/bots-lifecycle-params'
 
 describe('bot main project', () => {
   it('is set by an update and cleared by null', () => {

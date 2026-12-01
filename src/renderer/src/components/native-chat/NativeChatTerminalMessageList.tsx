@@ -1,4 +1,4 @@
-import { useMemo, type ComponentProps, type RefObject } from 'react'
+import { useMemo, type ComponentProps } from 'react'
 import { useAppStore } from '@/store'
 import { createNativeChatRuntimeSelector } from './pane/ownership/native-chat-runtime-owner'
 import type { NativeChatMessageList } from './NativeChatMessageList'
@@ -12,8 +12,6 @@ import {
 } from './messages/actions/NativeChatTerminalRowActionsProvider'
 import { NativeChatContextClearFade } from './conversation/projection/NativeChatContextClearFade'
 import { useNativeChatTerminalClearFade } from './conversation/projection/use-native-chat-terminal-clear-fade'
-import { NativeChatTerminalUsageLimitProvider } from './usage/terminal/NativeChatTerminalUsageLimitProvider'
-import type { NativeChatComposerHandle } from './composer/native-chat-composer-types'
 import { useNativeChatWorkerApprovalTimedRows } from './worker-approvals/NativeChatWorkerApprovals'
 import { useTerminalChatWorkerApprovalParty } from './worker-approvals/use-terminal-chat-worker-approval-party'
 import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
@@ -42,8 +40,6 @@ export function NativeChatTerminalMessageList({
   session,
   expandSignal = false,
   stopRequested = false,
-  composerRef,
-  handOff,
   find,
   ...listProps
 }: { source: Source } & Omit<ComponentProps<typeof NativeChatMessageList>, 'expandSignal'> & {
@@ -52,10 +48,6 @@ export function NativeChatTerminalMessageList({
     expandSignal?: boolean
     /** The person pressed Stop on the live turn (the view hides its working state at once). */
     stopRequested?: boolean
-    /** The composer whose send the usage-limit row's Continue types through. */
-    composerRef?: RefObject<NativeChatComposerHandle | null>
-    /** The pane's own Hand Off to Another Agent (its right-click item), offered on a usage-limit row. */
-    handOff?: () => void
   }): React.JSX.Element {
   // Why the pane's own runtime owner: reads go to the host that runs the agent, as the chat's do.
   const selectOwner = useMemo(
@@ -89,32 +81,21 @@ export function NativeChatTerminalMessageList({
           runtimeEnvironmentId={runtimeEnvironmentId}
           messages={session.messages}
         >
-          <NativeChatTerminalUsageLimitProvider
+          {/* Upstream's subagent views: the conversation stays mounted under an open subagent. */}
+          <NativeChatSubagentTranscripts
+            // A landed /clear starts the list over, as the structured chat's does.
+            key={clearFade.generation}
+            find={find}
             paneKey={source.paneKey}
-            terminalTabId={source.terminalTabId}
-            agent={source.agent}
-            transcriptPath={source.transcriptPath ?? null}
-            messages={session.messages}
-            isWorking={listProps.isWorking === true}
-            composerRef={composerRef}
-            handOff={handOff}
-          >
-            {/* Upstream's subagent views: the conversation stays mounted under an open subagent. */}
-            <NativeChatSubagentTranscripts
-              // A landed /clear starts the list over, as the structured chat's does.
-              key={clearFade.generation}
-              find={find}
-              paneKey={source.paneKey}
-              session={listSession}
-              expandSignal={expandSignal}
-              // Why: a wait with no card names nothing; show the terminal's own prompt instead.
-              awaitingInputRow={TERMINAL_PROMPT_ROW}
-              {...listProps}
-              isWorking={listProps.isWorking || stopping}
-              stopping={stopping}
-              timedRows={workerApprovalRows}
-            />
-          </NativeChatTerminalUsageLimitProvider>
+            session={listSession}
+            expandSignal={expandSignal}
+            // Why: a wait with no card names nothing; show the terminal's own prompt instead.
+            awaitingInputRow={TERMINAL_PROMPT_ROW}
+            {...listProps}
+            isWorking={listProps.isWorking || stopping}
+            stopping={stopping}
+            timedRows={workerApprovalRows}
+          />
         </NativeChatTerminalRowActionsProvider>
       </NativeChatTerminalVisualOwner>
     </NativeChatContextClearFade>

@@ -23,7 +23,7 @@ export default function TabGroupSplitLayout({
            height", the tabs floated 4px down as framed boxes). The wrapper owns the sidebar seam. */
         <div
           ref={setDragRootNode}
-          className="workspace-sidebar-seam flex flex-col flex-1 min-w-0 min-h-0 overflow-hidden border-l border-border"
+          className="workspace-sidebar-seam flex flex-col flex-1 min-w-0 min-h-0 overflow-hidden border-l border-worktree-sidebar-border"
         >
           <div className="flex flex-1 min-w-0 min-h-0 overflow-hidden">
             <TabGroupSplitNodeTree

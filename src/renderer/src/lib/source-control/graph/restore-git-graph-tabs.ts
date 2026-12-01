@@ -52,6 +52,7 @@ async function restore(tab: SavedGitGraphTab, tries: number): Promise<void> {
   const opened = await openGitGraph(
     tab.worktreeId,
     () => (groupExists ? tab.groupId : undefined),
+    tab.worktreeId,
     tab.index
   )
   if (!opened) {

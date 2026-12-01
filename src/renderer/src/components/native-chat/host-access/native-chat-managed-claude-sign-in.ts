@@ -1,39 +1,42 @@
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo } from 'react'
 import { signInToClaudeAccount } from '@/lib/provider-accounts/claude-account-sign-in'
+import { useNativeChatViewState } from '../pane/ownership/native-chat-view-memory'
+import {
+  beginClaudeAccountSignIn,
+  endClaudeAccountSignIn,
+  useClaudeAccountSigningIn
+} from './claude-account-sign-in-pending'
 import type { NativeChatSignIn } from './native-chat-host-setup'
 
 /** Offer selected-account sign-in until successful, then report signed in until the failure or failure-row count changes. */
 export function useManagedClaudeSignIn(
   accountId: string | null,
-  accountEmail: string | undefined,
   failure: unknown,
-  failureRows: number
+  failureRows: number,
+  /** Local build: the account's email, so the notice names the account Sign in signs in. */
+  accountEmail?: string
 ): NativeChatSignIn | null {
-  const [signingIn, setSigningIn] = useState(false)
-  // Why a ref: the notice and a transcript row both sign in, and state lags a double press.
-  const signingInRef = useRef(false)
-  const [signedInFor, setSignedInFor] = useState<{
+  // Per account, read synchronously: the notice and a transcript row both sign in, and a second press from any
+  // view, a remounted one included, would cancel the first login.
+  const signingIn = useClaudeAccountSigningIn(accountId)
+  // Kept with the chat tab: a sign-in that finishes while the chat is switched away still shows on return.
+  const [signedInFor, setSignedInFor] = useNativeChatViewState<{
     accountId: string
     failure: unknown
     rows: number
-  } | null>(null)
+  } | null>('claude-signed-in', null)
   const signIn = useCallback(() => {
-    if (!accountId || signingInRef.current) {
+    if (!accountId || !beginClaudeAccountSignIn(accountId)) {
       return
     }
-    signingInRef.current = true
-    setSigningIn(true)
     void signInToClaudeAccount(accountId)
       .then((signedIn) => {
         if (signedIn) {
           setSignedInFor({ accountId, failure, rows: failureRows })
         }
       })
-      .finally(() => {
-        signingInRef.current = false
-        setSigningIn(false)
-      })
-  }, [accountId, failure, failureRows])
+      .finally(() => endClaudeAccountSignIn(accountId))
+  }, [accountId, failure, failureRows, setSignedInFor])
   // Signing in one account says nothing about another the chat moved to since.
   const signedInSinceFailure =
     signedInFor !== null &&

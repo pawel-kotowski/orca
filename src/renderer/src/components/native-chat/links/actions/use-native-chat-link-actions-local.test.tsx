@@ -41,7 +41,8 @@ vi.mock('@/components/terminal-pane/links/terminal-link-open-hints', async (impo
 }))
 
 vi.mock('./use-native-chat-file-link-click', () => ({
-  useNativeChatFileLinkClick: () => undefined
+  useNativeChatFileLinkClick: () => undefined,
+  useNativeChatExplicitFileOpener: () => undefined
 }))
 
 vi.mock('../../../../store/index', () => ({

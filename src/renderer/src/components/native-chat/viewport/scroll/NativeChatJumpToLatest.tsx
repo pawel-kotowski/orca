@@ -1,9 +1,13 @@
 // Keep mounted for fading; hidden state is inert and excluded from assistive technology.
+// Local: it sits in the message box's corner row, drawn like the box; upstream's glass circle
+// position (centred, 8px above a worker pill or its open card via --native-chat-worker-jump-lift,
+// stepping aside in a pane too short for both) is kept for the fallback without a message box.
 
 import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowDown } from 'lucide-react'
 import { useNativeChatCornerSlot } from '../../native-chat-corner-slot'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 
@@ -27,7 +31,7 @@ export function NativeChatJumpToLatest({
 }: {
   visible: boolean
   onJump: () => void
-  /** Jump to latest by default. */
+  /** Jump to latest by default; names the button and its tooltip. */
   label?: string
 }): React.JSX.Element {
   const t = useTranslate()
@@ -76,20 +80,27 @@ export function NativeChatJumpToLatest({
         <span ref={anchorRef} hidden />
         {visible
           ? createPortal(
-              <button
-                type="button"
-                aria-label={label}
-                title={label}
-                onMouseDown={keepFocus}
-                onClick={onJump}
-                data-native-chat-jump=""
-                className={cn(
-                  JUMP_BUTTON,
-                  'animate-in fade-in-0 slide-in-from-bottom-1 duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:animate-none'
-                )}
-              >
-                <ArrowDown className="size-3.5" />
-              </button>,
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label={label}
+                    onMouseDown={keepFocus}
+                    onClick={onJump}
+                    data-native-chat-jump=""
+                    data-native-chat-jump-latest=""
+                    className={cn(
+                      JUMP_BUTTON,
+                      'animate-in fade-in-0 slide-in-from-bottom-1 duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:animate-none'
+                    )}
+                  >
+                    <ArrowDown className="size-3.5" />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent side="top" sideOffset={4}>
+                  {label}
+                </TooltipContent>
+              </Tooltip>,
               slot
             )
           : null}
@@ -100,23 +111,30 @@ export function NativeChatJumpToLatest({
   return (
     <>
       <span ref={anchorRef} hidden />
-      <button
-        type="button"
-        aria-label={label}
-        title={label}
-        data-shown={visible}
-        inert={!visible}
-        aria-hidden={!visible || undefined}
-        onMouseDown={keepFocus}
-        onClick={onJump}
-        data-native-chat-jump=""
-        className={cn(
-          JUMP_BUTTON,
-          'absolute right-[calc(1rem+var(--native-chat-toggle-clearance,0px))] bottom-3 z-10 transition-[opacity,translate] duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none data-[shown=false]:pointer-events-none data-[shown=false]:translate-y-1 data-[shown=false]:opacity-0'
-        )}
-      >
-        <ArrowDown className="size-3.5" />
-      </button>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            type="button"
+            aria-label={label}
+            data-shown={visible}
+            inert={!visible}
+            aria-hidden={!visible || undefined}
+            onMouseDown={keepFocus}
+            onClick={onJump}
+            data-native-chat-jump=""
+            data-native-chat-jump-latest=""
+            className={cn(
+              JUMP_BUTTON,
+              'absolute bottom-[max(calc(var(--spacing)*3),var(--native-chat-worker-jump-lift,0px))] left-1/2 z-10 -translate-x-1/2 transition-[opacity,translate] duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none [[data-worker-dock-cramped]_&]:invisible data-[shown=false]:pointer-events-none data-[shown=false]:translate-y-1 data-[shown=false]:opacity-0'
+            )}
+          >
+            <ArrowDown className="size-3.5" />
+          </button>
+        </TooltipTrigger>
+        <TooltipContent side="top" sideOffset={4}>
+          {label}
+        </TooltipContent>
+      </Tooltip>
     </>
   )
 }

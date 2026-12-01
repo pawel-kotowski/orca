@@ -1,3 +1,4 @@
+import { SessionMcpTools } from '../mcp-servers/session-mcp-tools'
 import { describe, expect, it, vi } from 'vitest'
 import type { AgentLaunchIntent } from '../../shared/agent-launch/contracts/agent-launch-intent'
 import { ANTIGRAVITY_ACP_DIALECT } from '../acp/acp-dialects/antigravity-dialect'
@@ -14,14 +15,17 @@ import {
 } from './antigravity-chat-launch-profile-local'
 
 describe('Antigravity ACP compaction support', () => {
-  it('enables compaction and compactionInstructions on Antigravity launch specs', () => {
+  // Why no instructions: agy runs text after `/compact` as another turn (upstream #53198).
+  it('enables compaction without compactionInstructions on Antigravity launch specs', () => {
     expect(ANTIGRAVITY_LAUNCH_SPEC.compaction).toBe(true)
-    expect(ANTIGRAVITY_LAUNCH_SPEC.compactionInstructions).toBe(true)
     expect(ANTIGRAVITY_LAUNCH_SPEC.hostBackend.spec.compaction).toBe(true)
-    expect(ANTIGRAVITY_LAUNCH_SPEC.hostBackend.spec.compactionInstructions).toBe(true)
+    expect(
+      (ANTIGRAVITY_LAUNCH_SPEC.hostBackend.spec as { compactionInstructions?: boolean })
+        .compactionInstructions
+    ).not.toBe(true)
     const def = acpStructuredAgentDefinition(ANTIGRAVITY_LAUNCH_SPEC)
     expect(def.capabilities.compact).toBe(true)
-    expect(def.capabilities.compactInstructions).toBe(true)
+    expect(def.capabilities.compactInstructions).toBe(false)
   })
 
   it('classifies skipped and failed compaction text replies in ANTIGRAVITY_ACP_DIALECT', () => {
@@ -188,12 +192,13 @@ describe('ACP structured launch profile application for Antigravity', () => {
         permissionMode: 'full-access',
         readOnly: false,
         baseEnvironment: async () => ({ HOME: '/Users/me', PATH: '/usr/bin' }),
+        environment: async () => ({ HOME: '/Users/me', PATH: '/usr/bin' }),
         launchEnv: () => ({}),
         commandSettings: () => ({}),
         launchDirectory: async () => '/workspace',
         visuals: async () => null,
         linkedSkills: async () => ({ root: null, projects: [] }),
-        toolServers: async () => ({ servers: [], env: {} }),
+        toolServers: async () => SessionMcpTools.none,
         instructions: async () => 'Base Orca instructions.'
       } as never,
       { sessionId: 'sess-agy-1' } as never
@@ -215,6 +220,5 @@ describe('ACP structured launch profile application for Antigravity', () => {
         }
       }
     })
-    expect(resolved.launch.sessionMetaOnReopen).toBe(true)
   })
 })

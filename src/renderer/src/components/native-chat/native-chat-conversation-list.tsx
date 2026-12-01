@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/class-names'
-import { formatShortTimeAgo } from '@/lib/time-format/short-time-ago'
+import { formatShortTimeAgo } from '../../../../shared/time-format/short-time-ago'
 import { useNow } from '@/lib/window-activity/use-now'
 
 export type NativeChatListedConversation = {

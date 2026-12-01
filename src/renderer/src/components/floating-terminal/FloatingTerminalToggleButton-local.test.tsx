@@ -82,8 +82,11 @@ vi.mock('@/components/ui/tooltip', () => ({
   }
 }))
 
-vi.mock('@/lib/keyboard/useShortcutLabel', () => ({
-  useShortcutLabel: () => 'Cmd+`'
+// Upstream reads the launcher's shortcut through the floating-workspace hint hook now.
+vi.mock('@/lib/keyboard/with-shortcut-hint', () => ({
+  useFloatingWorkspaceShortcutLabel: () => 'Cmd+`',
+  withShortcutHint: (label: string, shortcutLabel: string | null) =>
+    shortcutLabel ? `${label} (${shortcutLabel})` : label
 }))
 
 vi.mock('./trigger/FloatingTerminalIconContextMenu', () => ({

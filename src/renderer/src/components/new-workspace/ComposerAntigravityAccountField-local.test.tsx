@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { AntigravityAccountState } from '../../../../shared/agent-accounts/antigravity/antigravity-account-types'
 import {
   ComposerAntigravityAccountField,
   formatAntigravityAccountOption
@@ -73,37 +74,36 @@ describe('ComposerAntigravityAccountField and workspace default resolution', () 
   })
 
   it('resolves project default, user pick, and local/remote owners accurately', () => {
-    const resolvedDefault = resolveComposerAntigravityAccounts({
-      accountState: {
-        accounts: [
-          {
-            id: 'ag-1',
-            email: 'pawel@gmail.com',
-            subject: 's1',
-            authMethod: 'oauth',
-            createdAt: 0,
-            updatedAt: 0
-          },
-          {
-            id: 'ag-2',
-            email: 'pawel@moshealth.com',
-            subject: 's2',
-            authMethod: 'oauth',
-            createdAt: 0,
-            updatedAt: 0
-          }
-        ],
-        activeAccountId: 'ag-1',
-        selectedAccountId: 'ag-1',
-        currentAccount: {
+    const accountState: AntigravityAccountState = {
+      accounts: [
+        {
+          id: 'ag-1',
           email: 'pawel@gmail.com',
           subject: 's1',
           authMethod: 'oauth',
-          identityKnown: true
+          createdAt: 0,
+          updatedAt: 0
+        },
+        {
+          id: 'ag-2',
+          email: 'pawel@moshealth.com',
+          subject: 's2',
+          authMethod: 'oauth',
+          createdAt: 0,
+          updatedAt: 0
         }
-      },
-      rateLimitAccounts: [],
-      rateLimits: null,
+      ],
+      activeAccountId: 'ag-1',
+      selectedAccountId: 'ag-1',
+      currentAccount: {
+        email: 'pawel@gmail.com',
+        subject: 's1',
+        authMethod: 'oauth',
+        identityKnown: true
+      }
+    }
+    const resolvedDefault = resolveComposerAntigravityAccounts({
+      accountState,
       settings: { antigravityAccountDefaultByRepoId: { 'repo-mos': 'ag-2' } },
       repoId: 'repo-mos',
       onThisMachine: true,
@@ -114,12 +114,7 @@ describe('ComposerAntigravityAccountField and workspace default resolution', () 
     expect(resolvedDefault.globalAccountEmail).toBe('pawel@gmail.com')
 
     const resolvedPick = resolveComposerAntigravityAccounts({
-      accountState: null,
-      rateLimitAccounts: [
-        { accountId: 'ag-1', email: 'pawel@gmail.com', active: true, rateLimits: null },
-        { accountId: 'ag-2', email: 'pawel@moshealth.com', active: false, rateLimits: null }
-      ],
-      rateLimits: null,
+      accountState,
       settings: { antigravityAccountDefaultByRepoId: { 'repo-mos': 'ag-2' } },
       repoId: 'repo-mos',
       onThisMachine: true,

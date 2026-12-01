@@ -1,4 +1,4 @@
-import { OrcaRuntimeWithClaudeRunningPaneAccountMove } from './claude-running-pane-account-move'
+import { OrcaRuntimeWithMcpStaleTerminals } from './mcp-stale-terminal-restart'
 import { isRemoteRuntimePtyId } from '../../../../shared/remote-runtime/remote-runtime-pty-id'
 import { recognizeAgentProcess } from '../../../../shared/agent-status/process/agent-process-recognition'
 import { isShellProcess } from '../../../../shared/agent-status/process/shell-process-detection'
@@ -13,7 +13,7 @@ import type {
 } from '../../../claude-accounts/session-login/claude-login-move'
 
 /** What moving a chat to another Claude login needs of its terminal (claude-login-move). */
-export abstract class OrcaRuntimeWithClaudeLoginMoveTerminal extends OrcaRuntimeWithClaudeRunningPaneAccountMove {
+export abstract class OrcaRuntimeWithClaudeLoginMoveTerminal extends OrcaRuntimeWithMcpStaleTerminals {
   /** This host's own live terminal and the Claude conversation it holds; null for any other. */
   readClaudeMoveTerminal(handle: string): ClaudeMoveTerminal | null {
     const pty = this.getLivePtyForHandle(handle)?.pty

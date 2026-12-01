@@ -3,11 +3,12 @@ import { useAppStore } from '@/store'
 import { translate } from '@/i18n/i18n'
 import { activityThreadStatusId } from '../threads/activity-thread-presentation'
 import type { AgentPaneThread } from '../threads/activity-thread-types'
+import { readWebChatMark } from '@/store/slices/agent-status/structured-sessions/chat-read-mark-aliases'
 
 export type ClearCompletedActivityPlan = {
   /** Panes whose activity gets a cleared-at cutoff stamped. */
   cutoffPatch: Record<string, number | null>
-  /** Exact prior cutoff values (or null when absent) so undo restores byte-for-byte. */
+  /** Effective prior cutoffs, or null when absent. */
   restorePatch: Record<string, number | null>
   clearedThreadCount: number
 }
@@ -37,11 +38,13 @@ export function planClearCompletedActivity(
       continue
     }
     clearedThreadCount += 1
-    const previousCutoff = state.activityClearedAtByPaneKey[thread.paneKey] ?? null
+    const previousCutoff =
+      readWebChatMark(state, 'activityClearedAtByPaneKey', thread.paneKey) ?? null
     // Why now (local): a clear is "done with it until something new happens". Stamping only the
     // card's latest event time could equal the saved cutoff, so the store saw no change, nothing was
     // persisted, and the card came back at the next restart (Paweł, 2026-11-09: "this continues to
-    // appear in inbox").
+    // appear in inbox"). Upstream: stamping at least `now` also ranks clearing an old row as recent
+    // under the 500-entry hydration cap.
     cutoffPatch[thread.paneKey] = Math.max(previousCutoff ?? 0, thread.latestTimestamp, now)
     restorePatch[thread.paneKey] = previousCutoff
   }

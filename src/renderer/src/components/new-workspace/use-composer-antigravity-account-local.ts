@@ -7,21 +7,14 @@ import {
 } from '../../../../shared/execution-host/execution-host'
 import { saveProjectDefaultAntigravityAccount } from '@/lib/workspace-antigravity-account-local'
 import { useHostAntigravityAccounts } from '@/components/native-chat/native-chat-antigravity-usage-local'
-import { useRemoteProviderAccounts } from '@/components/native-chat/native-chat-remote-claude-usage'
 import {
   projectDefaultAntigravityAccountId,
   type AntigravityWorkspaceAccountSettings
 } from '../../../../shared/antigravity-workspace-account'
 import type { AntigravityAccountState } from '../../../../shared/agent-accounts/antigravity/antigravity-account-types'
-import type {
-  AntigravityAccountUsage,
-  ProviderRateLimits
-} from '../../../../shared/agent-usage/rate-limits/rate-limit-types'
 import type { TuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent'
 import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import type { ComposerAntigravityAccountFieldProps } from './ComposerAntigravityAccountField'
-
-const NO_RATE_LIMIT_ACCOUNTS: readonly AntigravityAccountUsage[] = []
 
 export type ComposerAntigravityAccount = {
   /** Absent when Antigravity is not selected or no repo is chosen. */
@@ -50,8 +43,6 @@ export function resolveComposerAntigravityOwner(
 
 export function resolveComposerAntigravityAccounts(input: {
   accountState: AntigravityAccountState | null
-  rateLimitAccounts: readonly AntigravityAccountUsage[]
-  rateLimits: ProviderRateLimits | null
   settings: AntigravityWorkspaceAccountSettings | null | undefined
   repoId: string | null
   onThisMachine: boolean
@@ -63,10 +54,10 @@ export function resolveComposerAntigravityAccounts(input: {
   globalAccountEmail: string | null
   globalAuthMethod: string | null
 } {
-  const accounts =
-    input.accountState && input.accountState.accounts.length > 0
-      ? input.accountState.accounts.map((entry) => ({ id: entry.id, email: entry.email }))
-      : input.rateLimitAccounts.map((entry) => ({ id: entry.accountId, email: entry.email }))
+  const accounts = (input.accountState?.accounts ?? []).map((entry) => ({
+    id: entry.id,
+    email: entry.email
+  }))
   const knownIds = accounts.length > 0 ? new Set(accounts.map((entry) => entry.id)) : undefined
   const projectDefault =
     input.onThisMachine && input.settings
@@ -81,16 +72,10 @@ export function resolveComposerAntigravityAccounts(input: {
   const accountId =
     accounts.length > 1 ? (validPick ? validPick.accountId : projectDefault) : projectDefault
   const activeId =
-    input.accountState?.activeAccountId ??
-    input.accountState?.selectedAccountId ??
-    input.rateLimitAccounts.find((entry) => entry.active)?.accountId ??
-    input.rateLimits?.usageMetadata?.account?.id ??
-    null
+    input.accountState?.activeAccountId ?? input.accountState?.selectedAccountId ?? null
   const globalAccountEmail =
     accounts.find((entry) => entry.id === activeId)?.email ??
     input.accountState?.currentAccount?.email ??
-    input.rateLimitAccounts.find((entry) => entry.active)?.email ??
-    input.rateLimits?.usageMetadata?.account?.email ??
     null
   const globalAuthMethod = input.accountState?.currentAccount?.authMethod ?? null
   return {
@@ -113,23 +98,11 @@ export function useComposerAntigravityAccount(input: {
   const owner = useMemo(() => resolveComposerAntigravityOwner(input.workspace), [input.workspace])
   const applies = repoId !== null && input.agent === 'antigravity'
   const onThisMachine = owner?.kind === 'local'
-  const remoteId = applies && owner?.kind === 'environment' ? owner.environmentId : null
   const accountState = useHostAntigravityAccounts(applies ? owner : null)
-  const remoteSnapshot = useRemoteProviderAccounts(remoteId)
-  const localRateLimits = useAppStore((s) =>
-    applies && onThisMachine ? s.rateLimits.antigravity : null
-  )
-  const localRateLimitAccounts = useAppStore((s) =>
-    applies && onThisMachine ? s.rateLimits.antigravityAccounts : NO_RATE_LIMIT_ACCOUNTS
-  )
   const [pick, setPick] = useState<{ repoId: string; accountId: string | null } | null>(null)
 
   const resolved = resolveComposerAntigravityAccounts({
     accountState,
-    rateLimitAccounts: remoteId
-      ? (remoteSnapshot?.rateLimits?.antigravityAccounts ?? NO_RATE_LIMIT_ACCOUNTS)
-      : localRateLimitAccounts,
-    rateLimits: remoteId ? (remoteSnapshot?.rateLimits?.antigravity ?? null) : localRateLimits,
     settings,
     repoId,
     onThisMachine,

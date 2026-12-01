@@ -51,6 +51,8 @@ export type AgentLaunchSurfaceFactory = {
     viewMode?: 'terminal' | 'chat'
     /** Account routing overrides merged over the agent environment. */
     accountEnv?: Readonly<Record<string, string>>
+    /** The launch's caller gave up: the terminal does not spawn. */
+    signal?: AbortSignal
   }): Promise<{
     handle: string
     /** Omit when the runtime reports no pane; never invent one. */
@@ -63,7 +65,7 @@ export type AgentLaunchSurfaceFactory = {
   deliverTerminalPrompt?(args: {
     handle: string
     agent: TuiAgent
-    /** Reused terminals have no fresh launch readiness signal to await. */
+    /** False for a reused terminal; the surface still awaits the composer of a launch that is starting. */
     freshLaunch: boolean
     terminalCreation?: RuntimeTerminalCreate
     prompt: AgentLaunchPrompt

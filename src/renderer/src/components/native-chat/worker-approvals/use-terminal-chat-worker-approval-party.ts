@@ -1,4 +1,4 @@
-import { useTerminalCrewIdentity } from '../../orchestration-crew/use-terminal-crew-identity'
+import { useTerminalCrewIdentity } from './use-terminal-crew-identity-local'
 import { useNativeChatTabOwnerWorktreeId } from '../pane/ownership/use-native-chat-tab-owner'
 import { useNativeChatPanePtyId } from '../usage/terminal/use-native-chat-terminal-usage-limit-continue'
 import { isWorkerApprovalsTerminalParty } from '../../../../../shared/orchestration/worker-approvals-party'

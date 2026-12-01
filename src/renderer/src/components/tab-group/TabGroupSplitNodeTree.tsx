@@ -21,10 +21,8 @@ function SplitNode({
   touchesTopEdge,
   touchesRightEdge,
   touchesLeftEdge,
-  touchesBottomEdge,
   suppressLeftBorder,
   suppressRightBorder,
-  suppressBottomBorder,
   isTabDragActive,
   hoveredTabInsertion,
   topStripHeight
@@ -40,10 +38,8 @@ function SplitNode({
   touchesTopEdge: boolean
   touchesRightEdge: boolean
   touchesLeftEdge: boolean
-  touchesBottomEdge: boolean
   suppressLeftBorder: boolean
   suppressRightBorder: boolean
-  suppressBottomBorder: boolean
   isTabDragActive: boolean
   hoveredTabInsertion: HoveredTabInsertion | null
   topStripHeight?: number
@@ -64,10 +60,8 @@ function SplitNode({
         markdownAnnotationsEnabled={markdownAnnotationsEnabled}
         touchesRightEdge={touchesRightEdge}
         touchesLeftEdge={touchesLeftEdge}
-        touchesBottomEdge={touchesBottomEdge}
         suppressLeftBorder={suppressLeftBorder}
         suppressRightBorder={suppressRightBorder}
-        suppressBottomBorder={suppressBottomBorder}
         reserveClosedExplorerToggleSpace={touchesTopEdge && touchesRightEdge}
         reserveCollapsedSidebarHeaderSpace={touchesTopEdge && touchesLeftEdge}
         stripHeight={touchesTopEdge ? topStripHeight : undefined}
@@ -100,11 +94,9 @@ function SplitNode({
           touchesTopEdge={touchesTopEdge}
           touchesRightEdge={isHorizontal ? false : touchesRightEdge}
           touchesLeftEdge={touchesLeftEdge}
-          touchesBottomEdge={isHorizontal ? touchesBottomEdge : false}
           suppressLeftBorder={suppressLeftBorder}
           // The resize handle owns the inner seam; pane borders would stack into extra lines.
           suppressRightBorder={isHorizontal ? true : suppressRightBorder}
-          suppressBottomBorder={isHorizontal ? suppressBottomBorder : true}
           isTabDragActive={isTabDragActive}
           hoveredTabInsertion={hoveredTabInsertion}
           topStripHeight={topStripHeight}
@@ -135,10 +127,8 @@ function SplitNode({
           touchesTopEdge={isHorizontal ? touchesTopEdge : false}
           touchesRightEdge={touchesRightEdge}
           touchesLeftEdge={isHorizontal ? false : touchesLeftEdge}
-          touchesBottomEdge={touchesBottomEdge}
           suppressLeftBorder={isHorizontal ? true : suppressLeftBorder}
           suppressRightBorder={suppressRightBorder}
-          suppressBottomBorder={suppressBottomBorder}
           isTabDragActive={isTabDragActive}
           hoveredTabInsertion={hoveredTabInsertion}
           topStripHeight={topStripHeight}
@@ -158,7 +148,6 @@ export function TabGroupSplitNodeTree({
   hoveredTabInsertion,
   tabStrip = 'attached',
   markdownAnnotationsEnabled = true,
-  rootTouchesBottomEdge = false,
   topStripHeight
 }: {
   layout: TabGroupLayoutNode
@@ -170,8 +159,6 @@ export function TabGroupSplitNodeTree({
   tabStrip?: TabGroupPanelTabStrip
   /** Off for scratch workspaces (the floating panel) whose markdown is not a review surface. */
   markdownAnnotationsEnabled?: boolean
-  /** True when the host's own chrome bounds the tree's bottom edge (no border-b to paint). */
-  rootTouchesBottomEdge?: boolean
   /** Local (glass build): the top row's tab strip height, when the host has no header band of its own. */
   topStripHeight?: number
 }): React.JSX.Element {
@@ -188,10 +175,8 @@ export function TabGroupSplitNodeTree({
       touchesTopEdge={true}
       touchesRightEdge={true}
       touchesLeftEdge={true}
-      touchesBottomEdge={rootTouchesBottomEdge}
       suppressLeftBorder={false}
       suppressRightBorder={false}
-      suppressBottomBorder={false}
       isTabDragActive={isTabDragActive}
       hoveredTabInsertion={hoveredTabInsertion}
       topStripHeight={topStripHeight}

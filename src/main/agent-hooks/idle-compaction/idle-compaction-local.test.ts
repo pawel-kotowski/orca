@@ -251,8 +251,8 @@ describe('IdleCompactionScheduler', () => {
     const other = harness()
     other.scheduler.onStatus(
       status('done', {
-        source: 'gemini',
-        payload: { state: 'done', prompt: '', agentType: 'gemini' } as never
+        source: 'cursor',
+        payload: { state: 'done', prompt: '', agentType: 'cursor' } as never
       })
     )
     expect(other.timers).toEqual([])

@@ -6,7 +6,7 @@ import { readIpcErrorMessage } from '@/runtime/errors/ipc-error'
 import { callStructuredAgentSession } from '@/runtime/native-chat/requests/structured-agent-session-call'
 import { getRuntimeTargetHostId } from '@/runtime/rpc/targets/runtime-client-target'
 import { getWindowParkVisible } from '@/lib/window-activity/window-park-visibility'
-import { structuredAgentSessionPaneKey } from '../../../../shared/agent-session/view/structured-agent-session-projection'
+import { chatPaneKey } from '../../../../shared/agent-session/view/chat-pane-address'
 import { workspaceClaudeAccountId } from '../../../../shared/claude-workspace-account'
 import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import type {
@@ -117,7 +117,7 @@ export function useStructuredClaudeAccount(
       chat !== null &&
       target.kind === 'local' &&
       account?.status === 'unknown_chat' &&
-      !state.agentStatusByPaneKey.has(structuredAgentSessionPaneKey(chat.tabId, sessionId))
+      !state.agentStatusByPaneKey.has(chatPaneKey(sessionId))
   )
   useEffect(() => {
     if (!unfound || key === null) {
