@@ -24,6 +24,10 @@ import {
 } from './use-native-chat-terminal-usage-limit-continue'
 import { NativeChatTerminalUsageLimitAccountMenu } from './NativeChatTerminalUsageLimitAccountMenu'
 import { NativeChatTerminalAntigravityUsageLimitAccountMenu } from '../NativeChatStructuredAntigravityUsageLimitAccount-local'
+import { NativeChatUsageLimitDock } from '../NativeChatUsageLimitDock'
+import type { NativeChatDockJoinTarget } from '../../pane/dock/native-chat-dock-joined-card'
+import { structuredAgentLabel } from '@/lib/agent-session/launch/structured-agent-session-launch-label'
+import type { AgentType } from '../../../../../../shared/agent-status/contracts/agent-status-types'
 
 const noop = (): void => {}
 
@@ -33,6 +37,10 @@ const noop = (): void => {}
  * check and all); a Claude chat can move to another account and continue there; and the
  * Continue-at-reset setting works here too. Hand off is the pane's own (its right-click item), which
  * builds the hand-off from the terminal's session.
+ *
+ * Upstream draws the usage limit as the dock's card joined on top of the composer (its transcript
+ * row is gone), so this wraps the pane's transcript and dock alike and draws that card too: on the
+ * composer, or standing on its own while the terminal's prompt card holds the input.
  */
 export function NativeChatTerminalUsageLimitProvider({
   paneKey,
@@ -43,6 +51,7 @@ export function NativeChatTerminalUsageLimitProvider({
   isWorking,
   composerRef,
   handOff,
+  joinTo,
   children
 }: {
   paneKey: string
@@ -53,6 +62,8 @@ export function NativeChatTerminalUsageLimitProvider({
   isWorking: boolean
   composerRef: RefObject<NativeChatComposerHandle | null> | undefined
   handOff?: (() => void) | undefined
+  /** The dock box the usage-limit card joins (`NativeChatDockJoinTarget`). */
+  joinTo: NativeChatDockJoinTarget
   children: ReactNode
 }): React.JSX.Element {
   const cut = useMemo(() => latestNativeChatTerminalUsageLimitCut(messages), [messages])
@@ -130,16 +141,25 @@ export function NativeChatTerminalUsageLimitProvider({
       continueAvailable: false,
       offeredTurnItemId: null,
       continueNow: noop,
+      // The card keeps its place while the agent works on; only the offered cut acts.
+      usageLimitCut: cut,
       usageLimitTurnItemId: offeredId,
       usageLimitAutoContinue: autoContinue,
       continueUsageLimit: continueNow
     }),
-    [offeredId, autoContinue, continueNow]
+    [cut, offeredId, autoContinue, continueNow]
   )
   return (
     <UsageLimitActionsContext.Provider value={actions}>
       <NativeChatOrcaStopContext.Provider value={view}>
-        {children}
+        <NativeChatUsageLimitDock
+          messages={messages}
+          agentName={structuredAgentLabel(agent as AgentType)}
+          joinTo={joinTo}
+          scopeKey={paneKey}
+        >
+          {children}
+        </NativeChatUsageLimitDock>
       </NativeChatOrcaStopContext.Provider>
     </UsageLimitActionsContext.Provider>
   )

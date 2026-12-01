@@ -370,5 +370,18 @@ export class InMemoryOrchestrationMessages {
     )
   }
 
-  close(): void {}
+  private readonly closeListeners = new Set<() => void>()
+
+  /** Like the real database: runs once, just before close; returns its removal. */
+  onClose(listener: () => void): () => void {
+    this.closeListeners.add(listener)
+    return () => this.closeListeners.delete(listener)
+  }
+
+  close(): void {
+    for (const listener of this.closeListeners) {
+      listener()
+    }
+    this.closeListeners.clear()
+  }
 }

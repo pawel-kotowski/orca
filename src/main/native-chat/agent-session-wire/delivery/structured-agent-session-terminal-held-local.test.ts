@@ -7,7 +7,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 const dir = vi.hoisted(() => ({ path: '' }))
 vi.mock('../../../../shared/app-lifecycle/app-environment', async (original) => ({
   ...(await original<object>()),
-  getAppEnvironment: () => ({ getPath: () => dir.path })
+  getAppEnvironment: () => ({ getPath: () => dir.path, getVersion: () => '0.0.0-test' })
 }))
 
 import {

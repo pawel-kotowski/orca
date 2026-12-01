@@ -78,6 +78,15 @@ export const electronModuleMock = (): ElectronModuleMock => ({
   }
 })
 
+type RealpathCallback = (error: NodeJS.ErrnoException | null, resolved: string) => void
+const realpathIdentity = (path: string, ...rest: unknown[]): void => {
+  const callback = rest.at(-1) as RealpathCallback
+  callback(null, path)
+}
+const realpathMock = Object.assign(realpathIdentity, { native: realpathIdentity })
+const realpathSyncIdentity = (path: string): string => path
+const realpathSyncMock = Object.assign(realpathSyncIdentity, { native: realpathSyncIdentity })
+
 export const fsModuleMock = () => ({
   existsSync: existsSyncMock,
   statSync: statSyncMock,
@@ -89,6 +98,10 @@ export const fsModuleMock = () => ({
   renameSync: renameSyncMock,
   rmSync: rmSyncMock,
   mkdtempSync: () => '/tmp/orca-watcher-canary-test',
+  // Why: upstream's WSL share resolution binds `realpath.native` at module load, so the mock
+  // must carry both forms; paths resolve to themselves, as no test here names a symlink.
+  realpath: realpathMock,
+  realpathSync: realpathSyncMock,
   constants: {
     X_OK: 1,
     R_OK: 4
