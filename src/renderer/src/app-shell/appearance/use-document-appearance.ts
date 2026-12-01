@@ -75,8 +75,9 @@ export function useDocumentAppearance(): void {
     () => tolerantPluginThemeBackgroundRegistration.parse(registeredBackground),
     [registeredBackground]
   )
-  // Why first: an image the person picked from disk (Settings → Appearance) replaces the theme's own.
-  const userBackground = useUserThemeBackground()
+  // Why first: an image the person picked from disk (Settings → Appearance) replaces the theme's own;
+  // each mode has its own, and `dark` is the mode painted now (it follows the system when asked).
+  const userBackground = useUserThemeBackground(dark ? 'dark' : 'light')
   const themeBackground = userBackground ?? pluginBackground
 
   useEffect(() => {
