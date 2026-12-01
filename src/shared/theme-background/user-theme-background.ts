@@ -58,14 +58,20 @@ const POSITIONS: readonly UserThemeBackgroundPosition[] = [
   'right'
 ]
 
-/** The saved choice, or null when there is none or it is unreadable. */
-export function readUserThemeBackgroundChoice(
-  appearance: unknown
-): UserThemeBackgroundChoice | null {
-  const value =
-    appearance && typeof appearance === 'object'
-      ? (appearance as { themeBackground?: unknown }).themeBackground
-      : undefined
+/** Which theme mode a choice belongs to: the app paints the one matching its light or dark look. */
+export type UserThemeBackgroundMode = 'dark' | 'light'
+
+/**
+ * Where each mode's choice is kept in `nativeChatAppearance`. The dark one keeps the key the single
+ * choice used before 2026-12-01, so an image picked then stays. A light key that is absent means
+ * "same as dark" (what that single choice did); `null` there means the light theme's own.
+ */
+export const USER_THEME_BACKGROUND_KEYS: Record<UserThemeBackgroundMode, string> = {
+  dark: 'themeBackground',
+  light: 'themeBackgroundLight'
+}
+
+function parseChoice(value: unknown): UserThemeBackgroundChoice | null {
   if (!value || typeof value !== 'object') {
     return null
   }
@@ -85,4 +91,55 @@ export function readUserThemeBackgroundChoice(
       ? (raw.position as UserThemeBackgroundPosition)
       : 'center'
   }
+}
+
+/** True while the light mode has no choice of its own and shows the dark one. */
+export function userThemeBackgroundLightFollowsDark(appearance: unknown): boolean {
+  return !(
+    appearance &&
+    typeof appearance === 'object' &&
+    USER_THEME_BACKGROUND_KEYS.light in appearance &&
+    (appearance as Record<string, unknown>)[USER_THEME_BACKGROUND_KEYS.light] !== undefined
+  )
+}
+
+/** The saved choice for one mode, or null when there is none or it is unreadable. */
+export function readUserThemeBackgroundChoice(
+  appearance: unknown,
+  mode: UserThemeBackgroundMode = 'dark'
+): UserThemeBackgroundChoice | null {
+  if (!appearance || typeof appearance !== 'object') {
+    return null
+  }
+  const record = appearance as Record<string, unknown>
+  const key =
+    mode === 'light' && !userThemeBackgroundLightFollowsDark(appearance)
+      ? USER_THEME_BACKGROUND_KEYS.light
+      : USER_THEME_BACKGROUND_KEYS.dark
+  return parseChoice(record[key])
+}
+
+/**
+ * The appearance with one mode's choice replaced (`null` = the theme's own). Changing the dark
+ * choice while the light one still follows it first pins the light one to what it showed, so a
+ * change to one mode never moves the other.
+ */
+export function withUserThemeBackgroundChoice(
+  appearance: Record<string, unknown> | undefined,
+  mode: UserThemeBackgroundMode,
+  choice: UserThemeBackgroundChoice | null
+): Record<string, unknown> {
+  const next: Record<string, unknown> = { ...appearance }
+  if (mode === 'dark' && userThemeBackgroundLightFollowsDark(appearance)) {
+    next[USER_THEME_BACKGROUND_KEYS.light] = readUserThemeBackgroundChoice(appearance, 'light')
+  }
+  const key = USER_THEME_BACKGROUND_KEYS[mode]
+  if (choice) {
+    next[key] = choice
+  } else if (mode === 'light') {
+    next[key] = null
+  } else {
+    delete next[key]
+  }
+  return next
 }

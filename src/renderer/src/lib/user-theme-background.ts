@@ -3,8 +3,10 @@ import { useAppStore } from '@/store'
 import type { PluginThemeBackground } from '../../../shared/plugins/artifacts/plugin-theme-background'
 import {
   USER_THEME_BACKGROUND_MIME,
+  USER_THEME_BACKGROUND_KEYS,
   readUserThemeBackgroundChoice,
-  type UserThemeBackgroundChoice
+  type UserThemeBackgroundChoice,
+  type UserThemeBackgroundMode
 } from '../../../shared/theme-background/user-theme-background'
 
 // Why blob URLs: the image bytes cross IPC once and the page paints them from memory; no file:
@@ -38,20 +40,41 @@ export function forgetUserThemeBackgroundUrl(name: string): void {
   void url?.then((value) => value && URL.revokeObjectURL(value))
 }
 
-/** The saved choice (`nativeChatAppearance.themeBackground`), or null. */
-export function useUserThemeBackgroundChoice(): UserThemeBackgroundChoice | null {
-  // Why select the raw value: parsing in the selector would hand back a new object every render.
-  const raw = useAppStore(
+/** One mode's saved choice (`nativeChatAppearance.themeBackground` / `themeBackgroundLight`). */
+export function useUserThemeBackgroundChoice(
+  mode: UserThemeBackgroundMode
+): UserThemeBackgroundChoice | null {
+  // Why select the raw values: parsing in the selector would hand back a new object every render.
+  const dark = useAppStore(
     (state) =>
-      (state.settings?.nativeChatAppearance as { themeBackground?: unknown } | undefined)
-        ?.themeBackground
+      (state.settings?.nativeChatAppearance as Record<string, unknown> | undefined)?.[
+        USER_THEME_BACKGROUND_KEYS.dark
+      ]
   )
-  return useMemo(() => readUserThemeBackgroundChoice({ themeBackground: raw }), [raw])
+  const light = useAppStore(
+    (state) =>
+      (state.settings?.nativeChatAppearance as Record<string, unknown> | undefined)?.[
+        USER_THEME_BACKGROUND_KEYS.light
+      ]
+  )
+  return useMemo(
+    () =>
+      readUserThemeBackgroundChoice(
+        {
+          [USER_THEME_BACKGROUND_KEYS.dark]: dark,
+          ...(light === undefined ? {} : { [USER_THEME_BACKGROUND_KEYS.light]: light })
+        },
+        mode
+      ),
+    [dark, light, mode]
+  )
 }
 
-/** The picked image as a theme background, in place of the theme's own; null when none is picked. */
-export function useUserThemeBackground(): PluginThemeBackground | null {
-  const choice = useUserThemeBackgroundChoice()
+/** The image picked for this mode, in place of the theme's own; null when none is picked. */
+export function useUserThemeBackground(
+  mode: UserThemeBackgroundMode
+): PluginThemeBackground | null {
+  const choice = useUserThemeBackgroundChoice(mode)
   const name = choice?.name ?? null
   const [loaded, setLoaded] = useState<{ name: string; url: string | null } | null>(null)
   useEffect(() => {
