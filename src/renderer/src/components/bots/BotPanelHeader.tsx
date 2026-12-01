@@ -182,102 +182,108 @@ export function BotPanelHeader({
   // Running work is already said on the line under the name, so the picture's corner stays empty.
   const working = now.needsYou === 0 && (now.working > 0 || quiet.running !== null)
   return (
-    <div className="flex items-center gap-2.5 px-2 pb-1 pt-1 @max-[284px]:gap-1.5">
-      <fieldset disabled={offline} className="contents">
-        <BotPictureButton
-          bot={bot}
-          picture={picture}
-          avatarClassName="size-9 rounded-[9px] text-base"
-          className="rounded-[9px]"
-        >
-          {/* A down server's bot shows no live state, as its sidebar row doesn't. */}
-          {bot.paused || offline || working ? null : (
-            <span className="absolute -bottom-1 -right-1 flex size-3.5 items-center justify-center rounded-full bg-sidebar">
-              {now.needsYou > 0 || !home ? (
-                <AgentStateDot state={now.needsYou > 0 ? 'waiting' : 'idle'} title={null} />
-              ) : (
-                <QuietMark bot={bot} home={home} />
-              )}
-            </span>
-          )}
-        </BotPictureButton>
-      </fieldset>
-      <div className="min-w-0 flex-1">
-        <div className="truncate text-sm font-semibold leading-5">{bot.name}</div>
-        {home ? (
-          <BotNowLine
+    // Local (glass build): the name and its line wrap whole, never cut short; when they would be
+    // squeezed under ~9rem, the buttons move to their own row under them, at the end.
+    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 px-2 pb-1 pt-1 @max-[284px]:gap-x-1.5">
+      <div className="flex min-w-[min(100%,9rem)] flex-1 items-center gap-2.5 @max-[284px]:gap-1.5">
+        <fieldset disabled={offline} className="contents">
+          <BotPictureButton
             bot={bot}
-            home={home}
-            quiet={quiet}
-            needsYou={now.needsYou}
-            offline={offline}
-          />
-        ) : (
-          <BotPanelHostLine hostId={bot.hostId} offline={offline}>
-            {() => null}
-          </BotPanelHostLine>
-        )}
-      </div>
-      {filter}
-      {/* Local (glass build): the main project's Git Graph, outside the fieldset so it works offline too. */}
-      <BotMainProjectGitGraphButton bot={bot} />
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={settingsLabel}
-            data-bot-panel-gear=""
-            onClick={openSettings}
+            picture={picture}
+            avatarClassName="size-9 rounded-[9px] text-base"
+            className="rounded-[9px]"
           >
-            <Settings />
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent side="bottom" sideOffset={4}>
-          {settingsLabel}
-        </TooltipContent>
-      </Tooltip>
-      <fieldset disabled={offline} className="contents">
-        <DropdownMenu>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon-sm" aria-label={moreLabel}>
-                  <MoreHorizontal />
-                </Button>
-              </DropdownMenuTrigger>
-            </TooltipTrigger>
-            <TooltipContent side="bottom" sideOffset={4}>
-              {moreLabel}
-            </TooltipContent>
-          </Tooltip>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem
-              onSelect={() =>
-                void updateBot(bot, { paused: !bot.paused }).catch((error: unknown) =>
-                  toast.error(botErrorMessage(error))
-                )
-              }
+            {/* A down server's bot shows no live state, as its sidebar row doesn't. */}
+            {bot.paused || offline || working ? null : (
+              <span className="absolute -bottom-1 -right-1 flex size-3.5 items-center justify-center rounded-full bg-sidebar">
+                {now.needsYou > 0 || !home ? (
+                  <AgentStateDot state={now.needsYou > 0 ? 'waiting' : 'idle'} title={null} />
+                ) : (
+                  <QuietMark bot={bot} home={home} />
+                )}
+              </span>
+            )}
+          </BotPictureButton>
+        </fieldset>
+        <div className="min-w-0 flex-1">
+          <div className="text-sm font-semibold leading-5 [overflow-wrap:anywhere]">{bot.name}</div>
+          {home ? (
+            <BotNowLine
+              bot={bot}
+              home={home}
+              quiet={quiet}
+              needsYou={now.needsYou}
+              offline={offline}
+            />
+          ) : (
+            <BotPanelHostLine hostId={bot.hostId} offline={offline}>
+              {() => null}
+            </BotPanelHostLine>
+          )}
+        </div>
+      </div>
+      <div className="ml-auto flex shrink-0 items-center gap-x-2.5 @max-[284px]:gap-x-1.5">
+        {filter}
+        {/* Local (glass build): the main project's Git Graph, outside the fieldset so it works offline too. */}
+        <BotMainProjectGitGraphButton bot={bot} />
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={settingsLabel}
+              data-bot-panel-gear=""
+              onClick={openSettings}
             >
-              {bot.paused ? <Play /> : <Pause />}
-              {bot.paused ? t('bots.row.resume', 'Resume bot') : t('bots.row.pause', 'Pause bot')}
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => setSharing(true)}>
-              <Share2 />
-              {t('bots.share.shareBot', 'Share bot…')}
-            </DropdownMenuItem>
-            {folderPath ? (
-              <>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onSelect={() => window.api.ui.writeClipboardText(folderPath)}>
-                  <Copy />
-                  {t('bots.row.copyPath', 'Copy Path')}
-                </DropdownMenuItem>
-              </>
-            ) : null}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </fieldset>
+              <Settings />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="bottom" sideOffset={4}>
+            {settingsLabel}
+          </TooltipContent>
+        </Tooltip>
+        <fieldset disabled={offline} className="contents">
+          <DropdownMenu>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon-sm" aria-label={moreLabel}>
+                    <MoreHorizontal />
+                  </Button>
+                </DropdownMenuTrigger>
+              </TooltipTrigger>
+              <TooltipContent side="bottom" sideOffset={4}>
+                {moreLabel}
+              </TooltipContent>
+            </Tooltip>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem
+                onSelect={() =>
+                  void updateBot(bot, { paused: !bot.paused }).catch((error: unknown) =>
+                    toast.error(botErrorMessage(error))
+                  )
+                }
+              >
+                {bot.paused ? <Play /> : <Pause />}
+                {bot.paused ? t('bots.row.resume', 'Resume bot') : t('bots.row.pause', 'Pause bot')}
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setSharing(true)}>
+                <Share2 />
+                {t('bots.share.shareBot', 'Share bot…')}
+              </DropdownMenuItem>
+              {folderPath ? (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onSelect={() => window.api.ui.writeClipboardText(folderPath)}>
+                    <Copy />
+                    {t('bots.row.copyPath', 'Copy Path')}
+                  </DropdownMenuItem>
+                </>
+              ) : null}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </fieldset>
+      </div>
       {sharing ? <BotShareFlow bot={bot} onClose={() => setSharing(false)} /> : null}
     </div>
   )

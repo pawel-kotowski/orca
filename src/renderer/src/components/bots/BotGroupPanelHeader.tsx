@@ -182,7 +182,7 @@ export function BotGroupPanelHeader({
         </DropdownMenuContent>
       </DropdownMenu>
       <div className="min-w-0 flex-1">
-        <div className="truncate text-sm font-semibold leading-5">{group.name}</div>
+        <div className="text-sm font-semibold leading-5 [overflow-wrap:anywhere]">{group.name}</div>
         <BotPanelHostLine hostId={group.hostId} offline={offline} title={fullLine}>
           {(compact) =>
             members.length > 0

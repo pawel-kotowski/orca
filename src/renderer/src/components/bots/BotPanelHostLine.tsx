@@ -5,6 +5,7 @@ import type { ExecutionHostId } from '../../../../shared/execution-host/executio
 import { useBotHostLabel } from './use-bot-host-label'
 
 const LINE = 'text-xs leading-4 text-muted-foreground'
+const WRAP = 'min-w-0 [overflow-wrap:anywhere]'
 
 /**
  * `children(compact)` is the status; `compact` asks for its short form, which the host's name makes room
@@ -23,9 +24,11 @@ export function BotPanelHostLine({
 }): React.JSX.Element {
   const t = useTranslate()
   const host = useBotHostLabel(hostId)
+  // Local (glass build): the line wraps instead of cutting off (Paweł: text is shown whole, never
+  // with an ellipsis); a long unbroken word breaks anywhere.
   if (!host) {
     return (
-      <div className={`truncate ${LINE}`} title={title}>
+      <div className={`${WRAP} ${LINE}`} title={title}>
         {children(false)}
       </div>
     )
@@ -33,27 +36,16 @@ export function BotPanelHostLine({
   const runsOn = t('bots.panel.runsOn', 'Runs on {{host}}', { host })
   const status = offline ? t('bots.panel.disconnected', 'Disconnected') : children(true)
   return (
-    <div className={`@container/host-line flex min-w-0 items-center gap-1 ${LINE}`}>
-      {/* The host gives way before the status; on a line too short for both, only its icon stays. */}
-      <span className="flex min-w-0 max-w-[40%] items-center gap-1" title={runsOn}>
-        <Server className="size-3 shrink-0" aria-hidden />
-        {/* With no status beside it, the name stays and truncates instead. */}
-        <span
-          className={status == null ? 'truncate' : 'truncate @max-[10rem]/host-line:hidden'}
-          aria-hidden
-        >
-          {host}
-        </span>
+    <div className={`${WRAP} ${LINE}`}>
+      <span title={runsOn}>
+        <Server className="mr-1 inline size-3 align-[-2px]" aria-hidden />
+        <span aria-hidden>{host}</span>
         <span className="sr-only">{runsOn}</span>
       </span>
       {status == null ? null : (
         <>
-          <span className="@max-[10rem]/host-line:hidden" aria-hidden>
-            ·
-          </span>
-          <span className="min-w-0 flex-1 truncate" title={offline ? undefined : title}>
-            {status}
-          </span>
+          <span aria-hidden> · </span>
+          <span title={offline ? undefined : title}>{status}</span>
         </>
       )}
     </div>
