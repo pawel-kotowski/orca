@@ -40,6 +40,10 @@ const UNAVAILABLE_MESSAGES: Record<string, string> = {
     'This Windows host has neither tar.exe nor PowerShell’s Expand-Archive, so Orca can’t unpack its server there. Install Windows PowerShell 5.1 on the host, then connect again.'
 }
 
+// Why its own line: the fix is a build with the server package, not an older Orca or a host change.
+const ARTIFACTS_UNAVAILABLE_MESSAGE =
+  'This Orca app has no server package for SSH hosts, so it can’t set up Orca’s server on this host. The host is fine: this copy of Orca was built without the server package. Install an Orca build that includes it.'
+
 const CONTACT_LOST_MESSAGE =
   'Orca lost contact with this host while setting up its server. Nothing on the host was stopped. Connect again to continue.'
 
@@ -69,6 +73,9 @@ export function unservedHostServerMessage(decision: UnservedDecision): string {
   }
   switch (decision.reason) {
     case 'orcad_unavailable':
+      if (decision.detail === 'artifacts_unavailable') {
+        return ARTIFACTS_UNAVAILABLE_MESSAGE
+      }
       return (
         (decision.detail && UNAVAILABLE_MESSAGES[decision.detail]) ||
         'This SSH host isn’t supported by this version of Orca. To keep using it, install an older version of Orca.'

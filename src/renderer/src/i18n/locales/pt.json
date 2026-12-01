@@ -9346,7 +9346,6 @@
           "failureDetails": "Detalhes",
           "cause": {
             "unsupportedHost": "O Orca não tem uma compilação do servidor para este sistema",
-            "artifactsUnavailable": "esta compilação do Orca não inclui o servidor",
             "libcUnidentified": "o Orca não conseguiu identificar as bibliotecas do sistema do host",
             "runtimeSelfTest": "o ambiente de execução do servidor falhou no autoteste",
             "securitySoftware": "um software de segurança alterou o ambiente de execução do servidor",

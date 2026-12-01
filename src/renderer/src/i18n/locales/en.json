@@ -14103,7 +14103,6 @@
           "failureDetails": "Details",
           "cause": {
             "unsupportedHost": "Orca has no server build for this system",
-            "artifactsUnavailable": "this Orca build doesn’t include the server",
             "libcUnidentified": "Orca couldn’t identify the host’s system libraries",
             "runtimeSelfTest": "the server’s runtime failed its self-test",
             "securitySoftware": "security software changed the server’s runtime",
@@ -14136,6 +14135,7 @@
           "behindMigrating": "Runs Orca’s server, which updates after its project move finishes.",
           "behindCheckFailed": "Runs Orca’s server; Orca couldn’t check whether it is behind this app.",
           "runtimeNoexec": "This host doesn’t allow running programs from ~/.orca-remote, so Orca can’t start its server there. This usually means the home folder is mounted with noexec. Ask the host’s administrator to allow running programs there, then connect again.",
+          "artifactsUnavailable": "This Orca app has no server package for SSH hosts, so it can’t set up Orca’s server on this host. The host is fine: this copy of Orca was built without the server package. Install an Orca build that includes it.",
           "setupContactLost": "Orca lost contact with this host while setting up its server. Nothing on the host was stopped. Connect again to continue.",
           "nodeDownloadBlocked": "Neither this computer nor this host could download Node.js, which Orca’s server needs. Use a Node.js mirror, or check the network on both machines.",
           "nodeDownloadBlockedNoMirror": "Neither this computer nor this host could download Node.js, which Orca’s server needs. Check the network or proxy on both machines, then connect again.",

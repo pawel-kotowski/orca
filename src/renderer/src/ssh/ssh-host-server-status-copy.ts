@@ -134,6 +134,15 @@ function unavailableLine(
   if (reason === TUNNEL_UNAVAILABLE) {
     return tunnelUnavailableLine(t)
   }
+  if (reason === 'artifacts_unavailable') {
+    return {
+      tone: 'destructive',
+      text: t(
+        'auto.components.settings.sshHostServer.artifactsUnavailable',
+        'This Orca app has no server package for SSH hosts, so it can’t set up Orca’s server on this host. The host is fine: this copy of Orca was built without the server package. Install an Orca build that includes it.'
+      )
+    }
+  }
   const fixable = reason ? hostFixableUnavailableText(reason, t) : null
   if (fixable) {
     return { tone: 'destructive', text: fixable }
@@ -165,11 +174,6 @@ function unavailableCause(reason: string, t: Translate = translate): string | nu
       return t(
         'auto.components.settings.sshHostServer.cause.unsupportedHost',
         'Orca has no server build for this system'
-      )
-    case 'artifacts_unavailable':
-      return t(
-        'auto.components.settings.sshHostServer.cause.artifactsUnavailable',
-        'this Orca build doesn’t include the server'
       )
     case 'libc_unidentified':
       return t(
