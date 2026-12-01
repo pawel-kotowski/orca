@@ -21,8 +21,11 @@ function notify(): void {
   }
 }
 
-async function refresh(environmentId: string): Promise<void> {
+async function refresh(environmentId: string, force = false): Promise<void> {
   const previous = entries.get(environmentId)
+  if (!force && previous?.inFlight) {
+    return
+  }
   entries.set(environmentId, {
     snapshot: previous?.snapshot ?? null,
     fetchedAt: previous?.fetchedAt ?? Number.NEGATIVE_INFINITY,
@@ -33,7 +36,7 @@ async function refresh(environmentId: string): Promise<void> {
     snapshot = await callRuntimeRpc<ProviderAccountsSnapshot>(
       { kind: 'environment', environmentId },
       'accounts.list',
-      { refreshUsage: false },
+      { refreshUsage: force, refreshStaleUsage: !force },
       { timeoutMs: TIMEOUT_MS }
     )
   } catch {
@@ -41,6 +44,11 @@ async function refresh(environmentId: string): Promise<void> {
   }
   entries.set(environmentId, { snapshot, fetchedAt: window.performance.now(), inFlight: false })
   notify()
+}
+
+/** Forces a fresh accounts/usage read from a paired remote host (e.g. after signing in there). */
+export function refreshRemoteProviderAccounts(environmentId: string, force = false): Promise<void> {
+  return refresh(environmentId, force)
 }
 
 /** The remote host's accounts and usage, fetched on first use and refreshed every 5 minutes. */

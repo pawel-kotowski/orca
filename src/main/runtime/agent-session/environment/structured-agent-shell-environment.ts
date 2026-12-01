@@ -16,6 +16,7 @@ import {
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
 import { overlayEnvironmentVariables } from '../../../../shared/shell/launch/environment-overlay'
 import { stripInheritedAgentSessionEnv } from '../../../../shared/agent-launch/startup/parent-agent-session-env'
+import { removeChromiumDisabledSessionBus } from '../../../pty/shell-startup/chromium-session-bus-env'
 import {
   nativeChatShellEnvironmentPolicy,
   type NativeChatShellEnvironmentPolicy
@@ -71,6 +72,8 @@ export function structuredAgentBaseEnvironment(input: {
       )
   // The user's per-agent overlay, applied later, owns any deliberate session values.
   stripInheritedAgentSessionEnv(base, { platform })
+  // Chromium sets DBUS_SESSION_BUS_ADDRESS=disabled: in headless serve mode, breaking Linux keyring CLIs like agy.
+  removeChromiumDisabledSessionBus(base)
   return base
 }
 
@@ -86,7 +89,12 @@ export async function hostShellEnvironment(cachedOnly = false): Promise<NodeJS.P
     keepCaptured: windows
   })
   if (!windows) {
-    return env
+    if (env.DBUS_SESSION_BUS_ADDRESS !== 'disabled:') {
+      return env
+    }
+    const cleaned = { ...env }
+    removeChromiumDisabledSessionBus(cleaned)
+    return cleaned
   }
   const withSavedPath = { ...env }
   if (cachedOnly) {

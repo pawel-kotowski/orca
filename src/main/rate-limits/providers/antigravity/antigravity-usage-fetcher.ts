@@ -16,6 +16,7 @@ import {
 } from '../../../../shared/app-lifecycle/identity/app-version'
 import { resolveCommandOnLocalPath } from '../../../ipc/command-path/command-path-resolver'
 import { withConfiguredProxyEnv } from '../../../network/configured-proxy-child-env'
+import { removeChromiumDisabledSessionBus } from '../../../pty/shell-startup/chromium-session-bus-env'
 import { hostShellEnvironment } from '../../../runtime/agent-session/environment/structured-agent-shell-environment'
 import type {
   ProviderRateLimits,
@@ -192,6 +193,8 @@ async function readAntigravityUsage(
     const resolveEnvironment = options.resolveEnvironment ?? (() => hostShellEnvironment())
     // Why the env agent launches use: agy lives on the login-shell or saved Windows PATH, not Electron's.
     const env = { ...(await resolveEnvironment()), ...ANTIGRAVITY_PROBE_ENV }
+    // Headless Electron sets DBUS_SESSION_BUS_ADDRESS=disabled:, which makes agy fail Linux keyring lookup.
+    removeChromiumDisabledSessionBus(env)
     const program = await resolve(command, { platform, env })
     if (!program) {
       return notFound()

@@ -24,7 +24,10 @@ import type { AntigravityAccountUsage } from '../../../../shared/agent-usage/rat
 import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import type { NativeChatAccountScope } from './native-chat-account-scope'
 import { useNativeChatAntigravityAuth } from './antigravity-auth/native-chat-antigravity-auth'
-import { useRemoteProviderAccounts } from './native-chat-remote-claude-usage'
+import {
+  refreshRemoteProviderAccounts,
+  useRemoteProviderAccounts
+} from './native-chat-remote-claude-usage'
 import { UsageBar, worktreeIdForTab } from './native-chat-account-usage'
 import {
   antigravityAccountLabel,
@@ -213,6 +216,11 @@ export function AntigravityAccountUsageChip({
         onOpenChange={(open) => {
           if (open && owner) {
             void refreshHostAntigravityAccounts(owner, true)
+            if (owner.kind === 'environment') {
+              void refreshRemoteProviderAccounts(owner.environmentId, !session && !weekly)
+            } else if (!session && !weekly) {
+              void useAppStore.getState().refreshRateLimits()
+            }
           }
         }}
       >
