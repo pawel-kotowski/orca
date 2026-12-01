@@ -152,4 +152,6 @@ export type NewWorkspaceComposerCardProps = {
   claudeAccount?: ComposerClaudeAccountFieldProps
   /** Which Antigravity account the new workspace runs on; absent hides the field. */
   antigravityAccount?: ComposerAntigravityAccountFieldProps
+  onManageProjects?: (repoId: string | null) => void
+  onManageHosts?: () => void
 }

@@ -81,7 +81,7 @@ export function ProviderAccountChatButton({
 }
 
 export function providerChatAccountControl(
-  provider: 'claude',
+  provider: 'claude' | 'antigravity',
   action: ChatAccountAction | undefined,
   loaded: boolean,
   signedInCount: number,

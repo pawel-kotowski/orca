@@ -5,12 +5,16 @@ import { useRepoById } from '@/store/repos/use-repository-catalog'
 import { isFolderRepo } from '../../../../../shared/repository/repo-kind'
 import { parseWorkspaceKey } from '../../../../../shared/workspace/identity/workspace-scope'
 import { getVisibleRightSidebarActivityItems } from './right-sidebar-activity-visibility'
-import { getPluginPanelActivityItems } from '../plugin-panels/plugin-panel-activity-items'
+import {
+  builtInTabNames,
+  getPluginPanelActivityItems,
+  withDistinctPluginPanelNames
+} from '../plugin-panels/plugin-panel-activity-items'
 import { getDefaultRightSidebarActivityItems } from './right-sidebar-default-activity-items'
 import {
   getPortsPanelOwnerKey,
   portsPanelHostForOwnerKey,
-  portsPanelReachesSshHost
+  portsPanelReachesRemoteHost
 } from '../ports/ports-panel-host'
 import {
   collectInstalledPluginTabKeys,
@@ -19,24 +23,17 @@ import {
   type PluginPanelsFetchStatus
 } from '@/store/plugins/catalog/plugin-contribution-catalog'
 import { useShortcutLabel } from '@/lib/keyboard/useShortcutLabel'
+import { selectWorktreeCreationSurfaceShown } from '@/lib/workspace/creation/worktree-creation-surface'
+import { getActiveChecksStatus } from '../checks-panel/status/active-checks-status'
 import { useTranslate } from '@/i18n/use-translate'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
 import type { ActivityBarItem } from './activity-bar-buttons'
+import { activityItemStatus } from './activity-bar-item-names'
 import { useBotForWorkspace, useBotGroupForWorkspace } from '../../bots/bot-workspace'
 import { useFocusedChatWorkers } from '@/lib/focused-chat-workers'
 import { useBotNeedsYouCount, useBotNow } from '../../bots/use-bot-now'
 import { usePublishedBotsNeedsYou } from '../../bots/bot-needs-you-published'
-import { useBots } from '@/lib/bot-catalog'
-import type { Bot } from '../../../../../shared/bot-types'
-import type { BotGroup } from '../../../../../shared/bots/bot-group'
-import { botGroupMemberBots } from '../../../../../shared/bots/bot-sidebar-entries'
-
-const NO_BOTS: readonly Bot[] = []
-
-function useGroupMembers(group: BotGroup | null): readonly Bot[] {
-  const bots = useBots(group !== null)
-  return useMemo(() => (group ? botGroupMemberBots(group, bots) : NO_BOTS), [group, bots])
-}
+import { useBotGroupMembers } from '../../bots/use-bot-group-members'
 
 export type RightSidebarActivityItems = {
   visibleItems: ActivityBarItem[]
@@ -71,7 +68,7 @@ export function useRightSidebarActivityItems({
   const isBot = bot !== null
   const group = useBotGroupForWorkspace(isFolderWorkspace ? activeWorktreeId : null)
   const isGroupHome = group !== null
-  const groupMembers = useGroupMembers(group)
+  const groupMembers = useBotGroupMembers(group)
   const now = useBotNow(bot)
   const { needs } = now
   // A bot's first tab is Home: its badge counts Orca's asks and items in Needs you. A group's counts
@@ -84,10 +81,9 @@ export function useRightSidebarActivityItems({
   const connectorsNeedingOwner = needs.filter((need) => need.kind === 'connector').length
   const hasChatWorkers = useFocusedChatWorkers(rightSidebarOpen && !isBot).workers.length > 0
   // Why the owner: a managed server's workspace names its server, not an SSH connection.
-  const hasSshHost = useAppStore((s) =>
-    portsPanelReachesSshHost(
-      portsPanelHostForOwnerKey(getPortsPanelOwnerKey(s, activeWorktreeId)),
-      s.runtimeEnvironments
+  const hasRemoteHost = useAppStore((s) =>
+    portsPanelReachesRemoteHost(
+      portsPanelHostForOwnerKey(getPortsPanelOwnerKey(s, activeWorktreeId))
     )
   )
   const pluginSystemEnabled = useAppStore((s) => s.settings?.pluginSystemEnabled === true)
@@ -103,10 +99,15 @@ export function useRightSidebarActivityItems({
     () => collectInstalledPluginTabKeys(installedPlugins),
     [installedPlugins]
   )
+  // Why here: the checks tab announces this status, so a plugin tab's name is judged against it.
+  const creatingWorktree = useAppStore(selectWorktreeCreationSurfaceShown)
+  const checksStatus = useAppStore((s) =>
+    s.rightSidebarOpen && !creatingWorktree ? getActiveChecksStatus(s) : null
+  )
 
   // A bot's page labels every tab (labeledTab): Home, Connectors, Chats, Files.
-  const activityItems = useMemo<ActivityBarItem[]>(
-    () => [
+  const activityItems = useMemo<ActivityBarItem[]>(() => {
+    const builtInItems: ActivityBarItem[] = [
       ...getDefaultRightSidebarActivityItems({
         t,
         explorerShortcut,
@@ -119,46 +120,66 @@ export function useRightSidebarActivityItems({
         connectorsNeedingOwner
       }),
       {
-        // Why always on: its empty state says where tours come from, and tabs stay in place.
+        // Local: why always on: its empty state says where tours come from, and tabs stay in place.
         id: 'tours',
         icon: Presentation,
         title: t('auto.components.right.sidebar.index.tours', 'Tours'),
         shortcut: ''
-      },
-      // Append plugin tabs to preserve built-in navigation positions.
-      ...getPluginPanelActivityItems(visiblePluginPanels, pluginPanelErrors).map((item) => ({
+      }
+    ]
+    return [
+      ...builtInItems,
+      // Append plugin tabs to preserve built-in navigation positions. Checked against every built-in
+      // label, not only the visible ones, so a plugin tab's name never depends on what is shown.
+      ...getPluginPanelActivityItems(
+        visiblePluginPanels,
+        pluginPanelErrors,
+        builtInTabNames(builtInItems, t)
+      ).map((item) => ({
         ...item,
         labeledTab: isBot
       }))
-    ],
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- translate() reads the UI language implicitly.
-    [
-      checksShortcut,
-      explorerShortcut,
-      pluginPanelErrors,
-      visiblePluginPanels,
-      portsShortcut,
-      sourceControlShortcut,
-      isBot,
-      showsHomeTab,
-      needsYou,
-      connectorsNeedingOwner,
-      languageRevision,
-      t
     ]
-  )
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- translate() reads the UI language implicitly.
+  }, [
+    checksShortcut,
+    explorerShortcut,
+    pluginPanelErrors,
+    visiblePluginPanels,
+    portsShortcut,
+    sourceControlShortcut,
+    isBot,
+    showsHomeTab,
+    needsYou,
+    connectorsNeedingOwner,
+    languageRevision,
+    t
+  ])
 
+  // Why after visibility: only tabs on screen together need names a screen reader can tell apart.
   const visibleItems = useMemo(
     () =>
-      getVisibleRightSidebarActivityItems(activityItems, {
-        isFolder,
-        isFolderWorkspace,
-        hasSshHost,
-        isBot,
-        isGroupHome,
-        hasChatWorkers
-      }),
-    [activityItems, isFolder, isFolderWorkspace, hasSshHost, isBot, isGroupHome, hasChatWorkers]
+      withDistinctPluginPanelNames(
+        getVisibleRightSidebarActivityItems(activityItems, {
+          isFolder,
+          isFolderWorkspace,
+          hasRemoteHost,
+          isBot,
+          isGroupHome,
+          hasChatWorkers
+        }),
+        (item) => activityItemStatus(item, checksStatus)
+      ),
+    [
+      activityItems,
+      isFolder,
+      isFolderWorkspace,
+      hasRemoteHost,
+      isBot,
+      isGroupHome,
+      hasChatWorkers,
+      checksStatus
+    ]
   )
 
   const activeFolderWorkspaceKey = isFolderWorkspace ? (activeWorktreeId ?? null) : null

@@ -8,6 +8,7 @@ import {
 } from '../../../../../../shared/native-chat/input/commands/native-chat-orca-commands'
 import type { AgentType } from '../../../../../../shared/agent-status/contracts/agent-status-types'
 import { isAiVaultAgent } from '../../../../../../shared/ai-vault/contracts/ai-vault-types'
+import { usePreloadAgentSessionHistoryDialog } from '@/components/right-sidebar/ai-vault/session-list/agent-session-history-dialog-preload'
 import type { NativeChatPickerItem } from '../../../../../../shared/native-chat/input/composer/native-chat-picker-items'
 import type { NativeChatPickerState } from '@/components/native-chat/composer/pickers/use-native-chat-picker-state'
 import {
@@ -96,6 +97,7 @@ export function useNativeChatResumeCommand(args: {
   const { setNotice } = args
   const structured = structuredTransport !== undefined
   const structuredWorktreeId = structuredTransport?.worktreeId
+  usePreloadAgentSessionHistoryDialog(structured)
   // A room's history spans its members' agents; with no chat agent, nothing replaces the room.
   const ownConversation = useContext(NativeChatSessionHistoryScopeContext) === 'conversation'
   const usage = structuredTransport?.accountUsage

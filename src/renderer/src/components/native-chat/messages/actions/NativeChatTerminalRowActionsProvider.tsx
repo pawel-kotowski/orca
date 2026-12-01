@@ -1,12 +1,7 @@
 import { useMemo } from 'react'
-import {
-  NativeChatForkContext,
-  NativeChatForkedFromContext,
-  NativeChatForkSlotContext
-} from './native-chat-fork-context'
+import { NativeChatForkContext, NativeChatForkedFromContext } from './native-chat-fork-context'
 import { NativeChatRewindContext } from './native-chat-rewind-context'
 import { useNativeChatTabOwnerWorktreeId } from '../../pane/ownership/use-native-chat-tab-owner'
-import { nativeChatTerminalForkAgent } from '../../../../../../shared/native-chat/native-chat-terminal-row-actions'
 import type { NativeChatMessage } from '../../../../../../shared/native-chat/native-chat-types'
 import type { NativeChatLiveSession } from '../../session/terminal/read/native-chat-live-session-contract'
 import {
@@ -38,15 +33,11 @@ export function NativeChatTerminalRowActionsProvider({
     runtimeEnvironmentId,
     messages
   })
-  // Only agents that can fork keep a Fork slot in their responses' actions.
-  const keepsForkSlot = nativeChatTerminalForkAgent(source.agent) !== null
   return (
     <NativeChatRewindContext.Provider value={actions.restart}>
       <NativeChatForkContext.Provider value={actions.fork}>
         <NativeChatForkedFromContext.Provider value={actions.openSource}>
-          <NativeChatForkSlotContext.Provider value={keepsForkSlot}>
-            {children}
-          </NativeChatForkSlotContext.Provider>
+          {children}
         </NativeChatForkedFromContext.Provider>
       </NativeChatForkContext.Provider>
     </NativeChatRewindContext.Provider>

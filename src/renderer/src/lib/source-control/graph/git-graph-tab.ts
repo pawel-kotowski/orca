@@ -121,6 +121,8 @@ export async function openGitGraph(
   worktreeId: string,
   // Lazy so a split is created only when a new tab actually opens.
   resolveTargetGroupId?: () => string | undefined,
+  /** The workspace showing the tab, e.g. a folder workspace whose repo card owns this worktree. */
+  placementWorkspaceId: string = worktreeId,
   // Local (glass build): where in its group a restored tab goes back to (restore-git-graph-tabs.ts).
   groupIndex?: number
 ): Promise<boolean> {
@@ -139,7 +141,21 @@ export async function openGitGraph(
   const id = existing?.entityId ?? `${worktreeId}::git-graph`
   const label = translate('gitGraph.title', 'Git Graph')
   if (state.openFiles.some((file) => file.id === id)) {
-    openWorkspaceEditorItem(state, id, worktreeId, label, 'git-graph')
+    const placementHasTab =
+      state.unifiedTabsByWorktree?.[placementWorkspaceId]?.some(
+        (tab) => tab.contentType === 'git-graph' && tab.entityId === id
+      ) ?? false
+    const targetGroupId = placementHasTab ? undefined : resolveTargetGroupId?.()
+    // Why: the resolver may create the split group, so read state after it runs.
+    openWorkspaceEditorItem(
+      useAppStore.getState(),
+      id,
+      placementWorkspaceId,
+      label,
+      'git-graph',
+      undefined,
+      targetGroupId
+    )
     return true
   }
   state.openFile(
@@ -159,6 +175,7 @@ export async function openGitGraph(
       reopenId: id,
       preview: false,
       targetGroupId: resolveTargetGroupId?.(),
+      placementWorkspaceId,
       ...(groupIndex !== undefined ? { groupIndex } : {})
     }
   )

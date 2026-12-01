@@ -20,7 +20,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { useLatestHandler } from '@/lib/use-latest-handler'
 import { imeComposedSegment } from '@/lib/text-input/ime/ime-composed-segment'
 import { acceptNativeChatPromptSuggestion } from './native-chat-prompt-suggestion-accept'
-import { useKeepFloatingTerminalTriggerClear } from '../../../floating-terminal/trigger/floating-terminal-trigger-keep-clear'
+import { useNativeChatDockJoinedCard } from '../../pane/dock/native-chat-dock-joined-card'
 
 function noop(): void {}
 import { useNativeChatComposerCollapsed } from '../../native-chat-composer-collapse-store'
@@ -38,7 +38,6 @@ export type NativeChatComposerFieldProps = NativeChatComposerFieldBaseProps & {
 }
 
 export function NativeChatComposerField({
-  dock,
   editSession,
   onSwitchToTerminal,
   draftScopeKey,
@@ -190,7 +189,8 @@ export function NativeChatComposerField({
     }
     if (imeEnterGesture.isComposing()) {
       // Remember async send clears during composition so sent text cannot leak into the next message; other drafts still yield to IME.
-      droppedDraftClearRef.current ||= draft === '' && textarea.value !== ''
+      droppedDraftClearRef.current =
+        droppedDraftClearRef.current || (draft === '' && textarea.value !== '')
       return
     }
     droppedDraftClearRef.current = false
@@ -207,14 +207,19 @@ export function NativeChatComposerField({
   // Why: the main message box is one line with only Attach, the option pickers and Stop.
   const compact = useCompactComposerSetting() && !launch && !editSession
   const compactStructured = useNativeChatAccountScope()?.kind === 'structured' && compact
+  // A queued-message edit sits inside its queue row, so it skips the dock's strip, gutter and column.
+  const docked = !launch && !editSession
   const card = useRef<HTMLDivElement>(null)
-  // Only a visible structured chat passes its dock, so hidden chats register nothing.
-  useKeepFloatingTerminalTriggerClear(card, Boolean(dock) && !launch)
+  const joined = useNativeChatDockJoinedCard('composer')
+  const joinedCard = docked ? joined : null
 
   return (
     <div
       data-composer-field={launch ? undefined : ''}
-      className={launch ? undefined : 'relative @container/composer-field shrink-0 bg-chat-pane'}
+      className={cn(
+        !launch && 'relative @container/composer-field shrink-0',
+        docked && 'bg-chat-pane'
+      )}
     >
       {/* Why: collapsed hides the box visually but keeps the editor mounted and focusable, so
           the draft and IME survive and any focus that lands in it (typing redirected from the
@@ -222,7 +227,7 @@ export function NativeChatComposerField({
           keeps the input box off the window rim. */}
       <div
         className={cn(
-          launch ? undefined : 'native-chat-composer-gutter pt-2 pb-4',
+          docked ? 'native-chat-composer-gutter pt-2 pb-4' : undefined,
           collapsed && !launch && 'sr-only'
         )}
         onFocusCapture={collapsed && !launch ? () => setCollapsed(false) : undefined}
@@ -231,7 +236,7 @@ export function NativeChatComposerField({
           data-native-chat-composer-column
           // Why: the compact box is already one line; the reading-back shrink skips it.
           data-native-chat-composer-compact={compact ? 'true' : undefined}
-          className={cn('relative w-full', !launch && 'mx-auto max-w-(--chat-content-max-width)')}
+          className={cn('relative w-full', docked && 'mx-auto max-w-(--chat-content-max-width)')}
         >
           {launch ? null : <NativeChatComposerToggleButton collapsed={collapsed} />}
           <NativeChatComposerMenus
@@ -259,12 +264,17 @@ export function NativeChatComposerField({
             )}
             className="mb-1.5"
           />
+          {joinedCard}
           <div
             ref={card}
             data-native-chat-dock-pinned={launch ? undefined : ''}
             className={cn(
               // Use a constant container border so focus changes cannot flash it.
-              'group/composer rounded-xl border p-1.5 shadow-xs',
+              'group/composer border p-1.5 shadow-xs',
+              // Inside the queue card, no rounder than the card around it.
+              editSession ? 'rounded-lg' : 'rounded-xl',
+              // A joined card above makes the two one shape.
+              joinedCard !== null && 'rounded-t-none',
               !launch && 'native-chat-composer-card',
               // Why: the controls sit at the right, centred on the box's height however many lines
               // the text takes (Paweł, 2026-11-08: "should be centered always").
@@ -277,9 +287,6 @@ export function NativeChatComposerField({
               glowing && 'native-chat-composer-glow'
             )}
           >
-            {/* Why: the compact box is a wrapping flex row; without a full row of its own the dock
-                (running commands, workers) squeezes in beside the text. */}
-            {dock && compact ? <div className="min-w-0 basis-full empty:hidden">{dock}</div> : dock}
             {imageAttachments.length > 0 ? (
               <div className={cn('mb-2 flex flex-wrap gap-2 px-1 pt-1.5', compact && 'basis-full')}>
                 {imageAttachments.map((attachment, index) => (
@@ -295,7 +302,6 @@ export function NativeChatComposerField({
             ) : null}
             <div className={compact ? 'min-w-0 flex-1 basis-0' : 'contents'}>
               <NativeChatPromptEditor
-                key={draftScopeKey}
                 scopeKey={draftScopeKey}
                 positionTarget={positionTarget}
                 imageRow={imageRow}
@@ -334,14 +340,18 @@ export function NativeChatComposerField({
                           (compactStructured ? undefined : idleHint) ??
                           nativeChatComposerPlaceholder(hasPty, canSend, afterStop, t))
                 }
-                // Let layout handle wrapping and touch targets; scroll after eight lines (a launch prompt: one line growing to six) without JavaScript measurement.
+                // Let layout handle wrapping and touch targets; scroll after eight lines (a launch prompt: one line growing to six; a queued edit: one line growing to eight) without JavaScript measurement.
                 // An empty launch prompt also grows to fit a wrapping placeholder: a paragraph-wide float that keeps its height, with a zero-width margin box so the caret line stays put.
                 className={cn(
                   'w-full bg-transparent px-2 py-1 text-sm outline-none',
                   !launch && !editSession && 'native-chat-composer-editor',
                   launch
                     ? 'min-h-7 max-h-[calc(6lh+0.5rem)] text-foreground placeholder:text-muted-foreground [&_p.is-editor-empty:only-child]:before:!h-auto [&_p.is-editor-empty:only-child]:before:w-full [&_p.is-editor-empty:only-child]:before:mr-[-100%]'
-                    : 'min-h-12 max-h-[calc(8lh+0.5rem)] text-chat-foreground-strong placeholder:text-chat-foreground-faint pointer-coarse:min-h-14 [[data-native-chat-dock-fit~=composer]_[data-native-chat-dock]:has([data-native-chat-question-card])_&]:max-h-[calc(3lh+0.5rem)]',
+                    : 'max-h-[calc(8lh+0.5rem)] text-chat-foreground-strong placeholder:text-chat-foreground-faint [[data-native-chat-dock-fit~=composer]_[data-native-chat-dock]:has([data-native-chat-question-card])_&]:max-h-[calc(3lh+0.5rem)]',
+                  !launch &&
+                    (editSession
+                      ? 'min-h-7 pointer-coarse:min-h-11'
+                      : 'min-h-12 pointer-coarse:min-h-14'),
                   'overflow-y-auto scrollbar-sleek',
                   // Why: after the base sizes, so the compact box's one line wins. The line is as tall
                   // as the controls row (h-8) and centred in it, so text and controls share one middle.

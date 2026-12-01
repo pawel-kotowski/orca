@@ -7,7 +7,8 @@ import { getOptionalStringFlag, getRequiredStringFlag } from '../arguments/flags
 import { printResult } from '../output/command-result-output'
 import { RuntimeClientError } from '../runtime/connection/types'
 import { callFileOpen } from './file-open-call'
-import { getFileWorktreeSelector, resolveFilePath } from './file-worktree-target'
+import { getFileWorktreeSelector } from './file-worktree-target'
+import { resolveFilePath } from './file-open-path'
 
 type FileOpenMode = 'edit' | 'diff'
 type OpenChangedMode = FileOpenMode | 'both'

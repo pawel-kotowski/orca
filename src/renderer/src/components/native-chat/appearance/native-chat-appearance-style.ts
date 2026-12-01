@@ -26,9 +26,16 @@ import type { GlobalSettings } from '../../../../../shared/settings/global-setti
 
 export const NATIVE_CHAT_APPEARANCE_ROOT_CLASS = 'native-chat-appearance bg-chat-canvas'
 // One fixed bottom gap: the last row never hangs its controls; rail padding covers its 34px macOS overlay.
-// @container lets wide markdown blocks size against the whole transcript.
-export function nativeChatTranscriptOuterClass(railVisible: boolean): string {
-  return `@container native-chat-transcript-inset pt-10 pb-5 ${railVisible ? 'px-9' : 'px-3 sm:px-4'}`
+/**
+ * A subagent sheet's header already tops its transcript, so it pads like the sheet's body.
+ * Its `@container` lets wide markdown blocks size against the whole transcript.
+ */
+export function nativeChatTranscriptOuterClass(railVisible: boolean, inSheet = false): string {
+  if (inSheet) {
+    return '@container overflow-x-clip px-4 py-3'
+  }
+  // The end keeps room for the worker chip floating over it (0 without one).
+  return `@container native-chat-transcript-inset overflow-x-clip pt-10 pb-[calc(var(--spacing)*5+var(--native-chat-worker-chip-room,0px))] ${railVisible ? 'px-9' : 'px-3 sm:px-4'}`
 }
 export const NATIVE_CHAT_TRANSCRIPT_COLUMN_CLASS =
   'mx-auto flex w-full max-w-(--chat-content-max-width) flex-col gap-5 px-[5px]'
@@ -154,6 +161,7 @@ function applyTerminalChatColors(
       '--chat-muted-foreground': 'initial',
       '--chat-inline-code': 'initial',
       '--chat-inline-code-foreground': 'initial',
+      '--chat-inline-code-border': 'initial',
       '--chat-code-block': 'initial',
       '--chat-selection': 'initial',
       '--chat-selection-foreground': 'initial',

@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { useLatestHandler } from '@/lib/use-latest-handler'
 import { useAppStore } from '@/store'
 import { useTranslate } from '@/i18n/use-translate'
-import { structuredAgentSessionPaneKey } from '../../../../shared/agent-session/view/structured-agent-session-projection'
+import { chatPaneKey } from '../../../../shared/agent-session/view/chat-pane-address'
 import { NativeChatViewSwitchButton } from './NativeChatViewSwitchButton'
 import type { NativeChatStructuredAccountScope } from './native-chat-account-scope'
 import {
@@ -16,7 +16,7 @@ import {
 } from './native-chat-structured-terminal-state'
 
 function useStructuredTerminalPress(scope: NativeChatStructuredAccountScope) {
-  const paneKey = structuredAgentSessionPaneKey(scope.tabId, scope.sessionId)
+  const paneKey = chatPaneKey(scope.sessionId)
   const terminal = useStructuredChatTerminal(scope.sessionId)
   // Nothing was said yet, so there is no conversation a terminal could resume.
   const started = useAppStore((state) =>

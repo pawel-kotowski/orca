@@ -6,8 +6,13 @@ import type {
 import type { SessionOptionValue } from '../../native-chat/input/native-chat-session-options'
 import { buildSleepingAgentLaunchConfig } from '../../agent-session/lifecycle/resume/sleeping-agent-launch-config'
 import { resolveAgentLaunchCommand, withAgentTerminalInputArgs } from './tui-agent-launch-command'
+import { startupUpdatePromptSuppression } from './agent-startup-update-prompt'
 import type { AgentStartupPlan } from './tui-agent-startup'
-import { resolveStartupShell, type AgentStartupShell } from './tui-agent-startup-shell'
+import {
+  quoteStartupArg,
+  resolveStartupShell,
+  type AgentStartupShell
+} from './tui-agent-startup-shell'
 import { TUI_AGENT_CONFIG } from '../catalog/tui-agent-config'
 import type { TuiAgent } from '../catalog/tui-agent'
 import { buildAgentResumeLaunchCommand } from './agent-resume-launch-command'
@@ -95,7 +100,12 @@ export function buildAgentResumeStartupPlan(args: {
     agentArgs: recorded.agentArgs,
     ...baseCommand.resumeLaunch
   })
-  const resumeCommand = buildAgentResumeLaunchCommand(args.agent, baseCommand.command, argv, shell)
+  // Orca starts every resume and often types into it, so an update screen must not take that Enter.
+  const suppression = startupUpdatePromptSuppression(args.agent)
+  const suppressedCommand = suppression.args.length
+    ? `${baseCommand.command} ${suppression.args.map((arg) => quoteStartupArg(arg, shell)).join(' ')}`
+    : baseCommand.command
+  const resumeCommand = buildAgentResumeLaunchCommand(args.agent, suppressedCommand, argv, shell)
   const agentCwd = args.providerSession.cwd
   const launchCommand =
     agentCwd && args.launchCwd && !args.resumeInLaunchCwd && !isSameFolder(agentCwd, args.launchCwd)
@@ -109,7 +119,10 @@ export function buildAgentResumeStartupPlan(args: {
   const applied = baseCommand.appliedSessionOptions
   // Why not in launchConfig: the account is the session's, not a launch preference to replay.
   const accountEnv = args.moveClaudeAccount ? null : claudeResumeAccountEnv(args)
-  const env = args.agentEnv || accountEnv ? { ...args.agentEnv, ...accountEnv } : null
+  const env =
+    args.agentEnv || suppression.env || accountEnv
+      ? { ...args.agentEnv, ...suppression.env, ...accountEnv }
+      : null
   return {
     agent: args.agent,
     launchCommand,
@@ -118,7 +131,7 @@ export function buildAgentResumeStartupPlan(args: {
     launchConfig,
     ...(args.agent === 'codex' ? { startupCommandDelivery: 'shell-ready' as const } : {}),
     ...(Object.keys(applied).length > 0 ? { sessionOptions: { ...applied } } : {}),
-    ...(env ? { env } : {})
+    ...(env ? { env: { ...env } } : {})
   }
 }
 

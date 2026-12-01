@@ -12,7 +12,7 @@ import { folderWorkspaceKey } from '../../../shared/workspace/identity/workspace
 import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../../shared/workspace-layout/layout-owner-switch'
 import { openContentTabThroughLayoutOwner } from '@/runtime/workspace-layout/intents/layout-owner-content-tab-open'
 import { createNonSecureContextUuid as createBrowserUuid } from '../../../shared/identifiers/non-secure-context-uuid'
-import { activateAndRevealFolderWorkspace } from './workspace/activation/worktree-activation'
+import { activateAndRevealFolderWorkspaceWithOutcome } from './workspace/activation/worktree-activation'
 import type { AppState } from '../store/types'
 import { selectFrontTab } from '../store/slices/tabs/active-tab-selection'
 
@@ -49,6 +49,16 @@ export async function startBotGroupThread(group: BotGroup): Promise<void> {
   await openBotGroupRoom(saved, threadId, botGroupRoomLabel(saved, threadId))
 }
 
+/** A room whose home can't open; a blocked path has already shown its own notice. */
+export class BotGroupRoomUnavailableError extends Error {
+  constructor(
+    message: string,
+    readonly userNotified: boolean
+  ) {
+    super(message)
+  }
+}
+
 /** Opens one room of the group, the original or a thread, focusing its tab or adding it. */
 export async function openBotGroupRoom(
   group: BotGroup,
@@ -59,12 +69,12 @@ export async function openBotGroupRoom(
     .getState()
     .fetchFolderWorkspaces({ runtimeEnvironmentId: runtimeTargetEnvironmentId(botTarget(group)) })
   // Group homes are not sidebar rows, so there is nothing to reveal.
-  const opened = activateAndRevealFolderWorkspace(group.folderWorkspaceId, {
+  const outcome = activateAndRevealFolderWorkspaceWithOutcome(group.folderWorkspaceId, {
     executionHostId: group.hostId,
     revealInSidebar: false
   })
-  if (opened === false) {
-    throw new Error(
+  if ('refused' in outcome) {
+    throw new BotGroupRoomUnavailableError(
       translate(
         'bots.groups.homeUnavailable',
         'The home workspace for “{{name}}” on {{host}} is unavailable.',
@@ -72,7 +82,8 @@ export async function openBotGroupRoom(
           name: group.name,
           host: selectExecutionHostDisplayLabel(useAppStore.getState(), group.hostId)
         }
-      )
+      ),
+      outcome.refused.failureNotified
     )
   }
   showWorkbenchForBot()

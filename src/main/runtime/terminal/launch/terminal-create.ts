@@ -242,19 +242,17 @@ export abstract class OrcaRuntimeWithCreateTerminal extends OrcaRuntimeWithTermi
         let pendingViewAgent: TuiAgent | undefined
         if (pty) {
           pty.runtimeSessionOwned = true
+          const id = this.terminalIdentity
+          const launched = recordTerminalLaunchMetadata(pty, result, launch, launchOpts.command, id)
           if (!launch.adoptedStablePane) {
             seedPtyLaunchTitle(pty, launch.effectiveTitle, launchTitleAt, (title, at) =>
               this.setPtyManagementTitleFromObservedTitle(pty, title, at)
             )
-          }
-          const launched = recordTerminalLaunchMetadata(pty, result, launch, launchOpts.command)
-          this.watchLaunchedAgent(pty, launched)
-          pendingViewAgent = pendingViewAgentForLaunch(launch, launched, launchOpts.command)
-          if (!launch.adoptedStablePane) {
             this.rememberSavedTerminalLaunchResult(result.id, result)
           }
-          const standing = spawnSurfaceClaimSequence(this.graphSequence)
-          recordPtySurface(this.terminalIdentity, pty, tabId, paneKey, standing)
+          this.watchLaunchedAgent(pty, launched)
+          pendingViewAgent = pendingViewAgentForLaunch(launch, launched, launchOpts.command)
+          recordPtySurface(id, pty, tabId, paneKey, spawnSurfaceClaimSequence(this.graphSequence))
         }
         const handle = pty ? this.issuePtyHandle(pty) : preAllocatedHandle
         if (pty && !launch.adoptedStablePane && launchOpts.deferMobileSessionPublish !== true) {

@@ -26,8 +26,9 @@ export async function loadGitHistoryRefs(
     [
       'for-each-ref',
       // Local (glass build): the author of the commit a ref names (a tag's: its commit's), so the
-      // Git Graph can pick branches by author (Paweł, 2026-11-17).
-      '--format=%(objectname)%00%(objecttype)%00%(*objectname)%00%(*objecttype)%00%(symref)%00%(refname)%00%(worktreepath)%00%(authorname)%00%(authoremail)%00%(*authorname)%00%(*authoremail)',
+      // Git Graph can pick branches by author (Paweł, 2026-11-17). The trailing %00 ends each row
+      // (upstream splits rows on NUL+newline so worktree paths may hold newlines).
+      '--format=%(objectname)%00%(objecttype)%00%(*objectname)%00%(*objecttype)%00%(symref)%00%(refname)%00%(worktreepath)%00%(authorname)%00%(authoremail)%00%(*authorname)%00%(*authoremail)%00',
       'refs/heads',
       'refs/remotes',
       'refs/tags'
@@ -36,7 +37,7 @@ export async function loadGitHistoryRefs(
   )
   const search = query?.toLowerCase()
   const rows = stdout
-    .split('\n')
+    .split('\0\n')
     .filter(Boolean)
     .map((line) => line.split('\0'))
     .filter((row) => !search || row[5]?.toLowerCase().includes(search))
