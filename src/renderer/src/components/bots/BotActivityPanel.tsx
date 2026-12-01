@@ -126,6 +126,8 @@ function BotActivityTab({ bot }: { bot: Bot }): React.JSX.Element {
   }
   const scroll = React.useRef<HTMLDivElement | null>(null)
   const gutterResize = useRightSidebarGutterResize(scroll)
+  const header = React.useRef<HTMLDivElement | null>(null)
+  const headerGutterResize = useRightSidebarGutterResize(header)
   const automationRows = useMemo(
     () => botAutomationCardRows(bot, activity, clock),
     [bot, activity, clock]
@@ -175,59 +177,65 @@ function BotActivityTab({ bot }: { bot: Bot }): React.JSX.Element {
     )
   }
   return (
-    <div
-      data-bot-items-scroller=""
-      tabIndex={-1}
-      // The bot row's hover card moves focus here when it opens the bot's Home.
-      data-bot-home-panel=""
-      // The wider left padding is the sidebar's resize grab area, 4 px clear of every row.
-      className="@container scrollbar-sleek flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto pl-3.5 pr-2 py-3 outline-none"
-      {...gutterResize}
-    >
+    // Local (glass build): the header stays above the scroller, so its buttons (the main project's
+    // Git Graph, settings) are always on screen however far the items scroll.
+    <div className="@container flex min-h-0 flex-1 flex-col">
       {/* Outside the fieldset, so its settings open offline too and say what's unavailable. */}
-      <BotPanelHeader
-        bot={bot}
-        now={{ needsYou, working: now.working }}
-        quiet={quiet}
-        picture={picture}
-        offline={offline}
-        filter={
-          read && read.items.length > 0 ? (
-            <BotItemsFilterButton items={read.items} filter={filter} onFilter={setFilter} />
-          ) : null
-        }
-      />
-      <fieldset disabled={offline} className="contents">
-        {read ? <BotItemsFilterChips filter={filter} onFilter={setFilter} /> : null}
-        {read && items.refreshFailed ? <BotItemsReadFailed stale onRetry={items.retry} /> : null}
-        {/* Asks lead Needs you in every item-read state: loading, failed or empty. */}
-        <BotItemsSection
+      <div className="shrink-0 pl-3.5 pr-2 pt-3" {...headerGutterResize}>
+        <BotPanelHeader
           bot={bot}
-          list={list}
-          seenEventId={seenAtOpen}
-          filter={filter}
-          onFilter={setFilter}
-          now={clock}
-          focusUid={returnTo}
-          onOpen={(item) => openItem(item.uid)}
-          botRead={items}
-          asks={asks}
+          now={{ needsYou, working: now.working }}
+          quiet={quiet}
+          picture={picture}
           offline={offline}
-          focusFallback={scroll}
-          scroller={scroll}
+          filter={
+            read && read.items.length > 0 ? (
+              <BotItemsFilterButton items={read.items} filter={filter} onFilter={setFilter} />
+            ) : null
+          }
         />
-        <BotUpcomingSection
-          bot={bot}
-          rows={automationRows}
-          upNext={activity.upNext?.state}
-          hasAutomations={activity.automations.length + activity.waits.length > 0}
-          signInStops={signInStops}
-          now={clock}
-        />
-        {activity.upNext ? (
-          <BotUpNextSection key={bot.id} bot={bot} upNext={activity.upNext} />
-        ) : null}
-      </fieldset>
+      </div>
+      <div
+        data-bot-items-scroller=""
+        tabIndex={-1}
+        // The bot row's hover card moves focus here when it opens the bot's Home.
+        data-bot-home-panel=""
+        // The wider left padding is the sidebar's resize grab area, 4 px clear of every row.
+        className="@container scrollbar-sleek flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto pl-3.5 pr-2 pt-3.5 pb-3 outline-none"
+        {...gutterResize}
+      >
+        <fieldset disabled={offline} className="contents">
+          {read ? <BotItemsFilterChips filter={filter} onFilter={setFilter} /> : null}
+          {read && items.refreshFailed ? <BotItemsReadFailed stale onRetry={items.retry} /> : null}
+          {/* Asks lead Needs you in every item-read state: loading, failed or empty. */}
+          <BotItemsSection
+            bot={bot}
+            list={list}
+            seenEventId={seenAtOpen}
+            filter={filter}
+            onFilter={setFilter}
+            now={clock}
+            focusUid={returnTo}
+            onOpen={(item) => openItem(item.uid)}
+            botRead={items}
+            asks={asks}
+            offline={offline}
+            focusFallback={scroll}
+            scroller={scroll}
+          />
+          <BotUpcomingSection
+            bot={bot}
+            rows={automationRows}
+            upNext={activity.upNext?.state}
+            hasAutomations={activity.automations.length + activity.waits.length > 0}
+            signInStops={signInStops}
+            now={clock}
+          />
+          {activity.upNext ? (
+            <BotUpNextSection key={bot.id} bot={bot} upNext={activity.upNext} />
+          ) : null}
+        </fieldset>
+      </div>
     </div>
   )
 }

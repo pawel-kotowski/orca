@@ -31148,5 +31148,18 @@
     "moveLeft": "Move left",
     "moveRight": "Move right",
     "reset": "Reset tab order"
+  },
+  "local": {
+    "bots": {
+      "mainProject": {
+        "openGraph": "Git Graph of {{project}}",
+        "setForGraph": "Git Graph: set a main project",
+        "noWorkspace": "{{project}} has no workspace open in Orca",
+        "title": "Main project",
+        "group": "Project",
+        "foot": "The Git Graph button at the top of its Home opens this project’s graph.",
+        "none": "None"
+      }
+    }
   }
 }

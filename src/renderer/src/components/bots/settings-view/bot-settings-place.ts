@@ -24,6 +24,8 @@ export type BotSettingsPlace = {
   botId: string
   page: BotSettingsPage | null
   memoryTab?: 'history'
+  /** Local (glass build): the root opens with this control open (the Home's Git Graph button, unset). */
+  focus?: 'main-project'
 }
 
 let places: Record<BotSettingsHost, BotSettingsPlace | null> = { panel: null, page: null }

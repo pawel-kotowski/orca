@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Why: upstream's file sits at the limit and the local build (local/orca-glass) adds a bot's main project here; it never goes upstream. */
 import { botTidyUp, patchTidyUp, TIDY_UP_EVERY_CHOICES } from '../bots/bot-tidy-up'
 import * as z from 'zod'
 import { BOT_IMPORT_REPLY_MAX, BotImportFromSchema } from '../bots/bot-import'
@@ -161,6 +162,8 @@ export const BotUpdate = z.object({
       linearWorkspaces: z.array(BotLinearSchema).max(BOT_MAX_CONNECTOR_WORKSPACES).optional(),
       github: BotGitHubSchema.nullable().optional(),
       skillProjects: z.array(z.string().min(1)).max(BOT_MAX_SKILL_PROJECTS).optional(),
+      /** Local (glass build): the project (repo id) whose Git Graph its Home opens; null clears it. */
+      mainProject: z.string().min(1).nullable().optional(),
       // Only the changed fields; the host merges them into the saved setting.
       lookAround: BotLookAroundSchema.omit({ since: true }).partial().optional(),
       // Only the changed fields, like Look around.
@@ -345,9 +348,15 @@ export function applyBotUpdates(bot: Bot, updates: BotHostUpdates): Bot {
     tidyUp,
     offerAnswer,
     cancelledWait,
+    mainProject,
     ...rest
   } = updates
   const next: Bot = { ...bot, ...rest }
+  if (mainProject === null) {
+    delete next.mainProject
+  } else if (mainProject !== undefined) {
+    next.mainProject = mainProject
+  }
   if (offerAnswer) {
     next.offerAnswers = withBotOfferAnswer(bot.offerAnswers, offerAnswer)
   }

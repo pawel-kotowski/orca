@@ -35,6 +35,7 @@ import { useBotWorkerWorkspaces } from './use-bot-worker-statuses'
 import { useBotUsageLimitStops } from './use-bot-usage-limit-stops'
 import { UsageLimitStopMark } from './BotUsageLimitMark'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
+import { BotMainProjectGitGraphButton } from './main-project/BotMainProjectGitGraphButton'
 
 type BotNowCounts = Pick<BotNow, 'needsYou' | 'working'>
 
@@ -225,6 +226,8 @@ export function BotPanelHeader({
         )}
       </div>
       {filter}
+      {/* Local (glass build): the main project's Git Graph, outside the fieldset so it works offline too. */}
+      <BotMainProjectGitGraphButton bot={bot} />
       <Tooltip>
         <TooltipTrigger asChild>
           <Button
