@@ -18,20 +18,18 @@ import { getExecutionHostIdForWorktree } from '@/lib/workspace/ownership/worktre
 import { runtimeRpcTargetForAuthorityKey } from '@/runtime/rpc/targets/runtime-client-target'
 import { saveWorkspaceAntigravityAccount } from '@/lib/workspace-antigravity-account-local'
 import { workspaceAntigravityAccountId } from '../../../../../shared/antigravity-workspace-account'
-import type { AntigravityAccountUsage } from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { useNativeChatAccountScope } from '../native-chat-account-scope'
 import { AccountSwitchMenu } from '../native-chat-account-switch'
 import { worktreeIdForTab } from '../native-chat-account-usage'
 import {
   antigravityAccountLabel,
+  antigravityHostKey,
   resolveChatAntigravityUsage,
   setCachedHostAntigravityAccounts,
   useHostAntigravityAccounts
 } from '../native-chat-antigravity-usage-local'
 import type { NativeChatOrcaStopView } from '../messages/notices/native-chat-orca-stop-context'
-
-const NO_RATE_LIMIT_ACCOUNTS: readonly AntigravityAccountUsage[] = []
 
 /**
  * Usage-limit row account switch for structured Antigravity chats on hosts with >1 saved account.
@@ -48,9 +46,6 @@ export function useStructuredAntigravityUsageLimitAccount(
   const accountState = useHostAntigravityAccounts(chat ? chat.target : null)
   const localRateLimits = useAppStore((s) =>
     chat?.target.kind === 'local' ? s.rateLimits.antigravity : null
-  )
-  const localRateLimitAccounts = useAppStore((s) =>
-    chat?.target.kind === 'local' ? s.rateLimits.antigravityAccounts : NO_RATE_LIMIT_ACCOUNTS
   )
   const workspaceAccountId = useAppStore((s) =>
     chat?.target.kind === 'local' && s.settings
@@ -72,7 +67,7 @@ export function useStructuredAntigravityUsageLimitAccount(
   const usage = resolveChatAntigravityUsage({
     accountState,
     rateLimits: localRateLimits,
-    rateLimitAccounts: localRateLimitAccounts,
+    hostKey: antigravityHostKey(chat.target),
     workspaceAccountId
   })
   if (usage.accounts.length < 2) {
@@ -187,9 +182,6 @@ export function NativeChatTerminalAntigravityUsageLimitAccountMenu({
   const localRateLimits = useAppStore((s) =>
     ownerKey === 'local' ? s.rateLimits.antigravity : null
   )
-  const localRateLimitAccounts = useAppStore((s) =>
-    ownerKey === 'local' ? s.rateLimits.antigravityAccounts : NO_RATE_LIMIT_ACCOUNTS
-  )
   const workspaceAccountId = useAppStore((s) =>
     ownerKey === 'local' && s.settings
       ? workspaceAntigravityAccountId(s.settings, worktreeId)
@@ -201,7 +193,7 @@ export function NativeChatTerminalAntigravityUsageLimitAccountMenu({
   const usage = resolveChatAntigravityUsage({
     accountState,
     rateLimits: localRateLimits,
-    rateLimitAccounts: localRateLimitAccounts,
+    hostKey: antigravityHostKey(owner),
     workspaceAccountId
   })
   if (usage.accounts.length < 2) {

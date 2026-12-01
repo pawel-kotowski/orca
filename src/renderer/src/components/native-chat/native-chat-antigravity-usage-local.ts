@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { translate } from '@/i18n/i18n'
+import { rememberHostAntigravityAccounts } from '@/lib/antigravity-host-accounts-snapshot-local'
 import { callAntigravityAccounts } from '@/runtime/provider-accounts/sign-in/runtime-antigravity-accounts-client'
 import type {
   AntigravityAccountState,
@@ -7,7 +8,6 @@ import type {
 } from '../../../../shared/agent-accounts/antigravity/antigravity-account-types'
 import { claudeAccountOrgName } from '../../../../shared/agent-accounts/claude-account-org-name'
 import type {
-  AntigravityAccountUsage,
   ProviderRateLimits,
   RateLimitBucket,
   RateLimitWindow
@@ -122,6 +122,16 @@ export type AntigravitySavedAccountOption = {
   usage?: ProviderRateLimits | null
 }
 
+/** One saved Antigravity account and the last quota reading seen while it was agy's login. */
+export type AntigravityAccountUsage = {
+  accountId: string
+  email: string | null
+  /** True when this account is agy's login right now. */
+  active: boolean
+  /** Null until a reading was seen while this account was agy's login. */
+  rateLimits: ProviderRateLimits | null
+}
+
 export type ChatAntigravityUsage = {
   name: string
   email: string | null
@@ -132,23 +142,70 @@ export type ChatAntigravityUsage = {
   weekly: RateLimitWindow | null
 }
 
+// Why: upstream's meter reads only agy's current login and no longer names the account, so the
+// renderer keeps each saved account's last reading itself, attributed to the host's active account.
+const lastReadingByAccount = new Map<string, ProviderRateLimits>()
+
+function readingKey(hostKey: string, accountId: string): string {
+  return `${hostKey}\u0000${accountId}`
+}
+
+function hasQuota(limits: ProviderRateLimits): boolean {
+  return (
+    limits.status === 'ok' &&
+    (limits.session !== null || limits.weekly !== null || (limits.buckets?.length ?? 0) > 0)
+  )
+}
+
+/** The saved account agy is signed in as right now, when the host knows it. */
+function hostActiveAccountId(accountState: AntigravityAccountState | null): string | null {
+  if (!accountState) {
+    return null
+  }
+  if (accountState.currentAccount?.unread) {
+    return null
+  }
+  return accountState.activeAccountId ?? null
+}
+
+/** Each saved account with the latest reading seen while it was agy's login on this host. */
+export function resolveAntigravityAccountUsages(input: {
+  hostKey: string
+  accountState: AntigravityAccountState | null
+  rateLimits: ProviderRateLimits | null
+}): AntigravityAccountUsage[] {
+  const accounts = input.accountState?.accounts ?? []
+  if (accounts.length === 0) {
+    return []
+  }
+  const activeId = hostActiveAccountId(input.accountState)
+  if (activeId && input.rateLimits && hasQuota(input.rateLimits)) {
+    const key = readingKey(input.hostKey, activeId)
+    const previous = lastReadingByAccount.get(key)
+    if (!previous || previous.updatedAt <= input.rateLimits.updatedAt) {
+      lastReadingByAccount.set(key, input.rateLimits)
+    }
+  }
+  return accounts.map((entry: AntigravityAccountSummary) => ({
+    accountId: entry.id,
+    email: entry.email,
+    active: entry.id === activeId,
+    rateLimits: lastReadingByAccount.get(readingKey(input.hostKey, entry.id)) ?? null
+  }))
+}
+
 function toSavedOptions(
   accountState: AntigravityAccountState | null,
-  rateLimitAccounts: readonly AntigravityAccountUsage[]
+  usages: readonly AntigravityAccountUsage[]
 ): AntigravitySavedAccountOption[] {
-  if (accountState && accountState.accounts.length > 0) {
-    return accountState.accounts.map((entry: AntigravityAccountSummary) => ({
-      id: entry.id,
-      email: entry.email,
-      authMethod: entry.authMethod,
-      usage: entry.usage
-    }))
+  if (!accountState) {
+    return []
   }
-  return rateLimitAccounts.map((entry) => ({
-    id: entry.accountId,
+  return accountState.accounts.map((entry: AntigravityAccountSummary) => ({
+    id: entry.id,
     email: entry.email,
-    authMethod: 'oauth',
-    usage: entry.rateLimits
+    authMethod: entry.authMethod,
+    usage: usages.find((usage) => usage.accountId === entry.id)?.rateLimits ?? null
   }))
 }
 
@@ -156,43 +213,38 @@ function toSavedOptions(
 export function resolveChatAntigravityUsage(input: {
   accountState: AntigravityAccountState | null
   rateLimits: ProviderRateLimits | null
-  rateLimitAccounts: readonly AntigravityAccountUsage[]
+  /** `local` or `environment:<id>`; keeps each host's per-account readings apart. */
+  hostKey?: string
   workspaceAccountId: string | null
   authMethod?: string | null
 }): ChatAntigravityUsage {
-  const accounts = toSavedOptions(input.accountState, input.rateLimitAccounts)
-  const hostActiveId =
-    input.accountState?.activeAccountId ??
-    input.accountState?.selectedAccountId ??
-    input.rateLimitAccounts.find((entry) => entry.active)?.accountId ??
-    input.rateLimits?.usageMetadata?.account?.id ??
-    null
+  const usages = resolveAntigravityAccountUsages({
+    hostKey: input.hostKey ?? 'local',
+    accountState: input.accountState,
+    rateLimits: input.rateLimits
+  })
+  const accounts = toSavedOptions(input.accountState, usages)
+  const hostActiveId = hostActiveAccountId(input.accountState)
+  const hostSelectedId = hostActiveId ?? input.accountState?.selectedAccountId ?? null
   const workspaceMatch = input.workspaceAccountId
     ? (accounts.find((entry) => entry.id === input.workspaceAccountId) ?? null)
     : null
-  const currentAccountId = workspaceMatch?.id ?? hostActiveId
+  const currentAccountId = workspaceMatch?.id ?? hostSelectedId
   const matchedAccount = currentAccountId
     ? (accounts.find((entry) => entry.id === currentAccountId) ?? null)
     : null
-  const email =
-    matchedAccount?.email ??
-    input.accountState?.currentAccount?.email ??
-    input.rateLimitAccounts.find((entry) => entry.active)?.email ??
-    input.rateLimits?.usageMetadata?.account?.email ??
-    null
+  const email = matchedAccount?.email ?? input.accountState?.currentAccount?.email ?? null
   const authMethod =
     input.authMethod ??
     matchedAccount?.authMethod ??
     input.accountState?.currentAccount?.authMethod ??
     null
+  // Why: the live reading is agy's current login, so it only describes the chat's account when
+  // that account is the one agy is signed in as (or no saved account is known either way).
   const isHostActive = !currentAccountId || !hostActiveId || currentAccountId === hostActiveId
-  const matchedRateLimitUsage = currentAccountId
-    ? (input.rateLimitAccounts.find((entry) => entry.accountId === currentAccountId)?.rateLimits ??
-      null)
-    : null
   const effectiveLimits = isHostActive
-    ? (input.rateLimits ?? matchedAccount?.usage ?? matchedRateLimitUsage ?? null)
-    : (matchedAccount?.usage ?? matchedRateLimitUsage ?? null)
+    ? (input.rateLimits ?? matchedAccount?.usage ?? null)
+    : (matchedAccount?.usage ?? null)
   const { session, weekly } = extractGeminiUsageWindows(effectiveLimits)
   return {
     name: antigravityAccountLabel(email, authMethod),
@@ -203,6 +255,11 @@ export function resolveChatAntigravityUsage(input: {
     session,
     weekly
   }
+}
+
+/** The per-account readings cache key for a host. */
+export function antigravityHostKey(owner: RuntimeClientTarget | null | undefined): string {
+  return !owner || owner.kind === 'local' ? 'local' : `environment:${owner.environmentId}`
 }
 
 type CacheEntry = {
@@ -216,7 +273,7 @@ const listeners = new Set<() => void>()
 const REFRESH_MS = 2 * 60 * 1000
 
 function hostCacheKey(owner: RuntimeClientTarget): string {
-  return owner.kind === 'local' ? 'local' : `environment:${owner.environmentId}`
+  return antigravityHostKey(owner)
 }
 
 function notify(): void {
@@ -234,6 +291,7 @@ export function setCachedHostAntigravityAccounts(
     fetchedAt: window.performance.now(),
     inFlight: false
   })
+  rememberHostAntigravityAccounts(hostCacheKey(owner), state)
   notify()
 }
 
@@ -258,6 +316,7 @@ export async function refreshHostAntigravityAccounts(
     // Keep last known snapshot if the host cannot answer or lacks the capability.
   }
   entries.set(key, { state: next, fetchedAt: window.performance.now(), inFlight: false })
+  rememberHostAntigravityAccounts(key, next)
   notify()
   return next
 }
@@ -295,4 +354,5 @@ export function useHostAntigravityAccounts(
 
 export function clearHostAntigravityAccountsCacheForTests(): void {
   entries.clear()
+  lastReadingByAccount.clear()
 }

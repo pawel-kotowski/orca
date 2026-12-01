@@ -57,7 +57,8 @@ export class InMemoryOrchestrationMessages {
       sequence: this.sequence,
       created_at: '1970-01-01 00:00:00',
       delivered_at: null,
-      sender_pane_key: null
+      sender_pane_key: null,
+      whole_offer_operation_id: null
     }
     this.messages.push(row)
     return row
@@ -369,5 +370,18 @@ export class InMemoryOrchestrationMessages {
     )
   }
 
-  close(): void {}
+  private readonly closeListeners = new Set<() => void>()
+
+  /** Like the real database: runs once, just before close; returns its removal. */
+  onClose(listener: () => void): () => void {
+    this.closeListeners.add(listener)
+    return () => this.closeListeners.delete(listener)
+  }
+
+  close(): void {
+    for (const listener of this.closeListeners) {
+      listener()
+    }
+    this.closeListeners.clear()
+  }
 }

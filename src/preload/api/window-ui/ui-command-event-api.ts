@@ -1,4 +1,5 @@
 /* eslint-disable max-lines -- Why: upstream's file sits at the limit and the local build (local/orca-glass) adds a line here; it never goes upstream. */
+import type { SleepingMailUiApi } from './ui-sleeping-mail-api'
 import type {
   RuntimeEditorTabReveal,
   RuntimeFileOpenPosition
@@ -110,7 +111,10 @@ export type UiCommandEventApi = {
   onOpenFeatureTour: (callback: () => void) => () => void
   onOpenCrashReport: (callback: () => void) => () => void
   onToggleLeftSidebar: (callback: () => void) => () => void
-  onToggleRightSidebar: (callback: () => void) => () => void
+  /** `preferBrowserAddressBar` is set when the shortcut also matches `browser.focusAddressBar`. */
+  onToggleRightSidebar: (
+    callback: (options?: { preferBrowserAddressBar?: boolean }) => void
+  ) => () => void
   /** `openOnly` comes from the View menu item, which opens but never closes the palette. */
   onToggleWorktreePalette: (callback: (options?: { openOnly?: boolean }) => void) => () => void
   onToggleFloatingTerminal: (callback: () => void) => () => void
@@ -145,7 +149,12 @@ export type UiCommandEventApi = {
   ) => () => void
   replyTabSetProfile: (reply: { requestId: string; error?: string }) => void
   onRequestTabClose: (
-    callback: (data: { requestId: string; tabId: string | null; worktreeId?: string }) => void
+    callback: (data: {
+      requestId: string
+      tabId: string | null
+      worktreeId?: string
+      allowClientHosted?: boolean
+    }) => void
   ) => () => void
   replyTabClose: (reply: {
     requestId: string
@@ -255,6 +264,7 @@ export type UiCommandEventApi = {
     callback: (data: {
       tabId: string
       worktreeId: string
+      paneKey?: string
       /** A notification click authorizes revealing the tab. */
       userInitiated?: boolean
     }) => void
@@ -298,7 +308,6 @@ export type UiCommandEventApi = {
   onWorkspaceSleep: (callback: (notice: WorkspaceSleepNotice) => void) => () => void
   onProjectMovePause?: (callback: (request: ProjectMovePauseRequest) => void) => () => void
   respondProjectMovePause?: (response: ProjectMovePauseResponse) => void
-  onResumeSleepingAgents: (callback: (data: { worktreeId: string }) => void) => () => void
   onTerminalZoom: (callback: (direction: 'in' | 'out' | 'reset') => void) => () => void
   onSystemResumed: (callback: () => void) => () => void
-}
+} & SleepingMailUiApi

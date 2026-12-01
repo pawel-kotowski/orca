@@ -25,7 +25,6 @@ import { TERMINAL_DEFAULT_WORD_SEPARATOR } from '../../../../shared/terminal/inp
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
 import type { TerminalQuickCommand } from '../../../../shared/terminal/quick-commands/terminal-quick-command-types'
 import { recordManagedHookInstallFailure } from '../../../agent-hooks/installation/install-telemetry'
-import { applyAgentStatusHooksEnabled } from '../../../agent-hooks/installation/managed-agent-hook-controls'
 import { isWslHostOrcadProcess } from '../../../wsl/filesystem/wsl-guest-windows-drive-path'
 import { isAgentStatusHooksEnabledForAgent } from '../../../../shared/agent-hook-listener/configuration/agent-status-hooks-setting'
 import type { RuntimeStore } from '../../construction/runtime-store-contract'
@@ -39,10 +38,11 @@ import {
 import { legacyLaunchTextUpdates } from '../../../../shared/agent-launch/choices/agent-launch-permission-updates'
 import { composeAgentLaunchProfile } from '../../../../shared/agent-launch/choices/tui-agent-launch-defaults'
 import { agentLaunchSettingsRollbackUpdates } from '../../terminal/launch/agent-launch-settings-rollback'
-import type {
-  RuntimeClientSettings,
-  RuntimeClientSettingsUpdate,
-  RuntimeHostDisplayLabelOverrides
+import {
+  projectRuntimeClientSettingsUpdateReply,
+  type RuntimeClientSettings,
+  type RuntimeClientSettingsUpdate,
+  type RuntimeHostDisplayLabelOverrides
 } from './runtime-client-settings-shape'
 import { normalizeNewTabMenuLayout } from '../../../../shared/new-tab-menu/new-tab-menu-layout'
 import { hostNativeChatDefaults } from '../../../../shared/native-chat/settings/native-chat-providers'
@@ -156,7 +156,7 @@ export class RuntimeClientSettingsController {
     }
   }
 
-  async update(updates: RuntimeClientSettingsUpdate): Promise<RuntimeClientSettings> {
+  async update(updates: RuntimeClientSettingsUpdate) {
     if (!this.store?.getSettings || !this.store.updateSettings) {
       throw new Error('runtime_unavailable')
     }
@@ -220,7 +220,7 @@ export class RuntimeClientSettingsController {
     ) {
       await this.reconcileManagedAgentHooks()
     }
-    return this.get()
+    return projectRuntimeClientSettingsUpdateReply(this.get(), updates)
   }
 
   getTerminalQuickCommands(): TerminalQuickCommand[] {
@@ -324,6 +324,8 @@ export class RuntimeClientSettingsController {
       if (!settings) {
         return
       }
+      const { applyAgentStatusHooksEnabled } =
+        await import('../../../agent-hooks/installation/managed-agent-hook-controls')
       await applyAgentStatusHooksEnabled(settings.agentStatusHooksEnabled !== false, settings, {
         // R42, COMPAT(wsl-bridge): the bridge's panes in this distro share these entries; drop at D4.
         keepSharedEntries: isWslHostOrcadProcess(),

@@ -11,6 +11,7 @@ import { agentSessionFailureFact } from '../../../../../../shared/agent-session/
 import { structuredAgentSessionStatusBlock } from '../../../../../../shared/agent-session/view/structured-agent-session-status-block'
 import type { NativeChatMessage } from '../../../../../../shared/native-chat/native-chat-types'
 import type { NativeChatComposerHandle } from '../../composer/native-chat-composer-types'
+import { useNativeChatDockJoinedCard } from '../../pane/dock/native-chat-dock-joined-card'
 import { NativeChatTerminalUsageLimitProvider } from './NativeChatTerminalUsageLimitProvider'
 import {
   terminalAutoContinueSettled,
@@ -39,6 +40,11 @@ function limitMessage(resetsAt: number): NativeChatMessage {
   }
 }
 
+// The composer's field draws the dock card joined on top of it, as NativeChatComposerField does.
+function DockComposer(): React.JSX.Element {
+  return <div data-testid="composer">{useNativeChatDockJoinedCard('composer')}</div>
+}
+
 function renderChat(
   message: NativeChatMessage,
   resend: (text: string) => boolean,
@@ -61,8 +67,10 @@ function renderChat(
         isWorking={false}
         composerRef={composerRef}
         handOff={handOff}
+        joinTo="composer"
       >
         <MessageRow message={message} expandSignal={false} onScrollMessageToTop={vi.fn()} />
+        <DockComposer />
       </NativeChatTerminalUsageLimitProvider>
     </TooltipProvider>,
     { wrapper: TranslationScopeProvider }
@@ -77,10 +85,10 @@ function setAutoContinue(on: boolean): void {
   })
 }
 
-// Upstream's usage-limit row (2026-11-18 merge) names its buttons differently: "Continue" once the
-// limit reset (was "Continue now"); while waiting, icon tools "Hand off to agent" and the
-// clock ("Auto-continue on reset", or pressed "Don't continue at <time>" while scheduled). Hand off
-// shows only while the chat still waits for its reset; once usage is back the row offers Continue.
+// Upstream (2026-12-01 merge) moved the usage limit out of the transcript into the dock's card joined
+// on top of the composer; the provider draws that card for the terminal chat. The card's buttons:
+// "Continue" once the limit reset; while waiting, the clock ("Auto-continue on reset", or pressed
+// "Don't continue at <time>" while scheduled) and "Hand off to agent" in its More menu.
 describe('a terminal chat stopped by its usage limit', () => {
   beforeEach(() => {
     vi.useFakeTimers({
@@ -106,7 +114,10 @@ describe('a terminal chat stopped by its usage limit', () => {
   it("offers the pane's own Hand Off to Another Agent on the limit row", () => {
     const handOff = vi.fn()
     renderChat(limitMessage(START + 60 * 60_000), () => true, handOff)
-    fireEvent.click(screen.getByRole('button', { name: 'Hand off to agent' }))
+    // The card keeps Hand off in its More menu.
+    const more = screen.getByRole('button', { name: 'More actions' })
+    fireEvent.pointerDown(more, { button: 0, ctrlKey: false, pointerType: 'mouse' })
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Hand off to agent' }))
     expect(handOff).toHaveBeenCalledTimes(1)
   })
 

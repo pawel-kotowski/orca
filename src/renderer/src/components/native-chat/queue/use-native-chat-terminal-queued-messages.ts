@@ -15,6 +15,7 @@ import { translate } from '@/i18n/i18n'
 import type { AgentType } from '../../../../../shared/agent-status/contracts/agent-status-types'
 import { appendToNativeChatComposerDraft } from '../drafts/native-chat-composer-draft-store'
 import type { StructuredAgentSessionQueuedMessagesController } from './use-structured-agent-session-queued-messages'
+import type { NativeChatMessage } from '../../../../../shared/native-chat/native-chat-types'
 import {
   clearNativeChatTerminalHeldMessages,
   holdNativeChatTerminalMessage,
@@ -157,6 +158,8 @@ export function useNativeChatTerminalSteerHead(
   )
 }
 
+const EMPTY_AGENT_MAIL: readonly NativeChatMessage[] = []
+
 export function useNativeChatTerminalQueuedMessages(args: {
   paneKey: string
   agent: AgentType
@@ -269,6 +272,12 @@ export function useNativeChatTerminalQueuedMessages(args: {
     editor: undefined,
     edit,
     steerHead,
-    isWorking: sendsNow
+    isWorking: sendsNow,
+    // Orca holds these cards itself; agent mail reaches a terminal chat as typed text, not cards.
+    holds: (messageId) => messages.some((message) => message.id === messageId),
+    agentMail: EMPTY_AGENT_MAIL,
+    agentMailEditable: () => false,
+    mailLeads: false,
+    stopping: false
   }
 }

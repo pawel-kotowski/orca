@@ -1,9 +1,6 @@
+import { chatPaneKey } from '../../../../shared/agent-session/view/chat-pane-address'
 import { useSyncExternalStore } from 'react'
 import type { AgentPaneThread } from './threads/activity-thread-types'
-import {
-  structuredAgentSessionPaneKey,
-  structuredAgentSessionTabId
-} from '../../../../shared/agent-session/view/structured-agent-session-projection'
 import { activityThreadPromptAt } from './activity-thread-prompt-time'
 
 /**
@@ -26,7 +23,7 @@ export function noteYourChatMessage(ptyId: string, at = Date.now()): void {
 
 /** A chat has no terminal; its pane's leaf is derived from its session alone, on every host. */
 export function noteYourStructuredChatMessage(sessionId: string, at = Date.now()): void {
-  const paneKey = structuredAgentSessionPaneKey(structuredAgentSessionTabId(sessionId), sessionId)
+  const paneKey = chatPaneKey(sessionId)
   noteYourChatMessage(paneKey.slice(paneKey.lastIndexOf(':') + 1), at)
 }
 

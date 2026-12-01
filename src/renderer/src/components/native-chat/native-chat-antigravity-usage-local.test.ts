@@ -1,15 +1,20 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import type { AntigravityAccountState } from '../../../../shared/agent-accounts/antigravity/antigravity-account-types'
 import type {
-  AntigravityAccountUsage,
   ProviderRateLimits,
   RateLimitBucket
 } from '../../../../shared/agent-usage/rate-limits/rate-limit-types'
 import {
   antigravityAccountLabel,
+  clearHostAntigravityAccountsCacheForTests,
   extractGeminiUsageWindows,
+  resolveAntigravityAccountUsages,
   resolveChatAntigravityUsage
 } from './native-chat-antigravity-usage-local'
+
+beforeEach(() => {
+  clearHostAntigravityAccountsCacheForTests()
+})
 
 type BucketWithId = RateLimitBucket & { id?: string }
 
@@ -157,8 +162,7 @@ describe('Antigravity footer usage parsing and account resolution', () => {
           subject: 'sub-1',
           authMethod: 'oauth',
           createdAt: 0,
-          updatedAt: 0,
-          usage: personalUsage
+          updatedAt: 0
         },
         {
           id: 'acct-work',
@@ -166,8 +170,7 @@ describe('Antigravity footer usage parsing and account resolution', () => {
           subject: 'sub-2',
           authMethod: 'oauth',
           createdAt: 0,
-          updatedAt: 0,
-          usage: workUsage
+          updatedAt: 0
         }
       ],
       activeAccountId: 'acct-personal',
@@ -179,20 +182,20 @@ describe('Antigravity footer usage parsing and account resolution', () => {
         identityKnown: true
       }
     }
-    const rateLimitAccounts: AntigravityAccountUsage[] = [
-      {
-        accountId: 'acct-personal',
-        email: 'pawel@gmail.com',
-        active: true,
-        rateLimits: personalUsage
+    // agy's meter reads only its current login: see work's quota while it was active, then personal's.
+    resolveChatAntigravityUsage({
+      accountState: {
+        ...accountState,
+        activeAccountId: 'acct-work',
+        selectedAccountId: 'acct-work'
       },
-      { accountId: 'acct-work', email: 'pawel@moshealth.com', active: false, rateLimits: workUsage }
-    ]
+      rateLimits: workUsage,
+      workspaceAccountId: null
+    })
 
     const active = resolveChatAntigravityUsage({
       accountState,
       rateLimits: personalUsage,
-      rateLimitAccounts,
       workspaceAccountId: null
     })
     expect(active.name).toBe('personal')
@@ -204,7 +207,6 @@ describe('Antigravity footer usage parsing and account resolution', () => {
     const overridden = resolveChatAntigravityUsage({
       accountState,
       rateLimits: personalUsage,
-      rateLimitAccounts,
       workspaceAccountId: 'acct-work'
     })
     expect(overridden.name).toBe('moshealth')
@@ -214,29 +216,88 @@ describe('Antigravity footer usage parsing and account resolution', () => {
     expect(overridden.weekly).toBeNull()
   })
 
-  it('resolves remote host usage from rateLimits metadata when account list has not loaded yet', () => {
-    const remoteLimits = limitsWithBuckets(
-      [
+  it('keeps each saved account last reading per host and marks the agy login active', () => {
+    const reading = limitsWithBuckets([], { updatedAt: 2000 })
+    const accountState: AntigravityAccountState = {
+      accounts: [
         {
-          id: 'gemini-5h',
-          name: 'Gemini models · 5-Hour',
-          group: 'Gemini models',
-          usedPercent: 33,
-          windowMinutes: 300,
-          resetsAt: 400,
-          resetDescription: null
+          id: 'a1',
+          email: 'a@x.com',
+          subject: null,
+          authMethod: 'oauth',
+          createdAt: 0,
+          updatedAt: 0
+        },
+        {
+          id: 'a2',
+          email: 'b@y.com',
+          subject: null,
+          authMethod: 'oauth',
+          createdAt: 0,
+          updatedAt: 0
         }
       ],
-      { usageMetadata: { account: { id: 'remote-1', email: 'dev@robotec.ai' } } }
-    )
+      activeAccountId: 'a1',
+      selectedAccountId: 'a1',
+      currentAccount: { email: 'a@x.com', subject: null, authMethod: 'oauth', identityKnown: true }
+    }
+    const local = resolveAntigravityAccountUsages({
+      hostKey: 'local',
+      accountState,
+      rateLimits: reading
+    })
+    expect(local.map((entry) => [entry.accountId, entry.active, entry.rateLimits])).toEqual([
+      ['a1', true, reading],
+      ['a2', false, null]
+    ])
+    // Another host's same account id has its own readings.
+    const remote = resolveAntigravityAccountUsages({
+      hostKey: 'environment:box',
+      accountState,
+      rateLimits: null
+    })
+    expect(remote[0].rateLimits).toBeNull()
+    // A failed read keeps the last good one; an unread login attributes nothing.
+    const failed = resolveAntigravityAccountUsages({
+      hostKey: 'local',
+      accountState: {
+        ...accountState,
+        activeAccountId: null,
+        currentAccount: {
+          email: null,
+          subject: null,
+          authMethod: 'oauth',
+          identityKnown: false,
+          unread: true
+        }
+      },
+      rateLimits: limitsWithBuckets([], { status: 'error', error: 'x', updatedAt: 3000 })
+    })
+    expect(failed[0]).toMatchObject({ active: false, rateLimits: reading })
+  })
+
+  it('shows remote host usage from rateLimits when the account list has not loaded yet', () => {
+    const remoteLimits = limitsWithBuckets([
+      {
+        id: 'gemini-5h',
+        name: 'Gemini models · 5-Hour',
+        group: 'Gemini models',
+        usedPercent: 33,
+        windowMinutes: 300,
+        resetsAt: 400,
+        resetDescription: null
+      }
+    ])
     const usage = resolveChatAntigravityUsage({
       accountState: null,
       rateLimits: remoteLimits,
-      rateLimitAccounts: [],
-      workspaceAccountId: null
+      hostKey: 'environment:box',
+      workspaceAccountId: null,
+      authMethod: 'oauth'
     })
-    expect(usage.name).toBe('robotec')
-    expect(usage.email).toBe('dev@robotec.ai')
+    expect(usage.name).toBe('Antigravity')
+    expect(usage.email).toBeNull()
+    expect(usage.currentAccountId).toBeNull()
     expect(usage.session?.usedPercent).toBe(33)
   })
 })

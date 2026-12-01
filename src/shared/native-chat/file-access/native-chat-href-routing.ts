@@ -1,4 +1,6 @@
 import { isWindowsAbsolutePathLike } from '../../file-access/cross-platform-path'
+import { isKnownExtensionlessFilename } from '../../file-links/extensionless-filenames'
+import { parseFileLinkLocation } from '../../file-links/file-link-location'
 import { fileUriToFilesystemPath } from '../../file-links/file-uri-path'
 import { splitLineRangeSuffix } from '../native-chat-code-range'
 import { encodeWellFormedURIComponent } from '../../text/well-formed-uri-component'
@@ -17,7 +19,8 @@ export type NativeChatHrefRoute =
 
 const WEB_SCHEME_PATTERN = /^(?:https?|mailto):/i
 const SCHEME_PATTERN = /^[A-Za-z][A-Za-z0-9+.-]*:/
-// Why: `README.md:5` is a file location; the scheme pattern alone reads `README.md:` as a scheme.
+// Why: `README.md:5`, `README.md:5-9` and `Dockerfile:2` are file locations, though the scheme
+// pattern matches them.
 const BARE_FILE_LOCATION_PATTERN = /^[^\s:/\\?#]+\.[\p{L}\p{N}_+-]+:\d+(?::\d+|-\d+)?$/u
 export const NATIVE_CHAT_FILE_HREF_PREFIX = '#orca-native-chat-file='
 const NATIVE_CHAT_LITERAL_FILE_HREF_PREFIX = '#orca-native-chat-file-path='
@@ -103,6 +106,11 @@ function maybeDecodeHrefPath(value: string): string {
   }
 }
 
+function isBareExtensionlessFileLocation(value: string): boolean {
+  const location = parseFileLinkLocation(value)
+  return location?.line != null && isKnownExtensionlessFilename(location.pathText)
+}
+
 export function routeNativeChatHref(href: string | null | undefined): NativeChatHrefRoute {
   let trimmed = href?.trim()
   if (!trimmed) {
@@ -148,9 +156,10 @@ export function routeNativeChatHref(href: string | null | undefined): NativeChat
     return { kind: 'file', pathText, ...parseLineFragment(url.hash.slice(1)) }
   }
   if (
+    SCHEME_PATTERN.test(trimmed) &&
     !isWindowsAbsolutePathLike(trimmed) &&
     !BARE_FILE_LOCATION_PATTERN.test(trimmed) &&
-    SCHEME_PATTERN.test(trimmed)
+    !isBareExtensionlessFileLocation(trimmed)
   ) {
     return { kind: 'none' }
   }

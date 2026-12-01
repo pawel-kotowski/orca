@@ -41,13 +41,6 @@
   font-weight: var(--chat-code-weight, inherit);
 }
 
-/* Not inherited: the run box alone reads it, and an inherited one would restyle every member. */
-@property --native-chat-opened-detail {
-  syntax: '<length>';
-  inherits: false;
-  initial-value: 0px;
-}
-
 /* Chat keeps a readable canvas over either backdrop. Mixed splits retain their shared terminal
    paint beneath it so neighboring terminals keep their background. */
 :root:is([data-theme-background], [data-window-material])
@@ -75,7 +68,8 @@
   :is(
     [data-terminal-chat-pane],
     [data-structured-agent-session-overlay-tab-id],
-    [data-activity-thread-chat-preview]
+    [data-activity-thread-chat-preview],
+    [data-room-overlay-tab-id]
   )
   [data-native-chat-root] {
   --chat-pane: transparent;

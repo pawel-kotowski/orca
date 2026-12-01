@@ -16,6 +16,7 @@ import { readNativeChatTranscript } from '../../../../../main/native-chat/transc
 import { mergeClaudeSubagents } from '../../../../../shared/native-chat/transcript/native-chat-claude-subagent-merge'
 import { NativeChatSubagentTranscripts } from './NativeChatSubagentTranscripts'
 import { openNativeChatSubagent } from './native-chat-open-subagent'
+import { NativeChatSubagentSheetLayer } from './NativeChatSubagentSheetLayer'
 import { installNativeChatMessageListTestViewport } from '../viewport/virtualization/native-chat-message-list-test-viewport-local'
 import type { NativeChatLiveSession } from '../session/terminal/read/native-chat-live-session-contract'
 
@@ -182,14 +183,19 @@ it("draws one reply's background Agent calls as one subagent run, not also as a 
     throw new Error(read.error)
   }
   const merged = mergeClaudeSubagents(read.messages, subagents, true)
+  // The chat pane hosts upstream's subagent sheet (NativeChatResolvedView wraps it the same way).
   render(
-    <NativeChatSubagentTranscripts
-      paneKey={PANE}
-      find={NO_FIND}
-      session={session(merged)}
-      isWorking
-      expandSignal={false}
-    />
+    <div data-native-chat-root className="relative">
+      <NativeChatSubagentSheetLayer paneKey={PANE} sessionKey="claude:session-1">
+        <NativeChatSubagentTranscripts
+          paneKey={PANE}
+          find={NO_FIND}
+          session={session(merged)}
+          isWorking
+          expandSignal={false}
+        />
+      </NativeChatSubagentSheetLayer>
+    </div>
   )
 
   // One visible group, and no tool run of the same calls beside it.
@@ -203,8 +209,8 @@ it("draws one reply's background Agent calls as one subagent run, not also as a 
   for (const [, , description] of SPAWNS) {
     expect(screen.getAllByText(description)).toHaveLength(1)
   }
-  // Upstream's subagent views (2026-11-18 merge): an entry opens the subagent's own view in place
-  // of the conversation, which shows its steps; the roster no longer expands inline.
+  // Upstream's subagent views: an entry opens the subagent's own view, which shows its steps; since
+  // the 2026-12-01 merge that view is a sheet sliding up over the pane, not the conversation's place.
   fireEvent.click(screen.getByRole('button', { name: 'Open Queue/stop-tasks parity survey' }))
   expect(screen.getByText('Report: Queue/stop-tasks parity survey')).toBeInTheDocument()
   // The calls' rows leave no empty slot behind: every drawn row has something in it.

@@ -13,12 +13,18 @@ import { httpLinkDirectClickDestination } from '@/lib/browser/navigation/http-li
 import { isTerminalLinkDirectActivation } from '@/components/terminal-pane/links/gestures/terminal-link-activation'
 import { nativeChatPlainLinkClickBehavior } from './native-chat-link-click-behavior'
 import { nativeChatLinkPlainClick } from '../../../../../../shared/native-chat/settings/native-chat-appearance-settings'
-import { useNativeChatFileLinkClick } from './use-native-chat-file-link-click'
+import {
+  useNativeChatExplicitFileOpener,
+  useNativeChatFileLinkClick,
+  type NativeChatFileOpener
+} from './use-native-chat-file-link-click'
 import { accountShortName, useNativeChatClaudeIdentity } from '../../native-chat-account-usage'
 import { projectDefaultClaudeAccount } from '@/lib/project-default-claude-identity'
 
 export type NativeChatLinkActions = {
   onLinkClick: CommentMarkdownLinkClickHandler | undefined
+  /** Explicit open buttons' file actions, which bypass link-click settings. */
+  openFile: NativeChatFileOpener | undefined
   linkActionRequest: LinkActionRequest | null
   /** Shows the popover for a click this hook's own context did not handle. */
   requestLinkActions: (request: LinkActionRequest) => void
@@ -32,6 +38,7 @@ export function useNativeChatLinkActions(
   scope: { sessionId: string | null; isVisible: boolean }
 ): NativeChatLinkActions {
   const [linkActionRequest, setLinkActionRequest] = useState<LinkActionRequest | null>(null)
+  const openFile = useNativeChatExplicitFileOpener(context)
   const scopeKey = JSON.stringify([
     context?.worktreeId,
     context?.runtimeEnvironmentId,
@@ -49,6 +56,7 @@ export function useNativeChatLinkActions(
   const onLinkClick = useNativeChatLinkClick(context, setLinkActionRequest, rootRef)
   return {
     onLinkClick,
+    openFile,
     linkActionRequest,
     requestLinkActions: setLinkActionRequest,
     closeLinkActions

@@ -20,7 +20,6 @@ import { openAntigravitySignInSettings } from '@/components/provider-accounts/op
 import { saveWorkspaceAntigravityAccount } from '@/lib/workspace-antigravity-account-local'
 import { workspaceAntigravityAccountId } from '../../../../shared/antigravity-workspace-account'
 import { formatRateLimitWindowChipLabel } from '../../../../shared/agent-usage/rate-limits/rate-limit-window-label'
-import type { AntigravityAccountUsage } from '../../../../shared/agent-usage/rate-limits/rate-limit-types'
 import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import type { NativeChatAccountScope } from './native-chat-account-scope'
 import { useNativeChatAntigravityAuth } from './antigravity-auth/native-chat-antigravity-auth'
@@ -31,6 +30,7 @@ import {
 import { UsageBar, worktreeIdForTab } from './native-chat-account-usage'
 import {
   antigravityAccountLabel,
+  antigravityHostKey,
   refreshHostAntigravityAccounts,
   resolveChatAntigravityUsage,
   setCachedHostAntigravityAccounts,
@@ -38,7 +38,6 @@ import {
   type ChatAntigravityUsage
 } from './native-chat-antigravity-usage-local'
 
-const NO_RATE_LIMIT_ACCOUNTS: readonly AntigravityAccountUsage[] = []
 const NAME_STYLE = { color: 'var(--chat-hue-blue, var(--chat-foreground-faint))' }
 
 type ResolvedAntigravityScope = {
@@ -88,9 +87,6 @@ export function useChatAntigravityUsage(
   const localRateLimits = useAppStore((state) =>
     ownerKey === 'local' ? state.rateLimits.antigravity : null
   )
-  const localRateLimitAccounts = useAppStore((state) =>
-    ownerKey === 'local' ? state.rateLimits.antigravityAccounts : NO_RATE_LIMIT_ACCOUNTS
-  )
   const workspaceAccountId = useAppStore((state) =>
     ownerKey === 'local' && state.settings
       ? workspaceAntigravityAccountId(state.settings, worktreeId)
@@ -102,13 +98,10 @@ export function useChatAntigravityUsage(
     return null
   }
   const rateLimits = remoteId ? (remoteSnapshot?.rateLimits?.antigravity ?? null) : localRateLimits
-  const rateLimitAccounts = remoteId
-    ? (remoteSnapshot?.rateLimits?.antigravityAccounts ?? NO_RATE_LIMIT_ACCOUNTS)
-    : localRateLimitAccounts
   const usage = resolveChatAntigravityUsage({
     accountState,
     rateLimits,
-    rateLimitAccounts,
+    hostKey: antigravityHostKey(owner),
     workspaceAccountId,
     authMethod: auth?.detection?.method ?? null
   })

@@ -1,13 +1,10 @@
 import { useMemo } from 'react'
 import { useAppStore } from '@/store/index'
 import { runtimeEnvironmentIdOrLocalUnlessTwin } from '@/lib/workspace/ownership/worktree-runtime-owner'
-import {
-  useWorkerAutoClose,
-  workerAutoCloseStripText,
-  workerKeepOpenLabel
-} from '@/runtime/agent-orchestration/worker-auto-close'
+import { useWorkerAutoClose } from '@/runtime/agent-orchestration/worker-auto-close'
 import { useTranslate } from '@/i18n/use-translate'
-import { NativeChatWorkerLifetimeStrip } from './NativeChatWorkerLifetimeStrip'
+import { PaneTopBanner } from '../../terminal-pane/appearance/pane-top-banner/PaneTopWarningBanner'
+import { workerAutoCloseBannerProps } from '../../terminal-pane/worker-lifetime/worker-auto-close-banner'
 import { useNativeChatTabOwnerWorktreeId } from '../pane/ownership/use-native-chat-tab-owner'
 
 /** A temporary orchestration worker's terminal, in Chat UI: when it closes, with Keep open.
@@ -36,12 +33,9 @@ export function NativeChatTerminalWorkerLifetimeStrip({
   )
   const subject = useMemo(() => ({ paneKey }), [paneKey])
   const { state, nowMs, keepOpen } = useWorkerAutoClose(target, subject, paneKey, isVisible)
-  const text = workerAutoCloseStripText(state, nowMs, t)
-  return text ? (
-    <NativeChatWorkerLifetimeStrip
-      text={text}
-      keepOpenLabel={workerKeepOpenLabel(t)}
-      onKeepOpen={keepOpen}
-    />
+  // The same banner a structured worker chat shows (upstream's NativeChatWorkerAutoCloseBanner).
+  const banner = workerAutoCloseBannerProps(state, nowMs, keepOpen, t, environmentId)
+  return banner ? (
+    <PaneTopBanner {...banner} className="shrink-0 px-2 font-(family-name:--font-sans)" />
   ) : null
 }

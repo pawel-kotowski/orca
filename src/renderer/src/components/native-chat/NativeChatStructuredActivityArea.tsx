@@ -1,8 +1,4 @@
-import { useContext, useRef, type ReactNode } from 'react'
-import {
-  NativeChatCrewContext,
-  useNativeChatCrew
-} from '../orchestration-crew/use-native-chat-crew'
+import { useRef, type ReactNode } from 'react'
 import { NativeChatWorkersStrip } from './NativeChatWorkersStrip'
 import { usePublishActivityLinesHeight } from './use-publish-activity-lines-height'
 
@@ -17,9 +13,7 @@ export function NativeChatStructuredActivityArea({
   strip: ReactNode
   paneKey: string
 }): React.JSX.Element {
-  // An enabled crew panel draws its own strip in the dock.
-  const crew = useNativeChatCrew(useContext(NativeChatCrewContext))
-  return hasWork && !crew ? <>{strip}</> : <WorkersOnly paneKey={paneKey} />
+  return hasWork ? <>{strip}</> : <WorkersOnly paneKey={paneKey} />
 }
 
 function WorkersOnly({ paneKey }: { paneKey: string }): React.JSX.Element {

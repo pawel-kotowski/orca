@@ -43,6 +43,8 @@ import {
   structuredChatTerminalHoldsUnreadable
 } from '../../agent-session/ownership/structured-chat-terminal-holds'
 import { OrcaRuntimeWithStructuredSessionCliWriterHost } from './structured-session-cli-writer-host'
+import { createTerminalLineRing } from '../../terminal/output/tail/terminal-line-ring'
+import { MAX_TAIL_CHARS, MAX_TAIL_LINES } from '../../terminal/output/tail/terminal-tail-limits'
 
 const RECORD = {
   sessionId: 'chat',
@@ -231,8 +233,14 @@ it('H3: a launch command that came and went unseen is over, by the shell that ra
   open()
   state.listed = [RUNNING]
   processesAre(true, false)
-  const pty = (ranCommand: boolean, tail: string) =>
-    state.ptys.set('pty', { commandPaint: { ranCommand }, tailBuffer: [tail], tailPartialLine: '' })
+  // The pty keeps finished lines in its ring and the unfinished one as the partial line.
+  const pty = (ranCommand: boolean, tail: string) => {
+    const lines = tail.split(/\r?\n/)
+    const partial = lines.pop() ?? ''
+    const tailBuffer = createTerminalLineRing()
+    tailBuffer.append(lines, MAX_TAIL_LINES, MAX_TAIL_CHARS, null)
+    state.ptys.set('pty', { commandPaint: { ranCommand }, tailBuffer, tailPartialLine: partial })
+  }
   pty(false, '$ codex resume conversation')
   await check(host)
   // Some other command, before the launch was typed.

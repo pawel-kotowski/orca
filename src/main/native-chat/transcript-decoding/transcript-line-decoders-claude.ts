@@ -93,6 +93,13 @@ export function decodeClaudeTranscriptLine(
   if (!parsed) {
     return null
   }
+  return decodeClaudeTranscriptRecord(parsed, fallbackId)
+}
+
+function decodeClaudeTranscriptRecord(
+  parsed: Record<string, unknown>,
+  fallbackId: string
+): NativeChatMessage | null {
   const recap = claudeRecapMessage(parsed, fallbackId) ?? claudeTerminalGoalRow(parsed, fallbackId)
   if (recap) {
     return recap
@@ -331,6 +338,10 @@ export function mayBeClaudeConversationRecord(line: string): boolean {
   } catch {
     return true
   }
+  return mayBeClaudeConversationEntry(record)
+}
+
+function mayBeClaudeConversationEntry(record: unknown): boolean {
   if (!record || typeof record !== 'object' || Array.isArray(record)) {
     return true
   }

@@ -13,14 +13,12 @@ import {
   agentSessionSignInEnv
 } from '../../../../../shared/agent-session/lifecycle/launch/agent-session-setup-commands'
 import type { AgentJournalRenderItem } from '../../../../../shared/agent-session/journal/agent-session-journal-types'
-import {
-  agentSessionUnresolvedFailureRows,
-  isAgentSessionSetupFailureKind
-} from '../../../../../shared/agent-session/failures/agent-session-visible-failures'
+import { isAgentSessionSetupFailureKind } from '../../../../../shared/agent-session/failures/agent-session-visible-failures'
 import type { AgentSessionAccountKind } from '../../../../../shared/agent-session/failures/agent-session-availability'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { lastVerifiedRuntimeStatus } from '../../../../../shared/remote-runtime/host-status/runtime-host-status'
 import { resolveHostAgentStartupShell } from '../../../../../shared/shell/launch/windows-terminal-shell'
+import { readLocalGitBashAvailability } from '@/runtime/hosts/capabilities/local-git-bash-availability'
 import {
   useNativeChatHostCommandTerminal,
   type NativeChatHostCommandTerminal
@@ -31,6 +29,8 @@ import { openAgentSettingsAction } from '@/components/settings/navigation/open-a
 import { useStructuredClaudeAccount } from '../native-chat-structured-claude-account'
 import { nativeChatSignInAccountId } from './native-chat-sign-in-account-id'
 import { useManagedClaudeSignIn } from './native-chat-managed-claude-sign-in'
+import { useNativeChatAgySignIn } from './native-chat-agy-sign-in'
+import { useNativeChatUnresolvedFailureRows } from './use-native-chat-unresolved-failure-rows'
 
 const SIGN_IN_FAILURE_KINDS: ReadonlySet<string> = new Set([
   'notSignedIn',
@@ -182,12 +182,10 @@ function useNativeChatSignIn(
   const accountEmail = useAppStore(
     (s) => s.settings?.claudeManagedAccounts?.find((entry) => entry.id === accountId)?.email
   )
-  const managed = useManagedClaudeSignIn(
-    accountId,
-    accountEmail,
-    input.failure,
-    input.startFailures.filter((fact) => isNativeChatSignInFailureKind(fact.kind)).length
-  )
+  const signInFailureRows = input.startFailures.filter((fact) =>
+    isNativeChatSignInFailureKind(fact.kind)
+  ).length
+  const managed = useManagedClaudeSignIn(accountId, input.failure, signInFailureRows, accountEmail)
   const shell = useAppStoreWithHostStatuses((s, statuses) => {
     const status =
       input.target.kind === 'environment'
@@ -204,10 +202,20 @@ function useNativeChatSignIn(
         hostTerminalWindowsShell:
           input.target.kind === 'local'
             ? s.settings?.terminalWindowsShell
-            : status?.terminalWindowsShell
+            : status?.terminalWindowsShell,
+        gitBashAvailable:
+          input.target.kind === 'local' ? readLocalGitBashAvailability() : status?.gitBashAvailable
       }) ?? (platform === 'win32' ? null : 'posix')
     )
   })
+  // agy signs in from Orca, so its terminal command (`system`) never runs from here.
+  const antigravity = useNativeChatAgySignIn(
+    input.agent,
+    input.account,
+    input.target,
+    input.failure,
+    signInFailureRows
+  )
   const command = agentSessionSignInCommand(input.agent, {
     account: input.account,
     remote: input.target.kind !== 'local',
@@ -225,7 +233,7 @@ function useNativeChatSignIn(
     [agent, command, terminal]
   )
   // A managed account owns sign-in: a terminal login after it succeeds would sign in another account.
-  return accountId ? managed : viaTerminal
+  return accountId ? managed : (antigravity ?? viaTerminal)
 }
 
 function useNativeChatInstall(
@@ -303,14 +311,8 @@ export function useNativeChatHostSetup(input: NativeChatHostSetupInput): NativeC
   const signIn = useNativeChatSignIn(input, terminal)
   const install = useNativeChatInstall(input, terminal)
   const update = useNativeChatCliUpdate(input.target, input.agent, input.onRechecked)
-  const { target, journalItems } = input
-  // Keyed by its ids so a streamed reply leaves the set, and the rows reading it, alone.
-  const unresolvedKey = useMemo(
-    // Sent messages too: a refused one's line can offer the fix.
-    () => agentSessionUnresolvedFailureRows(journalItems, { sentMessages: true }).join('\n'),
-    [journalItems]
-  )
-  const unresolvedFailureRows = useMemo(() => new Set(unresolvedKey.split('\n')), [unresolvedKey])
+  const { target } = input
+  const unresolvedFailureRows = useNativeChatUnresolvedFailureRows(input.journalItems)
   return useMemo(
     () => ({
       signIn,

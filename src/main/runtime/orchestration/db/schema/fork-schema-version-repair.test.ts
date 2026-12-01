@@ -18,10 +18,21 @@ afterEach(() => {
 function forkStampedV44(path: string): void {
   new OrchestrationDb(path).close()
   const raw = new SyncDatabase(path)
+  // The peer-run view (and the triggers that read it) name follow_up_of_dispatch_id; the fork's v44
+  // build predates them, and every open recreates them after migrate.
   raw.exec(`
+    DROP TRIGGER IF EXISTS trg_peer_run_mail_insert;
+    DROP TRIGGER IF EXISTS trg_peer_run_mail_reroute;
+    DROP TRIGGER IF EXISTS trg_peer_run_dispatch_insert;
+    DROP TRIGGER IF EXISTS trg_peer_run_dispatch_status;
+    DROP TRIGGER IF EXISTS trg_peer_run_worker_state;
+    DROP TRIGGER IF EXISTS trg_peer_run_task_status;
+    DROP TRIGGER IF EXISTS trg_peer_run_correction;
+    DROP VIEW IF EXISTS peer_run_dispatch_state;
     DROP INDEX IF EXISTS idx_worker_terminal_resources_auto_release;
     DROP INDEX IF EXISTS idx_federated_dispatches_home_auto_release;
     DROP INDEX IF EXISTS idx_dispatch_contexts_follow_up_of;
+    DROP INDEX IF EXISTS idx_dispatch_contexts_follow_up_mail;
     ALTER TABLE worker_terminal_resources DROP COLUMN auto_release_at;
     ALTER TABLE worker_terminal_resources DROP COLUMN auto_release_dispatch_id;
     ALTER TABLE worker_terminal_resources DROP COLUMN resume_session;

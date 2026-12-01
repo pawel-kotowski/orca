@@ -225,7 +225,7 @@ export abstract class OrcaRuntimeWithStructuredChatTerminalHolds extends OrcaRun
     const pty = terminal.ptyId === null ? undefined : this.ptysById.get(terminal.ptyId)
     return (
       pty?.commandPaint?.ranCommand === true &&
-      [...pty.tailBuffer, pty.tailPartialLine].join('').replace(/\s/g, '').includes(id)
+      [...pty.tailBuffer.toArray(), pty.tailPartialLine].join('').replace(/\s/g, '').includes(id)
     )
   }
 
