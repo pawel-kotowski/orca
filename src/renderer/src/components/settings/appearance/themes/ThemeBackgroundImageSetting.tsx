@@ -7,17 +7,29 @@ import { SettingsRow } from '../../form-controls/SettingsFormControls'
 import { SearchableSetting } from '../../section-layout/SearchableSetting'
 import { writeNativeChatAppearance } from '../../../native-chat/appearance/native-chat-appearance-write'
 import { forgetUserThemeBackgroundUrl } from '@/lib/user-theme-background'
+import { usePluginThemes } from '@/store/plugins/appearance/plugin-themes'
+import { tolerantPluginThemeBackgroundRegistration } from '../../../../../../shared/plugins/artifacts/plugin-theme-background'
 import {
-  readUserThemeBackgroundChoice,
-  withUserThemeBackgroundChoice,
+  withUserThemeBackgroundChoiceForTheme,
+  withoutUserThemeBackgroundImageName,
   type UserThemeBackgroundChoice,
-  type UserThemeBackgroundMode
+  type UserThemeBackgroundMode,
+  type UserThemeBackgroundTarget
 } from '../../../../../../shared/theme-background/user-theme-background'
 import { ThemeBackgroundSlot } from './ThemeBackgroundSlot'
 
-function saveChoice(mode: UserThemeBackgroundMode, choice: UserThemeBackgroundChoice | null): void {
+function saveChoice(
+  mode: UserThemeBackgroundMode,
+  choice: UserThemeBackgroundChoice | null,
+  target?: UserThemeBackgroundTarget
+): void {
   void writeNativeChatAppearance((current) =>
-    withUserThemeBackgroundChoice(current as Record<string, unknown> | undefined, mode, choice)
+    withUserThemeBackgroundChoiceForTheme(
+      current as Record<string, unknown> | undefined,
+      mode,
+      choice,
+      target
+    )
   )
 }
 
@@ -37,7 +49,19 @@ export function ThemeBackgroundImageSetting({
 }): React.JSX.Element {
   const surfaceOpacity = useAppStore((s) => s.settings?.terminalBackgroundOpacity ?? 1)
   const reduceEffects = useAppStore((s) => s.settings?.reduceVisualEffects === true)
+  const darkThemeId = useAppStore((s) => s.settings?.pluginAppThemeDark ?? null)
+  const lightThemeId = useAppStore((s) => s.settings?.pluginAppThemeLight ?? null)
+  const pluginThemes = usePluginThemes()
   const dark = useDocumentDarkTheme()
+  const targetForMode = (mode: UserThemeBackgroundMode): UserThemeBackgroundTarget => {
+    const themeId = mode === 'dark' ? darkThemeId : lightThemeId
+    const pluginTheme =
+      pluginThemes.find((entry) => entry.id === themeId && entry.base === mode) ?? null
+    const hasPluginBackground = Boolean(
+      tolerantPluginThemeBackgroundRegistration.parse(pluginTheme?.background)
+    )
+    return { themeId: pluginTheme?.id ?? null, hasPluginBackground }
+  }
   const [names, setNames] = useState<string[]>([])
   const refresh = useCallback(async () => {
     setNames(await window.api.settings.listThemeBackgrounds())
@@ -63,17 +87,9 @@ export function ThemeBackgroundImageSetting({
   const remove = async (name: string): Promise<void> => {
     await window.api.settings.removeThemeBackground(name)
     forgetUserThemeBackgroundUrl(name)
-    // Why light first: it may still follow the dark choice; clearing dark first would pin it to the
-    // removed image.
-    await writeNativeChatAppearance((current) => {
-      let next = current as Record<string, unknown> | undefined
-      for (const mode of MODES) {
-        if (readUserThemeBackgroundChoice(next, mode)?.name === name) {
-          next = withUserThemeBackgroundChoice(next, mode, null)
-        }
-      }
-      return next
-    })
+    await writeNativeChatAppearance((current) =>
+      withoutUserThemeBackgroundImageName(current as Record<string, unknown> | undefined, name)
+    )
     await refresh()
   }
 
@@ -98,17 +114,21 @@ export function ThemeBackgroundImageSetting({
     >
       <SettingsRow label={title} description={description} alignTop control={null} />
       <div className="grid grid-cols-[repeat(auto-fit,minmax(15rem,1fr))] gap-3 pb-3">
-        {MODES.map((mode) => (
-          <ThemeBackgroundSlot
-            key={mode}
-            mode={mode}
-            showing={(mode === 'dark') === dark}
-            names={names}
-            onChoose={(choice) => saveChoice(mode, choice)}
-            onAdd={add}
-            onRemove={(name) => void remove(name)}
-          />
-        ))}
+        {MODES.map((mode) => {
+          const target = targetForMode(mode)
+          return (
+            <ThemeBackgroundSlot
+              key={mode}
+              mode={mode}
+              target={target}
+              showing={(mode === 'dark') === dark}
+              names={names}
+              onChoose={(choice) => saveChoice(mode, choice, target)}
+              onAdd={add}
+              onRemove={(name) => void remove(name)}
+            />
+          )
+        })}
       </div>
     </SearchableSetting>
   )

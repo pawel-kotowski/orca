@@ -11,7 +11,8 @@ import type {
   UserThemeBackgroundChoice,
   UserThemeBackgroundMode,
   UserThemeBackgroundPosition,
-  UserThemeBackgroundSize
+  UserThemeBackgroundSize,
+  UserThemeBackgroundTarget
 } from '../../../../../../shared/theme-background/user-theme-background'
 
 const DEFAULT_STRENGTH = 0.6
@@ -123,6 +124,7 @@ function ControlRow({
 /** One mode's background: what it shows, a gallery to pick from (or add to), and how it sits. */
 export function ThemeBackgroundSlot({
   mode,
+  target,
   showing,
   names,
   onChoose,
@@ -130,6 +132,7 @@ export function ThemeBackgroundSlot({
   onRemove
 }: {
   mode: UserThemeBackgroundMode
+  target?: UserThemeBackgroundTarget
   /** Orca is in this mode now, so this is the image on screen. */
   showing: boolean
   names: string[]
@@ -137,7 +140,7 @@ export function ThemeBackgroundSlot({
   onAdd: () => Promise<string | null>
   onRemove: (name: string) => void
 }): React.JSX.Element {
-  const choice = useUserThemeBackgroundChoice(mode)
+  const choice = useUserThemeBackgroundChoice(mode, target)
   const [open, setOpen] = useState(false)
   const label =
     mode === 'dark'

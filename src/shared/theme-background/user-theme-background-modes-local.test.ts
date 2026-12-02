@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
   readUserThemeBackgroundChoice,
+  readUserThemeBackgroundChoiceForTheme,
   userThemeBackgroundLightFollowsDark,
   withUserThemeBackgroundChoice,
+  withUserThemeBackgroundChoiceForTheme,
+  withoutUserThemeBackgroundImageName,
   type UserThemeBackgroundChoice
 } from './user-theme-background'
 
@@ -62,5 +65,47 @@ describe('a background image per light and dark theme', () => {
     expect(
       readUserThemeBackgroundChoice({ themeBackgroundLight: { name: 'x' } }, 'light')
     ).toBeNull()
+  })
+
+  it('lets themes with their own plugin background keep it instead of inheriting the mode image', () => {
+    const saved = { themeBackground: river }
+    // Dusk (no plugin background) inherits the dark mode user image.
+    expect(
+      readUserThemeBackgroundChoiceForTheme(saved, 'dark', {
+        themeId: 'plugin:stablyai.orca-dusk-ember/dusk',
+        hasPluginBackground: false
+      })
+    ).toEqual(river)
+    // Dusk Brown (has its own plugin background) resolves to null so its own background paints.
+    expect(
+      readUserThemeBackgroundChoiceForTheme(saved, 'dark', {
+        themeId: 'plugin:local.dusk-variants/dusk-brown',
+        hasPluginBackground: true
+      })
+    ).toBeNull()
+  })
+
+  it('scopes explicit overrides on themes with their own background and cleans them on removal', () => {
+    const brown = { themeId: 'plugin:local.dusk-variants/dusk-brown', hasPluginBackground: true }
+    const green = { themeId: 'plugin:local.dusk-variants/dusk-green', hasPluginBackground: true }
+    const dusk = { themeId: 'plugin:stablyai.orca-dusk-ember/dusk', hasPluginBackground: false }
+
+    const overridden = withUserThemeBackgroundChoiceForTheme(
+      { themeBackground: river },
+      'dark',
+      snow,
+      brown
+    )
+    expect(readUserThemeBackgroundChoiceForTheme(overridden, 'dark', brown)).toEqual(snow)
+    expect(readUserThemeBackgroundChoiceForTheme(overridden, 'dark', green)).toBeNull()
+    expect(readUserThemeBackgroundChoiceForTheme(overridden, 'dark', dusk)).toEqual(river)
+
+    const cleared = withUserThemeBackgroundChoiceForTheme(overridden, 'dark', null, brown)
+    expect(readUserThemeBackgroundChoiceForTheme(cleared, 'dark', brown)).toBeNull()
+    expect(cleared.themeBackgroundByTheme).toBeUndefined()
+
+    const removed = withoutUserThemeBackgroundImageName(overridden, snow.name)
+    expect(readUserThemeBackgroundChoiceForTheme(removed, 'dark', brown)).toBeNull()
+    expect(readUserThemeBackgroundChoiceForTheme(removed, 'dark', dusk)).toEqual(river)
   })
 })
