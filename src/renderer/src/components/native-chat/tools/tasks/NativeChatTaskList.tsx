@@ -136,7 +136,7 @@ export function NativeChatTaskList({
   }
   const changes = previous ? diffNativeChatTaskLists(previous, list) : null
   return (
-    <div className="space-y-1 py-1 text-sm text-chat-foreground-faint">
+    <div className="space-y-1 py-1 text-xs text-chat-foreground-faint">
       <div className="flex items-center gap-1.5 text-xs text-chat-foreground-faint">
         <ListChecks aria-hidden className="size-4 shrink-0" />
         <span className="font-medium">{t('components.native-chat.taskList.title', 'Tasks')}</span>

@@ -67,8 +67,10 @@ export function NativeChatApprovalRecord({
   const opens = Boolean(line.detail || line.reason)
   return (
     <div data-native-chat-approval-record={line.tone} className="flex flex-col gap-0.5">
-      <div className="@container flex min-h-6 items-start gap-1.5 font-sans text-sm leading-relaxed text-chat-foreground-faint">
-        <Icon className="mt-[5px] size-3.5 shrink-0" aria-hidden />
+      <div className="@container flex min-h-6 items-start gap-1.5 font-sans text-xs leading-relaxed text-chat-foreground-faint">
+        <span className="flex h-[1lh] shrink-0 items-center">
+          <Icon className="size-3.5" aria-hidden />
+        </span>
         <span className="line-clamp-2 min-w-0 flex-1">
           <Trans
             i18n={i18n}

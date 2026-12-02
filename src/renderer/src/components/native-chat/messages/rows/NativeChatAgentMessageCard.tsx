@@ -292,7 +292,7 @@ function SingleAgentMessageCard({
                   rowKey={message.id}
                   content={text}
                   variant="document"
-                  className="text-sm"
+                  className="text-xs"
                   renderCodeBlock={NativeChatCodeBlock}
                 />
               )}
@@ -341,7 +341,7 @@ function MergedAgentMessage({
           rowKey={message.id}
           content={text}
           variant="document"
-          className="text-sm"
+          className="text-xs"
           renderCodeBlock={NativeChatCodeBlock}
         />
       ) : null}

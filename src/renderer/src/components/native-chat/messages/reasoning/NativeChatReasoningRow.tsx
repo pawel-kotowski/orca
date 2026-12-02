@@ -61,7 +61,7 @@ export function NativeChatReasoningRow({
   )
 
   return (
-    <div className="min-w-0 text-sm text-chat-foreground-faint">
+    <div className="min-w-0 text-xs text-chat-foreground-faint">
       <Collapsible open={disclosure.open} onOpenChange={disclosure.setOpen}>
         <CollapsibleTrigger asChild>
           <button
@@ -70,7 +70,7 @@ export function NativeChatReasoningRow({
           >
             {headline === label ? null : <span className="sr-only">{label}: </span>}
             <NativeChatToolRunIcon iconName="brain" className="text-chat-foreground-faint" />
-            <span className="min-w-0 truncate text-sm leading-relaxed text-chat-foreground-faint transition-colors group-hover/reasoning:text-chat-foreground">
+            <span className="min-w-0 truncate text-xs leading-relaxed text-chat-foreground-faint transition-colors group-hover/reasoning:text-chat-foreground">
               {headline}
             </span>
             <NativeChatReasoningChevron />

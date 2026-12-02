@@ -19,7 +19,7 @@ export function NativeChatBackgroundTaskRun({
   )
   const Icon = KIND_ICONS[row.kind]
   return (
-    <div className="min-w-0 py-0.5 font-sans text-sm leading-relaxed text-chat-foreground-faint">
+    <div className="min-w-0 py-0.5 font-sans text-xs leading-relaxed text-chat-foreground-faint">
       <div className="flex min-h-6 min-w-0 items-center gap-1.5">
         <Icon aria-hidden="true" className="size-3.5 shrink-0 text-chat-foreground-faint" />
         <AgentStateDot state={row.dotState} size="sm" title={null} />

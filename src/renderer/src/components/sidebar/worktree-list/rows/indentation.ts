@@ -18,6 +18,9 @@ export const LINEAGE_CHILDREN_INLINE_OFFSET =
 export const LEGACY_STATUS_LANE_CENTER = 8
 // Why: header icon+gap (22) vs. card margin+border+legacy lane+gap (23) minus pullback lands the title on the header label.
 const GROUPED_CARD_TITLE_HEADER_LABEL_OFFSET = 3
+// Local build: tab-indent each workspace card under its expanded project/group header instead of
+// aligning workspace titles flush with the project title.
+export const GROUPED_WORKSPACE_TAB_INDENT = 16
 export const PROJECT_GROUP_HEADER_BASE_PADDING = 10
 // Why: shared with project headers so titles don't shift when grouping mode changes.
 export const WORKTREE_SECTION_HEADER_PADDING_LEFT = PROJECT_GROUP_HEADER_BASE_PADDING
@@ -44,6 +47,7 @@ export function getWorktreeCardContentIndentDirect(
   return isGrouped
     ? getProjectGroupHeaderPaddingLeft(groupDepth) +
         GROUPED_CARD_TITLE_HEADER_LABEL_OFFSET +
+        GROUPED_WORKSPACE_TAB_INDENT +
         lineageIndent
     : lineageIndent
 }
@@ -58,8 +62,12 @@ export function getWorktreeCardContentIndent(args: {
 
 export function getFolderWorkspaceCardContentIndent(args: { groupDepth: number }): number {
   const parentGroupDepth = Math.max(0, clampDepth(args.groupDepth) - 1)
-  // Why: folder workspaces are direct children of their folder group, so they align to its label.
-  return getProjectGroupHeaderPaddingLeft(parentGroupDepth) + GROUPED_CARD_TITLE_HEADER_LABEL_OFFSET
+  // Why: folder workspaces are direct children of their folder group, indented a tab under it.
+  return (
+    getProjectGroupHeaderPaddingLeft(parentGroupDepth) +
+    GROUPED_CARD_TITLE_HEADER_LABEL_OFFSET +
+    GROUPED_WORKSPACE_TAB_INDENT
+  )
 }
 
 export function getFolderWorkspaceCardSurfaceInset(args: {
@@ -131,9 +139,12 @@ export function getFolderWorkspaceRowGeometry(args: {
 }
 
 export function getWorktreeCardSurfaceInsetDirect(isGrouped: boolean, groupDepth: number): number {
-  // Why: steps with group headers so each card edge keeps the same offset from its header icon.
+  // Why: steps with group headers so each card edge keeps the same offset from its header icon,
+  // plus a tab indent so grouped workspaces sit clearly nested under their expanded project title.
   return isGrouped
-    ? getProjectGroupHeaderPaddingLeft(groupDepth) - PROJECT_GROUP_HEADER_BASE_PADDING
+    ? getProjectGroupHeaderPaddingLeft(groupDepth) -
+        PROJECT_GROUP_HEADER_BASE_PADDING +
+        GROUPED_WORKSPACE_TAB_INDENT
     : 0
 }
 

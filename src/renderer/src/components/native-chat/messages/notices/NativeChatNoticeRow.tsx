@@ -155,7 +155,7 @@ export function NativeChatNoticeRow({
   }
   if (look.kind === 'account-switch' || look.kind === 'model-fallback') {
     return (
-      <p className="min-w-0 max-w-full select-text text-sm text-chat-foreground-faint [overflow-wrap:anywhere]">
+      <p className="min-w-0 max-w-full select-text text-xs text-chat-foreground-faint [overflow-wrap:anywhere]">
         {nativeChatSwitchNoticeText(look, t)}
       </p>
     )

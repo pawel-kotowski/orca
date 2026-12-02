@@ -111,7 +111,7 @@ export function NativeChatEventDetails({
       <div
         ref={body}
         className={cn(
-          'flex flex-col gap-1.5 text-sm leading-5 text-chat-foreground [overflow-wrap:anywhere]',
+          'flex flex-col gap-1.5 text-xs leading-5 text-chat-foreground [overflow-wrap:anywhere]',
           !full && 'max-h-[86px] overflow-hidden',
           !full && cut && '[mask-image:linear-gradient(to_bottom,#000_calc(100%-44px),transparent)]'
         )}
@@ -221,7 +221,7 @@ export function NativeChatEventRow({
   const shown = open || findActive
   return (
     <div className={className}>
-      <div className="group/event-row @container/event-row relative flex min-h-6 items-start gap-1.5 font-sans text-sm leading-relaxed text-chat-foreground-faint">
+      <div className="group/event-row @container/event-row relative flex min-h-6 items-start gap-1.5 font-sans text-xs leading-relaxed text-chat-foreground-faint">
         {toggles ? (
           <button
             type="button"
@@ -242,7 +242,7 @@ export function NativeChatEventRow({
         ) : null}
         <span
           className={cn(
-            'relative mt-[5px] flex shrink-0',
+            'relative flex h-[1lh] shrink-0 items-center',
             toggles &&
               'pointer-events-none [&_a]:pointer-events-auto [&_button]:pointer-events-auto'
           )}

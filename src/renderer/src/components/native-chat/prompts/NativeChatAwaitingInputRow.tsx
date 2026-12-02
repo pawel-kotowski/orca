@@ -10,7 +10,7 @@ import { useNativeChatDisclosure } from '../messages/disclosure/native-chat-disc
 import { NativeChatToolRunIcon } from '../tools/lines/NativeChatToolIcon'
 
 const ROW_CLASS_NAME =
-  'flex min-h-6 w-full items-center gap-1.5 py-0.5 text-left text-sm leading-relaxed text-chat-foreground-faint'
+  'flex min-h-6 w-full items-center gap-1.5 py-0.5 text-left text-xs leading-relaxed text-chat-foreground-faint'
 
 /** Animate only the waiting label; disclose full questions outside the toggle so settled prompt text remains selectable and copyable. */
 export function NativeChatAwaitingInputRow({
@@ -108,12 +108,12 @@ export function NativeChatAwaitingInputRow({
         // Indented to the label, past the icon slot and its gap.
         <NativeChatQuestionText
           content={question}
-          className="break-words pl-5.5 text-sm leading-relaxed text-chat-foreground"
+          className="break-words pl-5.5 text-xs leading-relaxed text-chat-foreground"
         />
       ) : null}
       {open && questions !== null ? (
         // Numbers hang in the icon slot so each question starts under the label.
-        <ol className="list-decimal space-y-1 pl-5.5 text-sm leading-relaxed text-chat-foreground marker:text-chat-foreground-faint">
+        <ol className="list-decimal space-y-1 pl-5.5 text-xs leading-relaxed text-chat-foreground marker:text-chat-foreground-faint">
           {questions.map((entry) => (
             <li key={entry} className="break-words">
               <NativeChatQuestionText content={entry} />

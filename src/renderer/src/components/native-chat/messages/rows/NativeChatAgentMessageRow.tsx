@@ -190,7 +190,7 @@ export function NativeChatAgentMessageRow({
       <div
         ref={rowRef}
         className={cn(
-          'group/agent-row relative -mx-1 flex w-[calc(100%+0.5rem)] min-h-6 items-center gap-1.5 rounded-md px-1 font-sans text-sm leading-relaxed text-chat-foreground-faint',
+          'group/agent-row relative -mx-1 flex w-[calc(100%+0.5rem)] min-h-6 items-center gap-1.5 rounded-md px-1 font-sans text-xs leading-relaxed text-chat-foreground-faint',
           toggles && 'hover:bg-foreground/[0.04]',
           '@max-[400px]/agent-row:has-[[data-agent-start-items]]:items-start',
           previewShown &&
