@@ -14,9 +14,9 @@ import { clampUsedPercent } from '../../../../shared/agent-usage/display/usage-p
 import { NativeChatMeter } from './native-chat-meter'
 import {
   NativeChatAccountSwitch,
-  NativeChatRemoteAccountSwitch,
-  NativeChatStructuredAccountSwitch
+  NativeChatRemoteAccountSwitch
 } from './native-chat-account-switch'
+import { NativeChatStructuredPlanSwitch } from './native-chat-structured-plan-switch-local'
 import { workspaceClaudeAccountId } from '../../../../shared/claude-workspace-account'
 import { claudeAccountOrgName } from '../../../../shared/agent-accounts/claude-account-org-name'
 import { getExecutionHostIdForWorktree } from '@/lib/workspace/ownership/worktree-runtime-owner'
@@ -77,6 +77,7 @@ export function resolveChatClaudeAccount(input: {
   worktreeId: string | null
   accounts: readonly ClaudeManagedAccount[]
   accountByWorktreeId: Record<string, string> | undefined
+  accountDefaultByRepoId?: Record<string, string> | undefined
   activeAccountId: string | null
 }): ClaudeManagedAccount | null {
   const byId = (id: string | null): ClaudeManagedAccount | null =>
@@ -101,7 +102,8 @@ export function resolveChatClaudeAccount(input: {
       workspaceClaudeAccountId(
         {
           claudeManagedAccounts: [...input.accounts],
-          claudeAccountByWorktreeId: input.accountByWorktreeId
+          claudeAccountByWorktreeId: input.accountByWorktreeId,
+          claudeAccountDefaultByRepoId: input.accountDefaultByRepoId
         },
         input.worktreeId
       )
@@ -199,10 +201,11 @@ function useStructuredChatClaudeUsage(
   const account = useStructuredClaudeAccount(chat)
   const usage = structuredClaudeUsage(account)
   const environmentId = chat?.target.kind === 'environment' ? chat.target.environmentId : null
-  // A chat whose session does not exist yet starts on its workspace's account, as a terminal's does.
+  // A new chat whose session does not exist on the host yet (or while the host read is in flight)
+  // starts on its workspace's / project's account, then the active managed account.
   const worktreeId = chat?.worktreeId ?? null
   const upcoming = useAppStore((state) => {
-    if (account?.status !== 'unsupported' || environmentId !== null || !state.settings) {
+    if (!chat || environmentId !== null || !state.settings) {
       return null
     }
     const id =
@@ -211,9 +214,17 @@ function useStructuredChatClaudeUsage(
     return state.settings.claudeManagedAccounts.find((entry) => entry.id === id) ?? null
   })
   const accountId = usage?.shown.accountId ?? upcoming?.id ?? null
-  const snapshot = useRemoteProviderAccounts(usage ? environmentId : null)
+  const snapshot = useRemoteProviderAccounts(chat ? environmentId : null)
   const local = useLocalClaudeAccountLimits(environmentId === null ? accountId : null)
   if (!usage) {
+    if (environmentId !== null) {
+      return snapshot
+        ? {
+            ...resolveRemoteChatClaudeUsage(snapshot, null),
+            environmentId
+          }
+        : null
+    }
     return upcoming
       ? {
           name: accountShortName(upcoming.email),
@@ -222,15 +233,24 @@ function useStructuredChatClaudeUsage(
           accountId: upcoming.id,
           worktreeId
         }
-      : null
+      : {
+          name: 'Claude',
+          email: null,
+          limits: local,
+          accountId: null,
+          worktreeId
+        }
   }
-  const { email, limits } = usage.shown
+  const email = usage.shown.email ?? upcoming?.email ?? null
+  const { limits } = usage.shown
   return {
-    name: email ? accountShortName(email) : null,
+    name: email ? accountShortName(email) : 'Claude',
     email,
     limits:
       limits ??
       (environmentId === null ? local : snapshot ? managedLimits(snapshot, accountId) : null),
+    accountId,
+    worktreeId,
     structured: usage
   }
 }
@@ -266,6 +286,7 @@ function useTerminalChatClaudeUsage(scope: NativeChatTerminalAccountScope): Chat
           worktreeId,
           accounts: state.settings?.claudeManagedAccounts ?? [],
           accountByWorktreeId: state.settings?.claudeAccountByWorktreeId,
+          accountDefaultByRepoId: state.settings?.claudeAccountDefaultByRepoId,
           activeAccountId: state.settings?.activeClaudeManagedAccountId ?? null
         })
       : null
@@ -397,17 +418,12 @@ function ClaudeAccountUsageChip({
         // the chat to another one (native-chat-account-switch). Outside the tooltip, which would
         // otherwise cover its open menu.
         scope.kind === 'structured' ? (
-          usage.structured ? (
-            <NativeChatStructuredAccountSwitch name={name} chat={scope} usage={usage.structured} />
-          ) : (
-            // Not started yet: the pick is the workspace's account its first turn starts on.
-            <NativeChatAccountSwitch
-              name={name}
-              currentAccountId={usage.accountId ?? null}
-              worktreeId={usage.worktreeId ?? null}
-              terminalTabId={scope.tabId}
-            />
-          )
+          <NativeChatStructuredPlanSwitch
+            scope={scope}
+            name={name}
+            currentClaudeAccountId={usage.accountId ?? null}
+            structuredClaudeUsage={usage.structured}
+          />
         ) : usage.environmentId ? (
           <NativeChatRemoteAccountSwitch
             name={name}

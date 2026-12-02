@@ -14,6 +14,7 @@ export type NativeChatStructuredAccountScope = {
   kind: 'structured'
   agent: string
   tabId: string
+  groupId?: string
   sessionId: string
   target: RuntimeClientTarget
   worktreeId: string | null
@@ -27,6 +28,12 @@ export type NativeChatAccountScope =
   | NativeChatStructuredAccountScope
 
 export const NativeChatAccountScopeContext = createContext<NativeChatAccountScope | null>(null)
+/** True while a structured chat has no messages yet, so an agent switch can replace its empty tab. */
+export const NativeChatStructuredEmptyContext = createContext<boolean>(false)
+
+export function useNativeChatStructuredEmpty(): boolean {
+  return useContext(NativeChatStructuredEmptyContext)
+}
 
 /** The chat the message box belongs to; null outside a chat pane. */
 export function useNativeChatAccountScope(): NativeChatAccountScope | null {
@@ -63,15 +70,24 @@ export function NativeChatStructuredAccountScopeProvider({
   chat,
   children
 }: {
-  chat: Pick<NativeChatStructuredViewProps, 'tabId' | 'sessionId' | 'target' | 'agent'>
+  chat: Pick<NativeChatStructuredViewProps, 'tabId' | 'groupId' | 'sessionId' | 'target' | 'agent'>
   children: ReactNode
 }): React.JSX.Element {
-  const { agent, tabId, sessionId, target } = chat
+  const { agent, tabId, groupId, sessionId, target } = chat
   const { ownerWorktreeId: worktreeId, bot } = useBotChatOwner(chat)
   const botName = bot?.name ?? null
   const value = useMemo(
-    () => ({ kind: 'structured' as const, agent, tabId, sessionId, target, worktreeId, botName }),
-    [agent, tabId, sessionId, target, worktreeId, botName]
+    () => ({
+      kind: 'structured' as const,
+      agent,
+      tabId,
+      groupId,
+      sessionId,
+      target,
+      worktreeId,
+      botName
+    }),
+    [agent, tabId, groupId, sessionId, target, worktreeId, botName]
   )
   return (
     <NativeChatAccountScopeContext.Provider value={value}>

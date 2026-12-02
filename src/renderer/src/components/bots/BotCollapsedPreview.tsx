@@ -158,7 +158,6 @@ export function BotCollapsedPreview({
     trackRef,
     trackWidth,
     totalWidth,
-    overflow,
     before,
     after,
     firstVisible,
@@ -222,10 +221,7 @@ export function BotCollapsedPreview({
   return (
     <span
       ref={previewRef}
-      className={cn(
-        'pointer-events-none isolate flex min-w-0 flex-1 items-center pr-1 pl-0.5',
-        overflow ? 'justify-start' : 'justify-center'
-      )}
+      className="pointer-events-none isolate flex min-w-0 flex-1 items-center justify-end pr-1 pl-0.5"
       data-bot-preview=""
     >
       <span

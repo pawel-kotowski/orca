@@ -4,6 +4,7 @@
 import { useNativeChatStructuredSessionController } from './use-native-chat-structured-session-controller'
 import { useBotLinkPrompt } from '@/lib/agent-session/open/bot-link-item-target'
 import { NativeChatUsageLimitActionsProvider } from './usage/NativeChatUsageLimitActions'
+import { NativeChatStructuredEmptyContext } from './native-chat-account-scope'
 import { NativeChatStructuredDockFooter } from './pane/dock/NativeChatStructuredDockFooter'
 import { NativeChatOrcaStopContext } from './messages/notices/native-chat-orca-stop-context'
 import { useNativeChatHandOff } from './pane/actions/use-native-chat-hand-off'
@@ -366,27 +367,29 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
               />
               {/* Local: with no open card the lines sit right above the message box. */}
               {promptHoldsInput ? null : runningLines}
-              <NativeChatStructuredDockFooter
-                pane={props}
-                paneKey={paneKey}
-                composerRef={composerRef}
-                composerShown={composerShown}
-                botServerDown={botServerDown}
-                hostOutage={hostOutage}
-                install={install}
-                agentLabel={agentLabel}
-                setupFailedInCard={viewState.kind === 'ready' && bot.setupFailed}
-                composerStopControls={bot.stopControls.composer}
-                steerHead={
-                  bot.stopControls.stopping || parity.terminal !== null
-                    ? undefined
-                    : submits.queuedMessages.steerHead
-                }
-                transport={transport}
-                notices={notices}
-                messages={session.messages}
-                recallCommands={parity.sentCommands}
-              />
+              <NativeChatStructuredEmptyContext.Provider value={session.messages.length === 0}>
+                <NativeChatStructuredDockFooter
+                  pane={props}
+                  paneKey={paneKey}
+                  composerRef={composerRef}
+                  composerShown={composerShown}
+                  botServerDown={botServerDown}
+                  hostOutage={hostOutage}
+                  install={install}
+                  agentLabel={agentLabel}
+                  setupFailedInCard={viewState.kind === 'ready' && bot.setupFailed}
+                  composerStopControls={bot.stopControls.composer}
+                  steerHead={
+                    bot.stopControls.stopping || parity.terminal !== null
+                      ? undefined
+                      : submits.queuedMessages.steerHead
+                  }
+                  transport={transport}
+                  notices={notices}
+                  messages={session.messages}
+                  recallCommands={parity.sentCommands}
+                />
+              </NativeChatStructuredEmptyContext.Provider>
             </NativeChatUsageLimitActionsProvider>
           </NativeChatSubagentSheetLayer>
           {handOff.dialog}

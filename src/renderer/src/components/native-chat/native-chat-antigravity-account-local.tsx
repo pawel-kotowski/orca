@@ -28,6 +28,7 @@ import {
   useRemoteProviderAccounts
 } from './native-chat-remote-claude-usage'
 import { UsageBar, worktreeIdForTab } from './native-chat-account-usage'
+import { NativeChatStructuredPlanSwitch } from './native-chat-structured-plan-switch-local'
 import {
   antigravityAccountLabel,
   antigravityHostKey,
@@ -204,76 +205,92 @@ export function AntigravityAccountUsageChip({
       data-native-chat-account-usage=""
       className="flex items-center gap-2.5 whitespace-nowrap text-2xs tabular-nums text-chat-foreground-faint"
     >
-      <DropdownMenu
-        modal={false}
-        onOpenChange={(open) => {
-          if (open && owner) {
-            void refreshHostAntigravityAccounts(owner, true)
-            if (owner.kind === 'environment') {
-              void refreshRemoteProviderAccounts(owner.environmentId, !session && !weekly)
-            } else if (!session && !weekly) {
+      {scope.kind === 'structured' ? (
+        <NativeChatStructuredPlanSwitch
+          scope={scope}
+          name={usage.name}
+          antigravityAuthMethod={usage.authMethod}
+          onOpenRefresh={() => {
+            if (owner?.kind === 'local' && !session && !weekly) {
               void useAppStore.getState().refreshRateLimits()
             }
-          }
-        }}
-      >
-        <DropdownMenuTrigger asChild>
-          <button
-            type="button"
-            disabled={switching}
-            className="cursor-pointer rounded font-medium underline-offset-2 outline-none hover:underline focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-60"
-            style={NAME_STYLE}
-            aria-label={t(
-              'components.native-chat.account.antigravitySwitchLabel',
-              'Antigravity account {{name}}: manage or switch',
-              { name: usage.name }
+          }}
+        />
+      ) : (
+        <DropdownMenu
+          modal={false}
+          onOpenChange={(open) => {
+            if (open && owner) {
+              void refreshHostAntigravityAccounts(owner, true)
+              if (owner.kind === 'environment') {
+                void refreshRemoteProviderAccounts(owner.environmentId, !session && !weekly)
+              } else if (!session && !weekly) {
+                void useAppStore.getState().refreshRateLimits()
+              }
+            }
+          }}
+        >
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              disabled={switching}
+              className="cursor-pointer rounded font-medium underline-offset-2 outline-none hover:underline focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-60"
+              style={NAME_STYLE}
+              aria-label={t(
+                'components.native-chat.account.antigravitySwitchLabel',
+                'Antigravity account {{name}}: manage or switch',
+                { name: usage.name }
+              )}
+            >
+              {usage.name}
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent side="top" align="start" className="min-w-56">
+            <DropdownMenuLabel>
+              {usage.accounts.length > 1
+                ? t('components.native-chat.account.switchTitle', 'Run this chat on')
+                : t('components.native-chat.account.antigravityMenuTitle', 'Antigravity account')}
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            {usage.accounts.length > 1 ? (
+              usage.accounts.map((account) => {
+                const current = account.id === usage.currentAccountId
+                const shortName = antigravityAccountLabel(account.email, account.authMethod)
+                return (
+                  <DropdownMenuItem
+                    key={account.id}
+                    disabled={switching || current}
+                    onSelect={() => void handleSelectAccount(account.id, account.email)}
+                  >
+                    <Check className={current ? 'size-3.5' : 'size-3.5 opacity-0'} />
+                    <span className="font-medium">{shortName}</span>
+                    <span className="ml-auto truncate pl-3 text-muted-foreground">
+                      {account.email ??
+                        t(
+                          'auto.components.status.bar.antigravity.unknownAccount',
+                          'Google account'
+                        )}
+                    </span>
+                  </DropdownMenuItem>
+                )
+              })
+            ) : (
+              <DropdownMenuItem disabled>
+                <Check className="size-3.5" />
+                <span className="font-medium">{usage.name}</span>
+                {usage.email ? (
+                  <span className="ml-auto truncate pl-3 text-muted-foreground">{usage.email}</span>
+                ) : null}
+              </DropdownMenuItem>
             )}
-          >
-            {usage.name}
-          </button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent side="top" align="start" className="min-w-56">
-          <DropdownMenuLabel>
-            {usage.accounts.length > 1
-              ? t('components.native-chat.account.switchTitle', 'Run this chat on')
-              : t('components.native-chat.account.antigravityMenuTitle', 'Antigravity account')}
-          </DropdownMenuLabel>
-          <DropdownMenuSeparator />
-          {usage.accounts.length > 1 ? (
-            usage.accounts.map((account) => {
-              const current = account.id === usage.currentAccountId
-              const shortName = antigravityAccountLabel(account.email, account.authMethod)
-              return (
-                <DropdownMenuItem
-                  key={account.id}
-                  disabled={switching || current}
-                  onSelect={() => void handleSelectAccount(account.id, account.email)}
-                >
-                  <Check className={current ? 'size-3.5' : 'size-3.5 opacity-0'} />
-                  <span className="font-medium">{shortName}</span>
-                  <span className="ml-auto truncate pl-3 text-muted-foreground">
-                    {account.email ??
-                      t('auto.components.status.bar.antigravity.unknownAccount', 'Google account')}
-                  </span>
-                </DropdownMenuItem>
-              )
-            })
-          ) : (
-            <DropdownMenuItem disabled>
-              <Check className="size-3.5" />
-              <span className="font-medium">{usage.name}</span>
-              {usage.email ? (
-                <span className="ml-auto truncate pl-3 text-muted-foreground">{usage.email}</span>
-              ) : null}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => openAntigravitySignInSettings(owner ?? undefined)}>
+              <Settings2 className="size-3.5" />
+              {t('auto.components.status.bar.StatusBar.75ded02687', 'Manage Accounts…')}
             </DropdownMenuItem>
-          )}
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => openAntigravitySignInSettings(owner ?? undefined)}>
-            <Settings2 className="size-3.5" />
-            {t('auto.components.status.bar.StatusBar.75ded02687', 'Manage Accounts…')}
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
       {session || weekly ? (
         <Tooltip>
           <TooltipTrigger asChild>
