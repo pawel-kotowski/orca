@@ -15,6 +15,7 @@ import { gitGraphBranchName } from './git-graph-lane-names'
 import { useGitGraphBranchColour } from './git-graph-branch-colour-context'
 import {
   gitGraphBranchPullRequest,
+  gitGraphOutdatedKey,
   useGitGraphPullRequestContext,
   type GitGraphPullRequest
 } from './use-git-graph-pull-requests'
@@ -125,6 +126,16 @@ export function GitGraphRefChip({
   const branchPr =
     group.kind === 'tag' ? undefined : gitGraphBranchPullRequest(prs, group.name, commitId)
   const pr = prs.on ? branchPr : undefined
+  // A copy its open PR has left behind (rebased, or pushed from elsewhere): its own name, dimmed.
+  const outdated =
+    group.kind !== 'tag' &&
+    !!commitId &&
+    !!prs.outdated?.has(gitGraphOutdatedKey(group.name, commitId))
+  const outdatedPr = outdated
+    ? prs.byBranch
+        .get(group.name)
+        ?.find((entry) => entry.state === 'open' || entry.state === 'draft')
+    : undefined
   const dotColor = group.kind === 'tag' ? undefined : branchColour(group.name, laneColor)
   const clickable = group.kind !== 'tag' && onFocusBranch
   const content = (
@@ -152,6 +163,11 @@ export function GitGraphRefChip({
           {group.name}
         </span>
       )}
+      {outdated && (
+        <span className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
+          outdated
+        </span>
+      )}
       {group.isHead && (
         <span className="rounded-sm bg-foreground/10 px-1 text-[9.5px] font-semibold tracking-wide">
           HEAD
@@ -176,14 +192,17 @@ export function GitGraphRefChip({
     framed ? (size === 'lg' ? 'px-2' : 'px-1.5') : 'px-0',
     size === 'lg' ? 'text-[12.5px] leading-[18px]' : 'text-[11.5px] leading-[18px]',
     group.isHead ? 'font-semibold text-foreground' : 'text-foreground',
+    outdated && 'opacity-60',
     // No fill: the branch's colour is its dot alone (Paweł, 2026-11-17: "no background for branch
     // badge! only dot"); the outline is the theme's.
     focused ? 'border-ring bg-accent' : framed ? 'border-border' : 'border-transparent',
     clickable && 'cursor-pointer hover:border-ring'
   )
-  const title = branchPr
-    ? `${group.title}\n${gitGraphPrStateWord(branchPr.state)}: #${branchPr.number} ${branchPr.title}`
-    : group.title
+  const title = outdatedPr
+    ? `${group.title}\nAn older copy: PR #${outdatedPr.number} has moved on to ${outdatedPr.headSha?.slice(0, 9) ?? 'another commit'} (rebased or pushed since). Delete or reset this branch to tidy it.`
+    : branchPr
+      ? `${group.title}\n${gitGraphPrStateWord(branchPr.state)}: #${branchPr.number} ${branchPr.title}`
+      : group.title
   return clickable ? (
     <button
       type="button"

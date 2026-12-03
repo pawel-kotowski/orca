@@ -5,6 +5,7 @@
 import React from 'react'
 import { graphColor } from '@/components/right-sidebar/source-control/sync/git-history-graph-svg'
 import type { GitGraphLaneRow } from './git-graph-branch-layout'
+import { gitGraphRealParents } from './git-graph-outline'
 
 export const GIT_GRAPH_LANE_WIDTH = 11
 const HEIGHT = 24
@@ -34,7 +35,7 @@ export function GitGraphLanesSvg({ row }: { row: GitGraphLaneRow }): React.JSX.E
   )
   const width = x(places)
   const cx = x(row.circleIndex)
-  const isMerge = row.historyItem.parentIds.length > 1
+  const isMerge = gitGraphRealParents(row.historyItem).length > 1
   const dot = graphColor(row.nodeColor)
   return (
     <svg

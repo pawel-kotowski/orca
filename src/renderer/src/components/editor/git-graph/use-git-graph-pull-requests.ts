@@ -6,6 +6,7 @@
 import { createContext, useContext, useEffect, useMemo, useSyncExternalStore } from 'react'
 import type { GitHistoryItem } from '../../../../../shared/git/history/git-history-types'
 import { useGitGraphNames, type GitGraphDensity } from './git-graph-toolbar'
+import { gitGraphBranchName } from './git-graph-lane-names'
 import {
   GIT_GRAPH_PR_PAGE,
   GIT_GRAPH_PR_SEARCH_LIMIT,
@@ -34,6 +35,63 @@ export type GitGraphPullRequests = {
   list: readonly GitGraphPullRequest[]
   /** Every page the graph needs has loaded (or failed). */
   settled: boolean
+  /**
+   * Branches left behind by their open PR, keyed gitGraphOutdatedKey: a local copy from before a
+   * rebase or a push from elsewhere. They read as their branch, not as the PR.
+   */
+  outdated?: ReadonlySet<string>
+}
+
+export function gitGraphOutdatedKey(branch: string, commitId: string): string {
+  return `${branch}\n${commitId}`
+}
+
+/**
+ * Branch tips whose open or draft PR's head is another commit that is not behind them (2026-12-03:
+ * #1612 showed twice, its rebased head and a local branch still on the commits from before).
+ * A copy ahead of its PR's head (commits not pushed yet) is the PR's newest work and is not listed.
+ */
+export function gitGraphOutdatedBranches(
+  items: readonly GitHistoryItem[],
+  byBranch: ReadonlyMap<string, readonly GitGraphPullRequest[]>,
+  pinned: readonly string[]
+): Set<string> {
+  const byId = new Map(items.map((item) => [item.id, item]))
+  const reaches = (from: string, target: string): boolean => {
+    const seen = new Set<string>()
+    const stack = [from]
+    while (stack.length > 0) {
+      const id = stack.pop()!
+      if (id === target) {
+        return true
+      }
+      if (seen.has(id)) {
+        continue
+      }
+      seen.add(id)
+      stack.push(...(byId.get(id)?.parentIds ?? []))
+    }
+    return false
+  }
+  const outdated = new Set<string>()
+  for (const item of items) {
+    for (const ref of item.references ?? []) {
+      if (ref.category !== 'branches' && ref.category !== 'remote branches') {
+        continue
+      }
+      const name = gitGraphBranchName(ref)
+      if (!name || pinned.includes(name)) {
+        continue
+      }
+      const pr = byBranch
+        .get(name)
+        ?.find((entry) => entry.state === 'open' || entry.state === 'draft')
+      if (pr?.headSha && pr.headSha !== item.id && !reaches(item.id, pr.headSha)) {
+        outdated.add(gitGraphOutdatedKey(name, item.id))
+      }
+    }
+  }
+  return outdated
 }
 
 const EMPTY: GitGraphPullRequests = {
@@ -71,7 +129,10 @@ export function gitGraphBranchPullRequest(
   branch: string,
   commitId?: string
 ): GitGraphPullRequest | undefined {
-  if (prs.pinned.includes(branch)) {
+  if (
+    prs.pinned.includes(branch) ||
+    (commitId && prs.outdated?.has(gitGraphOutdatedKey(branch, commitId)))
+  ) {
     return undefined
   }
   const list = prs.byBranch.get(branch)
@@ -190,9 +251,10 @@ export function useGitGraphPullRequests({
       error,
       list: entry?.prs ?? [],
       // A copy the first pass has finished reading is good to filter by; refreshes come quietly.
-      settled: load && !!entry && (!!error || !wantMore)
+      settled: load && !!entry && (!!error || !wantMore),
+      outdated: gitGraphOutdatedBranches(items, byBranch, pinned)
     }
-  }, [entry, load, on, pinned, repoId, wantMore])
+  }, [entry, items, load, on, pinned, repoId, wantMore])
 }
 
 /** The Branches view's Names switch and the pull requests it reads, with a line for the toolbar. */

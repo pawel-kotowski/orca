@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Why: the tab wires every Git Graph part together; one-row-per-landed-PR added the last few lines. */
 // Local (glass build): the Git Graph tab — every branch's history as a full-size graph. Three ways
 // to read it (Detailed: full messages and branch names, rows as tall as they need; Compact: one
 // line per commit; Branches: only tips, merges and fork points, each opening the commits it stands
@@ -17,6 +18,7 @@ import { GitGraphHeaderRow } from './git-graph-row'
 import { useGitGraphColumns } from './git-graph-columns'
 import { useGitGraphJump, useGitGraphRefs } from './use-git-graph-jump'
 import { GitGraphToolbar, useGitGraphDensity, useGitGraphZoom } from './git-graph-toolbar'
+import { useGitGraphLandedRows } from './git-graph-landed-toggle'
 import { GitGraphPullRequestsProvider } from './use-git-graph-pull-requests'
 import { useGitGraphKeys } from './use-git-graph-keys'
 import { GitGraphAuthorHuesProvider } from './git-graph-author-color'
@@ -50,9 +52,11 @@ export function GitGraphView({ worktreeId }: { worktreeId: string }): React.JSX.
   const saved = viewByWorktree.get(worktreeId)
   const [refsFilter, setRefsFilter] = useState<GitHistoryRefs>(saved?.refs ?? 'all')
   const [density, setDensity] = useGitGraphDensity()
+  const [landedChoice, toggleLanded] = useGitGraphLandedRows()
+  const landed = landedChoice && density === 'branches'
   const [zoom, stepZoom] = useGitGraphZoom()
   // The branch picker's PR filter narrows the branches drawn once the PRs load (git-graph-pr-branches.ts).
-  const prFilter = useGitGraphPrFilterRefs(refsFilter, worktreeId)
+  const prFilter = useGitGraphPrFilterRefs(refsFilter, worktreeId, landed)
   const history = useClassicGitGraphHistory(worktreeId, prFilter.historyRefs)
   const ownerTarget = useWorktreeGitOwnerTarget(worktreeId)
   const repoKey = useWorktreeById(worktreeId)?.repoId ?? null
@@ -138,7 +142,8 @@ export function GitGraphView({ worktreeId }: { worktreeId: string }): React.JSX.
     result,
     density,
     pinned: lanes.pinned,
-    drawnPinned
+    drawnPinned,
+    landed
   })
   const marks = useGitGraphMergeMarks()
   const [stackNames, toggleStackNames] = useGitGraphStackNames()
@@ -334,6 +339,8 @@ export function GitGraphView({ worktreeId }: { worktreeId: string }): React.JSX.
           onDensity={setDensity}
           names={prNames.names}
           onNames={prNames.setNames}
+          landed={landedChoice}
+          onToggleLanded={toggleLanded}
           pullRequestStatus={prNames.status}
           zoom={zoom}
           onZoom={stepZoom}

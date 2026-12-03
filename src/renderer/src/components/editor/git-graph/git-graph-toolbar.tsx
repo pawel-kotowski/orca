@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/button'
 import { translate } from '@/i18n/i18n'
 import type { GitHistoryItemRef } from '../../../../../shared/git/history/git-history-types'
 import { GitGraphBranchPicker } from './git-graph-branch-picker'
+import { GitGraphLandedToggle } from './git-graph-landed-toggle'
 import type { GitGraphJumpTarget } from './use-git-graph-jump'
 import type { GitGraphNames } from './use-git-graph-pull-requests'
 
@@ -176,6 +177,8 @@ export function GitGraphToolbar({
   onDensity,
   names,
   onNames,
+  landed,
+  onToggleLanded,
   pullRequestStatus,
   zoom,
   onZoom,
@@ -208,6 +211,9 @@ export function GitGraphToolbar({
   /** Branches view: name rows by branch or by pull request. */
   names: GitGraphNames
   onNames: (value: GitGraphNames) => void
+  /** Branches view: one row per landed PR (useGitGraphLandedRows). */
+  landed: boolean
+  onToggleLanded: () => void
   /** Pull requests loading or failed, while names are PRs or the PR filter is on. */
   pullRequestStatus: string | null
   zoom: number
@@ -286,6 +292,7 @@ export function GitGraphToolbar({
           ]}
         />
       )}
+      {density === 'branches' && <GitGraphLandedToggle on={landed} onToggle={onToggleLanded} />}
       {pullRequestStatus && <span className="text-xs text-foreground/80">{pullRequestStatus}</span>}
       {controls}
       <div className="flex flex-wrap items-center gap-1">{mergeControls}</div>
