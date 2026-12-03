@@ -5,7 +5,17 @@
 // around it: HEAD, main and development one click away (keys h, m, d), any branch by name, the
 // branch being followed, and find.
 import React, { useCallback, useEffect, useState } from 'react'
-import { CloudDownload, Crosshair, Minus, Plus, RefreshCw, Search, X } from 'lucide-react'
+import {
+  CloudDownload,
+  Crosshair,
+  GitBranch,
+  GitPullRequest,
+  Minus,
+  Plus,
+  RefreshCw,
+  Search,
+  X
+} from 'lucide-react'
 import { cn } from '@/lib/class-names'
 import { isImeOwnedKeyboardEvent } from '@/lib/text-input/ime/ime-composition-keyboard-event'
 import { Button } from '@/components/ui/button'
@@ -94,7 +104,8 @@ function Segmented<T extends string | boolean>({
   onChange
 }: {
   value: T
-  options: { value: T; label: string; title?: string }[]
+  /** With an icon the label is only the button's accessible name and tooltip. */
+  options: { value: T; label: string; title?: string; icon?: React.ReactNode }[]
   onChange: (value: T) => void
 }): React.JSX.Element {
   return (
@@ -104,16 +115,18 @@ function Segmented<T extends string | boolean>({
           key={String(option.value)}
           type="button"
           aria-pressed={value === option.value}
-          title={option.title}
+          title={option.icon ? `${option.label}: ${option.title ?? ''}` : option.title}
+          aria-label={option.icon ? option.label : undefined}
           className={cn(
-            'h-6 rounded px-2 text-xs whitespace-nowrap',
+            'flex h-6 items-center rounded text-xs whitespace-nowrap',
+            option.icon ? 'px-1.5' : 'px-2',
             value === option.value
               ? 'bg-accent text-accent-foreground'
               : 'text-muted-foreground hover:text-foreground'
           )}
           onClick={() => onChange(option.value)}
         >
-          {option.label}
+          {option.icon ?? option.label}
         </button>
       ))}
     </div>
@@ -151,7 +164,7 @@ function JumpButton({
           {hint}
         </span>
       )}
-      <span className="font-medium break-all">{target.label}</span>
+      <span className="max-w-48 truncate font-medium">{target.label}</span>
     </button>
   )
 }
@@ -222,95 +235,98 @@ export function GitGraphToolbar({
 }): React.JSX.Element {
   const busy = (target?: GitGraphJumpTarget) =>
     !!target && pendingJump?.revision === target.revision
-  // Two even lines (Paweł, 2026-11-17: "top panel is not used well", "rearange a bit"; 2026-12-03:
-  // in his usual width the first line wrapped into a third, "it would fit in two rows"): what the
-  // graph shows and the Merges into highlights on the first; where to go, then find, count, zoom,
-  // fetch and refresh at the right of the second, which had room to spare.
+  // One flow of groups that wraps by itself (Paweł, 2026-11-17: "top panel is not used well";
+  // 2026-12-03: "it would fit in two rows", then "make it look better in this layout" for a
+  // narrower pane): what the graph shows, the Merges into highlights, where to go, then find,
+  // zoom, fetch and refresh pushed right on whichever line they land. Two lines at his usual
+  // width, three in a narrow pane, never a line holding one stray control.
   return (
-    <div className="shrink-0 border-b border-border">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3 pt-1.5 pb-1">
+    <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-border px-3 py-1.5">
+      <Segmented
+        value={density}
+        onChange={onDensity}
+        // One line, then Full text beside Branches (Paweł, 2026-11-17: "detailed view as second
+        // so its next to branches"; "Compact" and "Detailed" did not say what they show).
+        options={[
+          {
+            value: 'compact',
+            label: 'One line',
+            title: 'One line per commit, cut to fit (key v cycles views)'
+          },
+          {
+            value: 'detailed',
+            label: 'Full text',
+            title: 'Full commit messages and branch names, wrapped; each branch framed'
+          },
+          {
+            value: 'branches',
+            label: 'Branches',
+            title: 'Only branch tips, merges and fork points: the big picture (key b)'
+          }
+        ]}
+      />
+      {density === 'branches' && (
         <Segmented
-          value={density}
-          onChange={onDensity}
-          // One line, then Full text beside Branches (Paweł, 2026-11-17: "detailed view as second
-          // so its next to branches"; "Compact" and "Detailed" did not say what they show).
+          value={names}
+          onChange={onNames}
           options={[
             {
-              value: 'compact',
-              label: 'One line',
-              title: 'One line per commit, cut to fit (key v cycles views)'
+              value: 'branch',
+              label: 'Branch names',
+              title: 'Name each line by its branch',
+              icon: <GitBranch className="size-3.5" />
             },
             {
-              value: 'detailed',
-              label: 'Full text',
-              title: 'Full commit messages and branch names, wrapped; each branch framed'
-            },
-            {
-              value: 'branches',
-              label: 'Branches',
-              title: 'Only branch tips, merges and fork points: the big picture (key b)'
+              value: 'pr',
+              label: 'PR titles',
+              icon: <GitPullRequest className="size-3.5" />,
+              title:
+                "Name each line by its pull request's number and title; a merged one reads landed #N"
             }
           ]}
         />
-        {density === 'branches' && (
-          <Segmented
-            value={names}
-            onChange={onNames}
-            options={[
-              {
-                value: 'branch',
-                label: 'Branch names',
-                title: 'Name each line by its branch'
-              },
-              {
-                value: 'pr',
-                label: 'PR titles',
-                title:
-                  "Name each line by its pull request's number and title; a merged one reads landed #N"
-              }
-            ]}
-          />
-        )}
-        {pullRequestStatus && (
-          <span className="text-xs text-foreground/80">{pullRequestStatus}</span>
-        )}
-        {controls}
-        <div className="ml-auto flex flex-wrap items-center gap-1">{mergeControls}</div>
-      </div>
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-3 pb-1.5">
-        <span className="text-xs text-foreground/80">Go to</span>
-        <JumpButton target={head} hint="HEAD" keyHint="h" onJump={onJump} busy={busy(head)} />
-        <JumpButton target={main} keyHint="m" onJump={onJump} busy={busy(main)} />
-        <JumpButton target={develop} keyHint="d" onJump={onJump} busy={busy(develop)} />
-        <GitGraphBranchPicker refs={refs} onJump={onJump} />
-        {pendingJump && (
-          <span className="text-xs text-foreground/80">Loading to {pendingJump.label}…</span>
-        )}
-        {notice && (
-          <span className="inline-flex items-center gap-1 text-xs text-foreground/80">
-            {notice}
-            <button type="button" aria-label="Dismiss" onClick={onClearNotice}>
-              <X className="size-3" />
-            </button>
-          </span>
-        )}
-        {focusedBranch && (
-          <span className="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-md border border-ring bg-accent px-2 py-0.5 text-xs">
-            <Crosshair className="size-3 shrink-0" />
-            <span className="text-foreground/80">Following</span>
-            <span className="font-medium break-all">{focusedBranch}</span>
-            <button
-              type="button"
-              aria-label="Stop following"
-              title="Stop following (Esc)"
-              onClick={onClearFocus}
-            >
-              <X className="size-3" />
-            </button>
-          </span>
-        )}
-        <div className="ml-auto flex min-w-0 items-center gap-2">
-          <div className="flex h-6 min-w-0 items-center gap-1 rounded-md border border-border px-1.5">
+      )}
+      {pullRequestStatus && <span className="text-xs text-foreground/80">{pullRequestStatus}</span>}
+      {controls}
+      <div className="flex flex-wrap items-center gap-1">{mergeControls}</div>
+      {/* Where to go and the tools move as one, so they start a line together instead of the
+          tools waiting alone on a line below. */}
+      <div className="flex min-w-0 grow flex-wrap items-center gap-x-3 gap-y-1.5">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
+          <span className="text-xs text-foreground/80">Go to</span>
+          <JumpButton target={head} hint="HEAD" keyHint="h" onJump={onJump} busy={busy(head)} />
+          <JumpButton target={main} keyHint="m" onJump={onJump} busy={busy(main)} />
+          <JumpButton target={develop} keyHint="d" onJump={onJump} busy={busy(develop)} />
+          <GitGraphBranchPicker refs={refs} onJump={onJump} />
+          {pendingJump && (
+            <span className="text-xs text-foreground/80">Loading to {pendingJump.label}…</span>
+          )}
+          {notice && (
+            <span className="inline-flex items-center gap-1 text-xs text-foreground/80">
+              {notice}
+              <button type="button" aria-label="Dismiss" onClick={onClearNotice}>
+                <X className="size-3" />
+              </button>
+            </span>
+          )}
+          {focusedBranch && (
+            <span className="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-md border border-ring bg-accent px-2 py-0.5 text-xs">
+              <Crosshair className="size-3 shrink-0" />
+              <span className="text-foreground/80">Following</span>
+              <span className="font-medium break-all">{focusedBranch}</span>
+              <button
+                type="button"
+                aria-label="Stop following"
+                title="Stop following (Esc)"
+                onClick={onClearFocus}
+              >
+                <X className="size-3" />
+              </button>
+            </span>
+          )}
+        </div>
+        <div className="ml-auto flex min-w-0 grow items-center justify-end gap-2">
+          <div className="flex h-6 max-w-72 min-w-36 grow items-center gap-1 rounded-md border border-border px-1.5">
             <Search className="size-3 text-foreground/72" />
             <input
               value={query}
@@ -323,13 +339,17 @@ export function GitGraphToolbar({
               }}
               data-git-graph-find
               placeholder={translate('local.gitGraph.find', 'Find commit (Enter: next)')}
-              className="w-28 min-w-0 bg-transparent text-xs outline-none placeholder:text-muted-foreground lg:w-44"
+              className="w-0 min-w-0 grow bg-transparent text-xs outline-none placeholder:text-muted-foreground"
             />
+            {/* The count of loaded commits sits inside the box it searches. */}
+            <span
+              className="shrink-0 text-xs whitespace-nowrap text-foreground/60 tabular-nums"
+              title={`${commitCount}${hasMore ? '+' : ''} commits loaded`}
+            >
+              {commitCount}
+              {hasMore ? '+' : ''}
+            </span>
           </div>
-          <span className="text-xs whitespace-nowrap text-foreground/80 tabular-nums">
-            {commitCount}
-            {hasMore ? '+' : ''} commits
-          </span>
           <div className="flex shrink-0 items-center">
             <Button
               variant="ghost"

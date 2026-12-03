@@ -168,13 +168,17 @@ export function GitGraphRefChip({
       )}
     </>
   )
+  // A frame means "click to follow this branch", so only a chip that does it has one (2026-12-03:
+  // in Branches, where a click opens the row's commits, framed and plain names did the same).
+  const framed = clickable || focused
   const className = cn(
     'inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-md border text-left',
-    size === 'lg' ? 'px-2 text-[12.5px] leading-[18px]' : 'px-1.5 text-[11.5px] leading-[18px]',
+    framed ? (size === 'lg' ? 'px-2' : 'px-1.5') : 'px-0',
+    size === 'lg' ? 'text-[12.5px] leading-[18px]' : 'text-[11.5px] leading-[18px]',
     group.isHead ? 'font-semibold text-foreground' : 'text-foreground',
     // No fill: the branch's colour is its dot alone (Paweł, 2026-11-17: "no background for branch
     // badge! only dot"); the outline is the theme's.
-    focused ? 'border-ring bg-accent' : 'border-border',
+    focused ? 'border-ring bg-accent' : framed ? 'border-border' : 'border-transparent',
     clickable && 'cursor-pointer hover:border-ring'
   )
   const title = branchPr
