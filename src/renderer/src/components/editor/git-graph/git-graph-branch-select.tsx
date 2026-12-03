@@ -124,9 +124,18 @@ export function GitGraphBranchSelect({
       ? `Branches by ${authorPick.map((key) => authors.find(([k]) => k === key)?.[1].name ?? key).join(', ')}`
       : `${value.length} of ${selectable.length} branches`
   const statesFiltered = states.length < GIT_GRAPH_BRANCH_STATES.length
-  const label = statesFiltered
-    ? `${picked}: ${states.length === 0 ? 'no PR states' : states.map((state) => GIT_GRAPH_BRANCH_STATE_LABELS[state]).join(', ')}`
-    : picked
+  // Name the shorter side: "All branches, no Closed" rather than listing the four shown
+  // (2026-12-03, the long list took a third of the toolbar line).
+  const hiddenStates = GIT_GRAPH_BRANCH_STATES.filter((state) => !states.includes(state))
+  const label = !statesFiltered
+    ? picked
+    : states.length === 0
+      ? `${picked}, no PR states`
+      : hiddenStates.length === 1 && hiddenStates[0] === 'none'
+        ? `${picked} with a PR`
+        : hiddenStates.length <= states.length
+          ? `${picked}, no ${hiddenStates.map((state) => GIT_GRAPH_BRANCH_STATE_LABELS[state]).join(', ')}`
+          : `${picked}: ${states.map((state) => GIT_GRAPH_BRANCH_STATE_LABELS[state]).join(', ')}`
   const pickAuthors = (keys: string[]): void => {
     if (keys.length === 0) {
       set(selectable.map((ref) => ref.id))

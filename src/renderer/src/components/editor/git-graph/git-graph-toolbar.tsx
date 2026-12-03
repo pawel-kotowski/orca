@@ -222,9 +222,10 @@ export function GitGraphToolbar({
 }): React.JSX.Element {
   const busy = (target?: GitGraphJumpTarget) =>
     !!target && pendingJump?.revision === target.revision
-  // Two even lines (Paweł, 2026-11-17: "top panel is not used well", "rearange a bit"): what the
-  // graph shows, then find, count, zoom and refresh at its right; where to go and what to
-  // highlight on the second.
+  // Two even lines (Paweł, 2026-11-17: "top panel is not used well", "rearange a bit"; 2026-12-03:
+  // in his usual width the first line wrapped into a third, "it would fit in two rows"): what the
+  // graph shows and the Merges into highlights on the first; where to go, then find, count, zoom,
+  // fetch and refresh at the right of the second, which had room to spare.
   return (
     <div className="shrink-0 border-b border-border">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3 pt-1.5 pb-1">
@@ -274,6 +275,40 @@ export function GitGraphToolbar({
           <span className="text-xs text-foreground/80">{pullRequestStatus}</span>
         )}
         {controls}
+        <div className="ml-auto flex flex-wrap items-center gap-1">{mergeControls}</div>
+      </div>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-3 pb-1.5">
+        <span className="text-xs text-foreground/80">Go to</span>
+        <JumpButton target={head} hint="HEAD" keyHint="h" onJump={onJump} busy={busy(head)} />
+        <JumpButton target={main} keyHint="m" onJump={onJump} busy={busy(main)} />
+        <JumpButton target={develop} keyHint="d" onJump={onJump} busy={busy(develop)} />
+        <GitGraphBranchPicker refs={refs} onJump={onJump} />
+        {pendingJump && (
+          <span className="text-xs text-foreground/80">Loading to {pendingJump.label}…</span>
+        )}
+        {notice && (
+          <span className="inline-flex items-center gap-1 text-xs text-foreground/80">
+            {notice}
+            <button type="button" aria-label="Dismiss" onClick={onClearNotice}>
+              <X className="size-3" />
+            </button>
+          </span>
+        )}
+        {focusedBranch && (
+          <span className="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-md border border-ring bg-accent px-2 py-0.5 text-xs">
+            <Crosshair className="size-3 shrink-0" />
+            <span className="text-foreground/80">Following</span>
+            <span className="font-medium break-all">{focusedBranch}</span>
+            <button
+              type="button"
+              aria-label="Stop following"
+              title="Stop following (Esc)"
+              onClick={onClearFocus}
+            >
+              <X className="size-3" />
+            </button>
+          </span>
+        )}
         <div className="ml-auto flex min-w-0 items-center gap-2">
           <div className="flex h-6 min-w-0 items-center gap-1 rounded-md border border-border px-1.5">
             <Search className="size-3 text-foreground/72" />
@@ -319,14 +354,16 @@ export function GitGraphToolbar({
             </Button>
             <Button
               variant="ghost"
-              size="xs"
-              className="gap-1 text-foreground/80"
-              title="git fetch --prune from the remote, then redraw"
+              size="icon-xs"
+              className="text-foreground/80"
+              aria-label={fetching ? 'Fetching…' : 'Fetch'}
+              title={
+                fetching ? 'Fetching…' : 'Fetch: git fetch --prune from the remote, then redraw'
+              }
               disabled={fetching}
               onClick={onFetch}
             >
               <CloudDownload className={cn('size-3.5', fetching && 'animate-pulse')} />
-              {fetching ? 'Fetching…' : 'Fetch'}
             </Button>
             <Button
               variant="ghost"
@@ -339,40 +376,6 @@ export function GitGraphToolbar({
             </Button>
           </div>
         </div>
-      </div>
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-3 pb-1.5">
-        <span className="text-xs text-foreground/80">Go to</span>
-        <JumpButton target={head} hint="HEAD" keyHint="h" onJump={onJump} busy={busy(head)} />
-        <JumpButton target={main} keyHint="m" onJump={onJump} busy={busy(main)} />
-        <JumpButton target={develop} keyHint="d" onJump={onJump} busy={busy(develop)} />
-        <GitGraphBranchPicker refs={refs} onJump={onJump} />
-        {pendingJump && (
-          <span className="text-xs text-foreground/80">Loading to {pendingJump.label}…</span>
-        )}
-        {notice && (
-          <span className="inline-flex items-center gap-1 text-xs text-foreground/80">
-            {notice}
-            <button type="button" aria-label="Dismiss" onClick={onClearNotice}>
-              <X className="size-3" />
-            </button>
-          </span>
-        )}
-        {focusedBranch && (
-          <span className="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-md border border-ring bg-accent px-2 py-0.5 text-xs">
-            <Crosshair className="size-3 shrink-0" />
-            <span className="text-foreground/80">Following</span>
-            <span className="font-medium break-all">{focusedBranch}</span>
-            <button
-              type="button"
-              aria-label="Stop following"
-              title="Stop following (Esc)"
-              onClick={onClearFocus}
-            >
-              <X className="size-3" />
-            </button>
-          </span>
-        )}
-        <div className="ml-auto flex flex-wrap items-center gap-1">{mergeControls}</div>
       </div>
     </div>
   )

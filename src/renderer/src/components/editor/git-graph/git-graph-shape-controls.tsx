@@ -3,7 +3,7 @@
 // quickly highlight all merges to development and to main") and Stack names (Paweł: "a way to
 // hide all branch names if more than one belong in one position").
 import React, { useCallback, useEffect, useState } from 'react'
-import { GitMerge, Layers } from 'lucide-react'
+import { GitMerge, Layers, Rows2, Rows3, Rows4 } from 'lucide-react'
 import { cn } from '@/lib/class-names'
 import { graphColor } from '@/components/right-sidebar/source-control/sync/git-history-graph-svg'
 import type {
@@ -67,6 +67,12 @@ function Toggle({
       {children}
     </button>
   )
+}
+
+/** More lines in the icon, closer rows: Close 4, Wide 3, Wider 2. */
+function RowSpacingIcon({ space }: { space: number }): React.JSX.Element {
+  const Icon = space >= 16 ? Rows2 : space >= 8 ? Rows3 : Rows4
+  return <Icon className="size-3.5" />
 }
 
 export function GitGraphShapeControls({
@@ -173,32 +179,37 @@ export function GitGraphShapeControls({
         onChange={onPinned}
         onReset={onResetPinned}
       />
+      {/* Icons, not words (Paweł, 2026-12-03: "some buttons with text can be icons"), so the
+          toolbar fits two lines; the tooltip names each. */}
       <Toggle
         on={stackNames}
-        title="Several branch names on one commit show as one name and +N"
+        title="Stack names: several branch names on one commit show as one name and +N"
         onClick={onToggleStackNames}
       >
         <Layers className="size-3.5" />
-        Stack
       </Toggle>
-      <span className="inline-flex shrink-0 items-center gap-1 text-xs text-foreground/80">
-        Rows
-        <span className="flex items-center rounded-md border border-border p-0.5">
+      <span className="inline-flex shrink-0 items-center text-xs text-foreground/80">
+        <span
+          role="group"
+          aria-label="Space between commit rows"
+          className="flex items-center rounded-md border border-border p-0.5"
+        >
           {GIT_GRAPH_ROW_SPACINGS.map((spacing) => (
             <button
               key={spacing.space}
               type="button"
               aria-pressed={rowSpacing === spacing.space}
-              title={spacing.title}
+              aria-label={`Rows: ${spacing.label}`}
+              title={`Rows: ${spacing.label}. ${spacing.title}`}
               className={cn(
-                'h-5 rounded px-1.5 whitespace-nowrap',
+                'flex h-5 items-center rounded px-1',
                 rowSpacing === spacing.space
                   ? 'bg-accent text-accent-foreground'
                   : 'text-muted-foreground hover:text-foreground'
               )}
               onClick={() => onRowSpacing(spacing.space)}
             >
-              {spacing.label}
+              <RowSpacingIcon space={spacing.space} />
             </button>
           ))}
         </span>
