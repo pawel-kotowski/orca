@@ -1,4 +1,4 @@
-/* eslint-disable max-lines -- Why: the tab wires every Git Graph part together; one-row-per-landed-PR added the last few lines. */
+/* eslint-disable max-lines -- Why: the tab wires every Git Graph part together; the landed-title switch added the last few lines. */
 // Local (glass build): the Git Graph tab — every branch's history as a full-size graph. Three ways
 // to read it (Detailed: full messages and branch names, rows as tall as they need; Compact: one
 // line per commit; Branches: only tips, merges and fork points, each opening the commits it stands
@@ -19,6 +19,7 @@ import { useGitGraphColumns } from './git-graph-columns'
 import { useGitGraphJump, useGitGraphRefs } from './use-git-graph-jump'
 import { GitGraphToolbar, useGitGraphDensity, useGitGraphZoom } from './git-graph-toolbar'
 import { useGitGraphLandedRows } from './git-graph-landed-toggle'
+import { useGitGraphPrContextValue } from './use-git-graph-pr-context-value'
 import { GitGraphPullRequestsProvider } from './use-git-graph-pull-requests'
 import { useGitGraphKeys } from './use-git-graph-keys'
 import { GitGraphAuthorHuesProvider } from './git-graph-author-color'
@@ -56,7 +57,7 @@ export function GitGraphView({ worktreeId }: { worktreeId: string }): React.JSX.
   const landed = landedChoice && density === 'branches'
   const [zoom, stepZoom] = useGitGraphZoom()
   // The branch picker's PR filter narrows the branches drawn once the PRs load (git-graph-pr-branches.ts).
-  const prFilter = useGitGraphPrFilterRefs(refsFilter, worktreeId, landed)
+  const prFilter = useGitGraphPrFilterRefs(refsFilter, worktreeId)
   const history = useClassicGitGraphHistory(worktreeId, prFilter.historyRefs)
   const ownerTarget = useWorktreeGitOwnerTarget(worktreeId)
   const repoKey = useWorktreeById(worktreeId)?.repoId ?? null
@@ -142,9 +143,9 @@ export function GitGraphView({ worktreeId }: { worktreeId: string }): React.JSX.
     result,
     density,
     pinned: lanes.pinned,
-    drawnPinned,
-    landed
+    drawnPinned
   })
+  const prContext = useGitGraphPrContextValue(prNames.pullRequests, history.items, model, landed)
   const marks = useGitGraphMergeMarks()
   const [stackNames, toggleStackNames] = useGitGraphStackNames()
 
@@ -374,7 +375,7 @@ export function GitGraphView({ worktreeId }: { worktreeId: string }): React.JSX.
         )}
         <GitGraphAuthorHuesProvider value={model.authorHues}>
           <GitGraphBranchColoursProvider value={model.branchColour}>
-            <GitGraphPullRequestsProvider value={prNames.pullRequests}>
+            <GitGraphPullRequestsProvider value={prContext}>
               <GitGraphRowSpacingProvider value={rowSpacing}>
                 <div className="flex min-h-0 flex-1" style={{ zoom }}>
                   <div ref={columnRef} className="flex min-w-0 flex-1 flex-col">

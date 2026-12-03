@@ -13,12 +13,7 @@ import {
   gitGraphMergedBranchName,
   gitGraphMergedPullRequest
 } from './git-graph-lane-names'
-import {
-  gitGraphEdgeKey,
-  gitGraphRealParents,
-  outlineGitGraphItems,
-  type GitGraphOutline
-} from './git-graph-outline'
+import { gitGraphEdgeKey, outlineGitGraphItems, type GitGraphOutline } from './git-graph-outline'
 import { gitGraphSyncMerges } from './git-graph-sync-merges'
 import {
   buildGitGraphBranchViewModels,
@@ -55,8 +50,7 @@ export function useGitGraphRows({
   result,
   density,
   pinned,
-  drawnPinned = [],
-  landed = false
+  drawnPinned = []
 }: {
   items: GitHistoryItem[]
   result: GitHistoryResult | null
@@ -64,8 +58,6 @@ export function useGitGraphRows({
   pinned: string[]
   /** Pinned branches the repo has and the graph draws, loaded yet or not. */
   drawnPinned?: string[]
-  /** Branches view: one row per landed PR (git-graph-outline.ts). */
-  landed?: boolean
 }): GitGraphRows {
   const headRevision = result?.currentRef?.revision
   const headBranch =
@@ -103,11 +95,10 @@ export function useGitGraphRows({
                 !!gitGraphMergedPullRequest(item.subject)
               )
             },
-            (item) => syncMerges.has(item.id),
-            landed
+            (item) => syncMerges.has(item.id)
           )
         : null,
-    [density, headRevision, items, laneNames, landed, pinned, syncMerges]
+    [density, headRevision, items, laneNames, pinned, syncMerges]
   )
   const rows = useMemo(
     () =>
@@ -151,7 +142,7 @@ export function useGitGraphRows({
     [rows]
   )
   const mergedNameOf = (row: GitGraphLaneRow): string | undefined => {
-    const merged = gitGraphRealParents(row.historyItem)[1]
+    const merged = row.historyItem.parentIds[1]
     if (!merged) {
       return undefined
     }
@@ -170,7 +161,7 @@ export function useGitGraphRows({
     outline,
     segmentsOf: (row) =>
       gitGraphSegments(
-        { ...row.historyItem, parentIds: gitGraphRealParents(row.historyItem) },
+        row.historyItem,
         outline?.foldedByEdge ?? new Map(),
         laneNames.get(row.historyItem.id),
         mergedNameOf(row)

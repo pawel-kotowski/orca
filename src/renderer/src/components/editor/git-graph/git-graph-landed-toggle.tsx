@@ -1,9 +1,9 @@
-// Local (glass build): the Branches view's switch between one row per landed PR and every line as
-// drawn (Paweł, 2026-12-03: a PR merged with a merge commit showed twice, its merge and its
-// branch's tip; then "add one button that switches between your proposal 1 and current view").
-// On, a merge whose taken-in line is only that PR's commits draws no line to them; they fold into
-// the merge's row (git-graph-outline.ts), and merged PRs' branches are left out as if Merged were
-// unticked, so a squash-merged PR is its squash commit alone. Off until turned on.
+// Local (glass build): the Branches view's switch for showing each landed PR's title once (Paweł,
+// 2026-12-03: a PR merged with a merge commit read twice, its merge and its branch's tip, and a
+// squash-merged one twice, its squash and its leftover branch; "add one button that switches", then
+// "i meant redundant text rather, lines can stay"). On, every line stays drawn; a merged PR's
+// branch reads "#N" alone where the row it landed on is in view (use-git-graph-pr-context-value.ts).
+// Off until turned on.
 import React, { useCallback, useState } from 'react'
 import { FoldVertical } from 'lucide-react'
 import { cn } from '@/lib/class-names'
@@ -42,11 +42,11 @@ export function GitGraphLandedToggle({
     <button
       type="button"
       aria-pressed={on}
-      aria-label="One row per landed PR"
+      aria-label="Each landed PR's title once"
       title={
         on
-          ? 'One row per landed PR: a merged PR is the one row where it landed, its commits behind its count; merged PR branches are hidden. Click to draw every line again'
-          : 'Every line as drawn. Click for one row per landed PR: a merged PR becomes the one row where it landed, its commits behind its count'
+          ? "Each landed PR's title once: a merged PR's branch reads #N, its title on the row where it landed. Click to show every title"
+          : "Every title shown. Click to show each landed PR's title once: a merged PR's branch reads #N, its title on the row where it landed"
       }
       className={cn(
         'flex h-7 shrink-0 items-center rounded-md border px-1.5',

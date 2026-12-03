@@ -25,7 +25,6 @@ import {
   gitGraphPullRequestForMerge,
   type GitGraphPullRequests
 } from './use-git-graph-pull-requests'
-import { gitGraphRealParents } from './git-graph-outline'
 
 const OPEN_KEY = 'orca.gitGraph.prDescription'
 
@@ -41,7 +40,7 @@ export function gitGraphRowPullRequest(
   mergedName?: string
 ): GitGraphRowPullRequest | undefined {
   const fromMessage = gitGraphMergedPullRequest(item.subject)
-  const merged = gitGraphRealParents(item).length > 1
+  const merged = item.parentIds.length > 1
   const landed = gitGraphPullRequestForMerge(prs, fromMessage, merged ? mergedName : undefined)
   if (landed) {
     return { number: landed.number, url: landed.url }

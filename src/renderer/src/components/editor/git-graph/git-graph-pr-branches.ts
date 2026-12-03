@@ -1,4 +1,3 @@
-/* eslint-disable max-lines -- Why: the PR filter and its hook stay together; hiding merged PRs for one-row-per-landed-PR added the last few lines. */
 // Local (glass build): the branch picker's PR filter (Paweł, 2026-11-27: "option to hide branch
 // names that are not target branches nor prs ... branches from slack agents ... neither pushed nor
 // prs and they also obscure the view", then "filter to see merged and not merged ... drafts and
@@ -220,13 +219,9 @@ const lastVerdictByWorktree = new Map<string, string[] | null>()
 /** The filter's states and the refs the graph's history draws (the picker's pick, narrowed). */
 export function useGitGraphPrFilterRefs(
   refsFilter: GitHistoryRefs,
-  worktreeId: string,
-  /** One row per landed PR: merged PRs' branches are left out too, whatever the picker says. */
-  hideMerged = false
+  worktreeId: string
 ): {
   states: GitGraphBranchState[]
-  /** The states the filter keeps: the picker's, without Merged while `hideMerged`. */
-  filterStates: GitGraphBranchState[]
   setStates: (next: GitGraphBranchState[]) => void
   setPrRefs: (shown: string[] | null) => void
   prRefs: string[] | null
@@ -240,13 +235,9 @@ export function useGitGraphPrFilterRefs(
 } {
   const repoId = useWorktreeById(worktreeId)?.repoId ?? null
   const [states, setStates] = useGitGraphBranchStates()
-  const filterStates = useMemo(
-    () => (hideMerged ? states.filter((state) => state !== 'merged') : states),
-    [hideMerged, states]
-  )
   const [reloadSeq, setReloadSeq] = useState(0)
   const [prRefs, setVerdict] = useState<string[] | null>(() =>
-    filterStates.length < GIT_GRAPH_BRANCH_STATES.length
+    states.length < GIT_GRAPH_BRANCH_STATES.length
       ? (lastVerdictByWorktree.get(worktreeId) ?? null)
       : null
   )
@@ -268,7 +259,6 @@ export function useGitGraphPrFilterRefs(
   )
   return {
     states,
-    filterStates,
     setStates,
     setPrRefs,
     prRefs,
@@ -326,7 +316,7 @@ export function useGitGraphPullRequestsAndFilter({
   refsReady?: boolean
   prFilter: Pick<
     ReturnType<typeof useGitGraphPrFilterRefs>,
-    'prRefs' | 'filterStates' | 'active' | 'setPrRefs'
+    'prRefs' | 'states' | 'active' | 'setPrRefs'
   >
 }): {
   prNames: ReturnType<typeof useGitGraphPrNames>
@@ -352,11 +342,11 @@ export function useGitGraphPullRequestsAndFilter({
     items,
     pinned,
     refreshToken,
-    prFilter.filterStates.length < GIT_GRAPH_BRANCH_STATES.length
+    prFilter.states.length < GIT_GRAPH_BRANCH_STATES.length
   )
   const trunks = useMemo(() => [...pinned, ...GIT_GRAPH_DEFAULT_TRUNKS], [pinned])
   const stateRule = useGitGraphBranchStateFilter({
-    states: prFilter.filterStates,
+    states: prFilter.states,
     refs,
     refsReady,
     prs: prNames.pullRequests,

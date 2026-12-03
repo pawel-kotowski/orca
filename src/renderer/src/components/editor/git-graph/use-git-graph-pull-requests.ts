@@ -40,6 +40,11 @@ export type GitGraphPullRequests = {
    * rebase or a push from elsewhere. They read as their branch, not as the PR.
    */
   outdated?: ReadonlySet<string>
+  /**
+   * Show each landed PR's title once (the Branches toolbar's switch): merged PRs whose landing (a
+   * merge or a squash) is a row of the view. Their branches' names read "#N" alone.
+   */
+  landedOnce?: ReadonlySet<number>
 }
 
 export function gitGraphOutdatedKey(branch: string, commitId: string): string {
@@ -251,10 +256,9 @@ export function useGitGraphPullRequests({
       error,
       list: entry?.prs ?? [],
       // A copy the first pass has finished reading is good to filter by; refreshes come quietly.
-      settled: load && !!entry && (!!error || !wantMore),
-      outdated: gitGraphOutdatedBranches(items, byBranch, pinned)
+      settled: load && !!entry && (!!error || !wantMore)
     }
-  }, [entry, items, load, on, pinned, repoId, wantMore])
+  }, [entry, load, on, pinned, repoId, wantMore])
 }
 
 /** The Branches view's Names switch and the pull requests it reads, with a line for the toolbar. */

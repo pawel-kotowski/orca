@@ -24,7 +24,6 @@ import {
   useGitGraphPullRequestContext,
   type GitGraphPullRequest
 } from './use-git-graph-pull-requests'
-import { gitGraphRealParents } from './git-graph-outline'
 
 export function GitGraphCount({
   count,
@@ -118,7 +117,7 @@ export function GitGraphOutlineSummary({
 }): React.JSX.Element {
   const branchColour = useGitGraphBranchColour()
   const prs = useGitGraphPullRequestContext()
-  const merged = gitGraphRealParents(row.historyItem).length > 1
+  const merged = row.historyItem.parentIds.length > 1
   // The merged line's lane: the last one to that parent (a short PR's line ends where main's does).
   const mergedColor = merged
     ? row.outputSwimlanes.findLast((lane) => lane.id === row.historyItem.parentIds[1])?.color

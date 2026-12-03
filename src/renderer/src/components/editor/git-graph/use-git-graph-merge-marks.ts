@@ -5,7 +5,6 @@
 import { useCallback, useState } from 'react'
 import type { GitGraphLaneRow } from './git-graph-branch-layout'
 import { gitGraphMergedPullRequest } from './git-graph-lane-names'
-import { gitGraphRealParents } from './git-graph-outline'
 
 /**
  * A merge on one of the target branches' lines: a merge commit, or a pull request squashed into
@@ -20,7 +19,7 @@ export function isGitGraphMergeInto(
   const item = row.historyItem
   if (
     targets.length === 0 ||
-    (gitGraphRealParents(item).length < 2 && !gitGraphMergedPullRequest(item.subject))
+    (item.parentIds.length < 2 && !gitGraphMergedPullRequest(item.subject))
   ) {
     return false
   }
