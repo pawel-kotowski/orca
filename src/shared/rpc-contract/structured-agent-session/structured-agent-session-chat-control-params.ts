@@ -41,3 +41,14 @@ export const AgentSessionSetLaunchProfileParams = z
   .strict()
   .refine(oneTarget, 'Name a chat or a worker')
   .refine((value) => value.claudeConfigDir || value.profile, 'Name a login or a profile')
+
+/** `orca chat continue`: this chat's conversation goes on in another chat of the same workspace
+ *  (`to`, its session id), such as a new chat on another agent. A chat worker keeps its handle,
+ *  its mail and its dispatch: they follow the conversation there. */
+export const AgentSessionContinueInParams = z
+  .object({
+    ...ChatTarget,
+    to: SessionId
+  })
+  .strict()
+  .refine(oneTarget, 'Name a chat or a worker')

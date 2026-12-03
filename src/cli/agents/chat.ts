@@ -30,6 +30,7 @@ function chatSession(flags: Map<string, string | boolean>, client: { isRemote: b
 }
 
 type ChatFacts = {
+  agent?: string
   state: 'working' | 'idle' | 'stopped'
   usageLimit: { resetsAt: number | null } | null
   claudeConfigDir: string | null
@@ -84,6 +85,7 @@ export const CHAT_HANDLERS: Record<string, CommandHandler> = {
     })
     printResult(result, json, (value) =>
       [
+        ...(value.agent ? [`agent: ${value.agent}`] : []),
         `state: ${value.state}`,
         `usageLimit: ${value.usageLimit ? `reached${value.usageLimit.resetsAt ? `, resets ${new Date(value.usageLimit.resetsAt).toISOString()}` : ''}` : 'no'}`,
         `login: ${value.claudeConfigDir ?? 'unknown'}`,
@@ -123,6 +125,20 @@ export const CHAT_HANDLERS: Record<string, CommandHandler> = {
       value.outcome === 'after_work'
         ? 'Moves to that login when its running turn ends: its agent stops then, and its next message starts it there.'
         : 'Its agent starts on that login with its next message.'
+    )
+  },
+  'chat continue': async ({ flags, client, json }) => {
+    const result = await client.call<{ sessionId: string; continuedIn: string }>(
+      'agentSession.continueIn',
+      {
+        ...chatTarget(flags, client),
+        to: getRequiredStringFlag(flags, 'to').replace(/^orca_session_id:/, '')
+      }
+    )
+    printResult(
+      result,
+      json,
+      (value) => `The conversation of ${value.sessionId} goes on in ${value.continuedIn}.`
     )
   },
   'chat rename': async ({ flags, client, json }) => {

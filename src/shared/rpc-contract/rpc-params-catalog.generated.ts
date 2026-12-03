@@ -992,6 +992,7 @@ import { SkipAsyncQuestionsParams } from './structured-agent-session/skip-async-
 import { AutoReviewApprovalParams } from './structured-agent-session/structured-agent-session-auto-review-params'
 import {
   AgentSessionChatControlParams,
+  AgentSessionContinueInParams,
   AgentSessionSendTextParams,
   AgentSessionSetLaunchProfileParams
 } from './structured-agent-session/structured-agent-session-chat-control-params'
@@ -1271,6 +1272,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'agentSession.commands': OptionsParams,
   'agentSession.compactNow': AgentSessionChatControlParams,
   'agentSession.continuationContext': ContinuationContextParams,
+  'agentSession.continueIn': AgentSessionContinueInParams,
   'agentSession.continueInterrupted': ContinueInterruptedParams,
   'agentSession.conversationCommand': ConversationCommandParams,
   'agentSession.conversationOutline': OptionsParams,

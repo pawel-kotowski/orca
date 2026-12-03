@@ -26,7 +26,7 @@ import {
 } from '../creation/structured-agent-session-gate'
 import { agentSessionConversationCommandFields } from '../../../../../../shared/agent-session/conversation-context/agent-session-conversation-command'
 
-function envelope(
+export function envelope(
   host: StructuredAgentSessionHost,
   sessionId: string,
   method: string,
@@ -45,7 +45,7 @@ function envelope(
 }
 
 /** The chat a `--session` or a chat worker's `--worker` handle names: the worker's current session. */
-function chatOf(params: { sessionId?: string; worker?: string }, ctx: RpcContext): string {
+export function chatOf(params: { sessionId?: string; worker?: string }, ctx: RpcContext): string {
   if (params.sessionId) {
     return params.sessionId
   }
@@ -68,11 +68,13 @@ export async function chatTurnRunning(turn: {
   return turn.starting() || turn.open() || (await turn.working())
 }
 
-function refusedMessage(refusal: { code: string; message?: string }): string {
+export function refusedMessage(refusal: { code: string; message?: string }): string {
   return refusal.message ? `${refusal.code}: ${refusal.message}` : refusal.code
 }
 
 export type ChatLaunchFacts = {
+  /** The agent the chat runs (`claude`, `antigravity`, …). */
+  agent: string
   /** Its agent is in a turn; `idle` waits for a message; `stopped` has no agent running. */
   state: 'working' | 'idle' | 'stopped'
   /** Work its agent still holds open besides a turn: background commands, subagents, queued sends. */
@@ -215,6 +217,7 @@ export const STRUCTURED_AGENT_SESSION_CHAT_CONTROL_METHODS = [
         cut && (!record.lastTurn?.at || (cut.turnEndedAt ?? 0) >= record.lastTurn.at - 1000)
       const head = agentSessionProviderHandleChainHead(record.providerHandleChain)
       return {
+        agent: record.provider,
         state: running === undefined ? 'stopped' : working ? 'working' : 'idle',
         openWork,
         usageLimit: limited && !working ? { resetsAt: cut.resetsAt ?? null } : null,

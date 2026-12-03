@@ -11,7 +11,7 @@ export const CHAT_COMMAND_SPECS: CommandSpec[] = [
     notes: [
       'A chat whose agent is in a turn takes the message the way its message box does while it works (it steers the turn); --queue holds it until the turn ends.',
       'A chat whose agent stopped (asleep, after an Orca restart, after `orca chat login`) starts it again, resumed, for the message.',
-      'send, compact, stop, show, profile and login also take a chat worker as --worker <structworker_…> (its `terminal` in `orca orchestration worker-list`) in place of --session.'
+      'send, compact, stop, show, profile, login and continue also take a chat worker as --worker <structworker_…> (its `terminal` in `orca orchestration worker-list`) in place of --session.'
     ],
     examples: ['orca chat send --session <sessionId> --text "Run the tests" --json']
   },
@@ -96,6 +96,22 @@ export const CHAT_COMMAND_SPECS: CommandSpec[] = [
       'The login must be able to read the conversation: the folders share their `projects` folder, or the conversation is new.'
     ],
     examples: ['orca chat login --session <sessionId> --claude-config-dir ~/.claude-logins/backup']
+  },
+  {
+    path: ['chat', 'continue'],
+    summary: "Go on with a chat's conversation in another chat, such as one on another agent",
+    usage: 'orca chat continue --session <id> --to <session id> [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'session', 'worker', 'to'],
+    notes: [
+      '--to is a chat in the same workspace that `orca agent launch --surface chat` started (any agent, such as `--agent antigravity` when the first one is at its usage limit). Its first message carries what it needs to know: the task and where the old conversation stopped.',
+      "The old chat ends as /clear ends one, and its record names the new chat. A chat worker (`--worker <structworker_…>`) keeps its handle and its dispatch: its mail, `worker_done` and `orca orchestration worker-show` follow the conversation into the new chat, which may also send as the old chat's `orca_session_id`.",
+      'Refused while the old chat is in a turn, and for a chat in another workspace or one that already went on elsewhere.'
+    ],
+    examples: [
+      'orca agent launch --agent antigravity --surface chat --model gemini-4-neon --worktree path:<worktree> --json',
+      'orca chat continue --worker <structworker_…> --to <its sessionId> --json',
+      'orca chat send --session <its sessionId> --text "<the task and where it stopped>"'
+    ]
   },
   {
     path: ['chat', 'rename'],

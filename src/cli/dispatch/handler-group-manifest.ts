@@ -286,7 +286,8 @@ export const HANDLER_GROUPS: readonly HandlerGroup[] = [
       'chat delete',
       'chat show',
       'chat profile',
-      'chat login'
+      'chat login',
+      'chat continue'
     ],
     load: async () => (await import('../agents/chat.js')).CHAT_HANDLERS
   },

@@ -48,6 +48,20 @@ export type ConversationCommandParams = {
   userSend?: true
   /** Local, /compact only: the host's own, which a chat that is not at rest refuses. */
   atRest?: true
+  /** /clear only (`orca chat continue`): the chat this conversation goes on in, such as a chat
+   *  worker's new chat on another agent. Its committed /clear names it, so the worker, its mail and
+   *  its dispatch follow it there. */
+  continuedIn?: string
+}
+
+/** The fields a /clear is admitted and fingerprinted over; `continuedIn` only when it names a chat. */
+export function clearCommandFields(
+  params: Pick<ConversationCommandParams, 'command' | 'continuedIn'>
+): Record<string, string> {
+  return {
+    command: params.command,
+    ...(params.continuedIn ? { continuedIn: params.continuedIn } : {})
+  }
 }
 export function runStructuredConversationCommand(
   context: StructuredAgentSessionMutationContext,
@@ -58,7 +72,7 @@ export function runStructuredConversationCommand(
     context,
     caller.callerKey,
     params.envelope,
-    { method: 'agentSession.conversationCommand', fields: { command: params.command } },
+    { method: 'agentSession.conversationCommand', fields: clearCommandFields(params) },
     (selection) => clearUnderSerialize(context, caller, params, selection)
   )
 }
@@ -69,7 +83,7 @@ async function clearUnderSerialize(
   params: ConversationCommandParams,
   selection: ReadyOperationSelection
 ): Promise<AgentSessionMutationResult<AgentSessionConversationCommandResult>> {
-  const { envelope, command } = params
+  const { envelope, command, continuedIn } = params
   const { sessionId, clientOperationId } = envelope
   const store = context.deps.store
   const matching = () => {
@@ -101,7 +115,7 @@ async function clearUnderSerialize(
     now: context.now,
     plan: {
       method: 'agentSession.conversationCommand',
-      fields: { command },
+      fields: clearCommandFields(params),
       // This writes the conversation independently of provider ownership.
       conversationWrite: true,
       recoverUnknownFromDurableState: true,
@@ -154,7 +168,8 @@ async function clearUnderSerialize(
           operationId: clientOperationId,
           callerKey: caller.callerKey,
           phase: 'committed',
-          state: 'completed'
+          state: 'completed',
+          ...(continuedIn ? { replacementSessionId: continuedIn } : {})
         }
         clear = { sessionId, fence, command: completed, now: context.now() }
         if (!ctx.operationReceipt) {

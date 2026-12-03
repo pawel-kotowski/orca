@@ -3,6 +3,7 @@ import { STRUCTURED_AGENT_SESSION_MCP_METHODS } from './catalog/structured-agent
 import { STRUCTURED_AGENT_SESSION_AUTO_REVIEW_METHODS } from './conversation/structured-agent-session-auto-review-approval'
 import { STRUCTURED_AGENT_SESSION_CLAUDE_ACCOUNT_METHODS } from './catalog/structured-agent-session-claude-account'
 import { STRUCTURED_AGENT_SESSION_CHAT_CONTROL_METHODS } from './conversation/structured-agent-session-chat-control'
+import { STRUCTURED_AGENT_SESSION_CONTINUE_IN_METHOD } from './conversation/structured-agent-session-continue-in'
 import { STRUCTURED_AGENT_SESSION_ACCOUNT_USAGE_METHODS } from './catalog/structured-agent-session-account-usage'
 import { STRUCTURED_AGENT_SESSION_USAGE_LIMIT_CONTINUE_METHODS } from './catalog/structured-agent-session-usage-limit-continue'
 import { STRUCTURED_AGENT_SESSION_SKIP_ASYNC_QUESTIONS_METHODS } from './conversation/structured-agent-session-skip-async-questions'
@@ -144,7 +145,10 @@ export const STRUCTURED_AGENT_SESSION_METHODS = [
           return appeared.sleepWorkspace(params.workspaceId, params.markAsleep)
         }
         console.warn('[agent-session] workspace sleep record inventory unavailable', error)
-        return { stoppedSessionIds: [], failures: [{ reason: 'inventory-unavailable' }] }
+        return {
+          stoppedSessionIds: [],
+          failures: [{ reason: 'inventory-unavailable' }]
+        }
       }
       const appeared = getStructuredAgentSessionHost()
       if (appeared) {
@@ -163,11 +167,17 @@ export const STRUCTURED_AGENT_SESSION_METHODS = [
           .map((record) => record.sessionId)
         const failures = records
           .filter((record) => !record.neverStarted)
-          .map((record) => ({ sessionId: record.sessionId, reason: 'stop-unverifiable' as const }))
+          .map((record) => ({
+            sessionId: record.sessionId,
+            reason: 'stop-unverifiable' as const
+          }))
         return failures.length > 0 ? { stoppedSessionIds, failures } : { stoppedSessionIds }
       } catch (error) {
         console.warn('[agent-session] workspace sleep record inventory failed', error)
-        return { stoppedSessionIds: [], failures: [{ reason: 'inventory-unavailable' }] }
+        return {
+          stoppedSessionIds: [],
+          failures: [{ reason: 'inventory-unavailable' }]
+        }
       }
     }
   }),
@@ -239,6 +249,7 @@ export const STRUCTURED_AGENT_SESSION_METHODS = [
   ...STRUCTURED_AGENT_SESSION_ACCOUNT_USAGE_METHODS,
   ...STRUCTURED_AGENT_SESSION_CLAUDE_ACCOUNT_METHODS,
   ...STRUCTURED_AGENT_SESSION_CHAT_CONTROL_METHODS,
+  STRUCTURED_AGENT_SESSION_CONTINUE_IN_METHOD,
   ...STRUCTURED_AGENT_SESSION_MCP_METHODS,
   ...STRUCTURED_AGENT_SESSION_AUTO_REVIEW_METHODS,
   ...STRUCTURED_AGENT_SESSION_OPTIONS_READ_METHODS
