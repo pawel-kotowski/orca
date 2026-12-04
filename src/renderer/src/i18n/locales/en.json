@@ -32733,12 +32733,26 @@
       "mainProject": {
         "openGraph": "Git Graph of {{project}}",
         "setForGraph": "Git Graph: set a main project",
-        "noWorkspace": "{{project}} has no workspace open in Orca",
         "title": "Main project",
         "group": "Project",
         "foot": "The Git Graph button at the top of its Home opens this project’s graph.",
         "none": "None"
       }
+    },
+    "projectGitGraph": {
+      "noWorkspace": "{{project}} has no workspace open in Orca"
+    },
+    "statusBarProjects": {
+      "title": "Project Git Graphs",
+      "openGraph": "Git Graph of {{project}}",
+      "list": "Projects",
+      "listCount": "Projects: {{count}} more",
+      "pin": "Pin {{project}} to the status bar",
+      "unpin": "Unpin {{project}} from the status bar",
+      "display": "Pinned projects show",
+      "displayShort": "Show",
+      "displayName": "Name and colour",
+      "displayColor": "Colour only"
     }
   }
 }

@@ -1,4 +1,5 @@
 import { Activity, Blocks, GitCommitHorizontal, Plug, Server } from 'lucide-react'
+import { StatusBarProjectsMenuItems } from '../projects/StatusBarProjectsMenuItems'
 import React from 'react'
 import {
   DropdownMenu,
@@ -235,6 +236,7 @@ export function StatusBarVisibilityMenu({
           <GitCommitHorizontal className="size-3.5" />
           {t('editor.gitBlame.statusBarItem', 'Git Blame')}
         </DropdownMenuCheckboxItem>
+        {!isPairedWebClientWindow() ? <StatusBarProjectsMenuItems /> : null}
         {showPlugins ? (
           <>
             <DropdownMenuSeparator />
