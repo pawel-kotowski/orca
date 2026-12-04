@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Why: local-build patches on top of upstream push this file past its line limit; split it when upstream next reshapes it. */
 import type { AgentLaunchIntent } from '../../../../../shared/agent-launch/contracts/agent-launch-intent'
 import { terminalImageViewerSupported } from '../../../terminal/launch/terminal-image-viewer-env'
 /** Use ordinary user-facing terminal/chat creation; worker factories add redrive, mailbox and background-tab behavior.
@@ -17,7 +18,6 @@ import {
 } from '../../../../agent-launch/agent-launch-surface-factories'
 import { getStructuredAgentSessionHost } from '../../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import type { StructuredAgentSessionHost } from '../../../../native-chat/agent-session-wire/host/structured-agent-session-host'
-import type { RpcContext } from '../../core'
 import { AgentLaunchSurfaceUnavailableError } from '../../../../agent-launch/agent-launch-surface-refusal'
 import { isNativeLocalLocation } from '../../../../../shared/execution-host/execution-host'
 import { takeOverClosedChatIfAsked } from '../../../../native-chat/conversation-adoption/closed-chat-takeover'
@@ -26,6 +26,7 @@ import {
   keepChatLaunchProfile,
   undoProfileIfCreateThrows
 } from '../../../../native-chat/launch-profiles/chat-launch-profiles'
+import type { HostLaunchContext } from './agent-launch-host-context'
 import { STARTUP_CWD_FALLBACK_SENTENCE } from '../../../../../shared/shell/launch/startup-cwd-fallback'
 import { structuredCallerFor } from '../structured-sessions/creation/structured-agent-session-gate'
 import { createStructuredAgentSessionForWorktree } from '../structured-sessions/creation/structured-agent-session-create'
@@ -59,7 +60,7 @@ export function launchSeedOptions(
 
 /** Replay-safe launches keep the nested attach in the same stable caller namespace as the launch. */
 export function agentLaunchSurfaceFactory(
-  context: RpcContext,
+  context: HostLaunchContext,
   attachOperationId?: string,
   operationCallerKey?: string,
   // True when the launch shows its surface to the paired caller itself rather than to everyone.
@@ -74,6 +75,7 @@ export function agentLaunchSurfaceFactory(
 ): AgentLaunchSurfaceFactory {
   const movesHostWindow = agentLaunchMovesHostWindow(context)
   const { early: earlyTab, presentation } = view
+  const assertActive = context.agentLaunchPolicy?.assertActive
   return {
     createStructuredSession: async ({
       worktreeId,
@@ -210,8 +212,13 @@ export function agentLaunchSurfaceFactory(
       accountEnv,
       signal
     }) => {
+      assertActive?.()
       const launchPreferences = toAgentLaunchPreferences(options, agent)
       const attributedLaunchSource = callerLaunchSource(context, launchSource)
+      // Plugin CLI prompts go through the programmatic prompt hook after the agent starts.
+      const commandPrompt = context.agentLaunchPolicy?.deliverTerminalPromptAfterStart
+        ? undefined
+        : startupPrompt
       let promptRodeLaunchCommand = false
       const hasEarlyTab = earlyTab !== null
       if (earlyTab?.closedByUser()) {
@@ -226,9 +233,9 @@ export function agentLaunchSurfaceFactory(
         startupAgent: agent,
         terminalImageViewerSupported: terminalImageViewerSupported(context),
         // The runtime reports typed-line prompt carry; paste only when the command did not carry it.
-        ...(startupPrompt
+        ...(commandPrompt
           ? {
-              startupPrompt,
+              startupPrompt: commandPrompt,
               onStartupPromptCarry: (carried: boolean) => {
                 promptRodeLaunchCommand = carried
               }
@@ -285,13 +292,19 @@ export function agentLaunchSurfaceFactory(
       signal
     }) => {
       const { runtime } = context
+      assertActive?.()
       const launchStarting = freshLaunch || runtime.isTerminalLaunchStarting(handle, agent)
       // A stdin-after-start prompt cannot ride a Windows launch line, so it needs the startup path's Windows proof (#10336).
       if (launchStarting && typeof runtime.deliverStartupFollowup === 'function') {
         return runtime.deliverStartupFollowup(
           handle,
           { agent, prompt: prompt.text },
-          { agentLaunch: true, terminalCreation, ...(signal ? { signal } : {}) }
+          {
+            agentLaunch: true,
+            terminalCreation,
+            ...(assertActive ? { assertBeforePromptWrite: assertActive } : {}),
+            ...(signal ? { signal } : {})
+          }
         )
       }
       return deliverTerminalAgentLaunchPrompt({
@@ -301,6 +314,7 @@ export function agentLaunchSurfaceFactory(
         freshLaunch,
         terminalCreation,
         text: prompt.text,
+        ...(assertActive ? { assertBeforePromptWrite: assertActive } : {}),
         ...(signal ? { signal } : {})
       })
     }

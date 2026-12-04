@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Why: local-build patches on top of upstream push this file past its line limit; split it when upstream next reshapes it. */
 import { useAppStore } from '@/store/index'
 import { translate } from '@/i18n/i18n'
 import { activateAndRevealWorktree } from '@/lib/workspace/activation/worktree-activation'
@@ -25,6 +26,7 @@ import {
   captureNativeChatStagedInput,
   hasNativeChatStagedFiles
 } from '@/components/native-chat/drafts/native-chat-draft-attachment-staging'
+import { capturePendingCreationQueuedChatMessages } from '@/lib/workspace/creation/worktree-creation-queued-chat-messages'
 import { nativeChatComposerHasUserContent } from '@/components/native-chat/attachments/chips/native-chat-pending-attachment-cache'
 import { showActivityTabsForLaunch } from '@/lib/activity-workbench-visibility'
 
@@ -79,12 +81,9 @@ export async function launchStructuredWorktreeSession(
         }
       : {})
   })
-  const promptAttachments = pending?.heldChatAttachments?.map(({ path, connectionId }) => ({
-    path,
-    previewUri: '',
-    ...(connectionId ? { connectionId } : {})
-  }))
   const sourceScope = pendingCreationChatDraftScopeKey(args.creationId)
+  const queued = capturePendingCreationQueuedChatMessages(sourceScope, pending)
+  const promptAttachments = queued.heldAttachments
   const prepareInput = captureNativeChatStagedInput(sourceScope, {
     text: request.launchDraftPrompt ?? request.quickPrompt,
     attachments: promptAttachments
@@ -92,6 +91,7 @@ export async function launchStructuredWorktreeSession(
   const needsChat = (): boolean =>
     Boolean(
       promptAttachments?.length ||
+      queued.count > 0 ||
       pending?.heldChatSkills?.length ||
       nativeChatComposerHasUserContent(sourceScope) ||
       hasNativeChatStagedFiles(sourceScope)
@@ -237,9 +237,11 @@ export async function launchStructuredWorktreeSession(
       }
       if (abandoned.signal.aborted || isCancelled()) {
         launch.cancel()
+        queued.release()
         return { ...settled, cancelled: true, activation, primaryTabId }
       }
       chatOpened = primaryTabId !== null
+      queued.deliverToTab(primaryTabId, launch.promptDeliveryResult)
       reached =
         chatOpened ||
         (!layoutRefused && launch.tab === null && (await launch.settlement).kind === 'terminal')

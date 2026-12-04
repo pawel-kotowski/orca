@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Why: local-build patches on top of upstream push this file past its line limit; split it when upstream next reshapes it. */
 import type { ClaudePermissionHolds } from './claude-permission-hook-hold'
 import { isLocalHookConnectionId } from '../../../shared/agent-hook-listener/transport/wsl-hook-relay-contract'
 import { clearAllListenerCaches } from '../../../shared/agent-hook-listener/listener-state'
@@ -8,16 +9,14 @@ import type { AgentHookSource } from '../../../shared/agent-hook-listener/transp
 import { cliWriterTopology, type CliWriterObservation } from './cli-writer-observation'
 import type { AgentStatusIpcPayload } from '../../../shared/agent-status/contracts/agent-status-ipc-payload'
 import type { ParsedAgentStatusPayload } from '../../../shared/agent-status/contracts/agent-status-types'
-import {
-  ClaudeSessionContinuationTracker,
-  resolvePaneClaudeContinuation
-} from '../../../shared/agent-hook-listener/claude-session-continuation'
 import type { EnrichedAgentHookEventPayload } from './server-types'
 import {
   isSameAgentProcess,
   type AgentProcessVerdict
 } from '../../../shared/agent-status/process/agent-process-presence'
 import { probeAgentProcessPresence } from '../../../shared/agent-status/process/agent-process-presence-probe'
+import { readHostAgentProcess } from './windows-hook-agent-process'
+import { followPaneClaudeContinuation } from './server-claude-continuation'
 import { AgentHookServerLifecycle } from './server-lifecycle'
 
 export class AgentHookServer extends AgentHookServerLifecycle {
@@ -29,7 +28,10 @@ export class AgentHookServer extends AgentHookServerLifecycle {
       promise: Promise<AgentProcessVerdict | null>
     }
   >()
-  private readonly claudeContinuations = new ClaudeSessionContinuationTracker()
+  private readonly continuationChecks = new WeakMap<
+    AgentHookEventPayload,
+    { token: string; generation: number; promise: Promise<AgentProcessVerdict | null> }
+  >()
 
   /** The runtime that answers workers' Claude PermissionRequests; null passes them all. */
   setClaudePermissionHolds(holds: ClaudePermissionHolds | null): void {
@@ -98,7 +100,7 @@ export class AgentHookServer extends AgentHookServerLifecycle {
         presence?.ended
           ? Promise.resolve('exited')
           : presence?.process
-            ? probeAgentProcessPresence(presence.process)
+            ? probeAgentProcessPresence(presence.process, readHostAgentProcess)
             : Promise.resolve(null),
       topology: cliWriterTopology(row)
     }
@@ -216,7 +218,44 @@ export class AgentHookServer extends AgentHookServerLifecycle {
 
   checkAgentPresence(paneKey: string): Promise<AgentProcessVerdict | null> {
     const resolved = this.resolvePaneKeyAlias(paneKey)
-    this.followClaudeSessionContinuation(resolved)
+    const row = this.state.lastStatusByPaneKey.get(resolved)
+    if (!row) {
+      return Promise.resolve(null)
+    }
+    const token = this.token
+    const generation = this.statusHookGeneration
+    const pending = this.continuationChecks.get(row)
+    if (pending?.token === token && pending.generation === generation) {
+      return pending.promise
+    }
+    const promise = followPaneClaudeContinuation(
+      this.claudeContinuations,
+      this.state.lastStatusByPaneKey,
+      resolved,
+      () =>
+        this.statusHooksEnabled && this.token === token && this.statusHookGeneration === generation,
+      (event) => this.applyNormalizedStatus(event, undefined, 'process')
+    )
+      .then(() => {
+        if (
+          !this.statusHooksEnabled ||
+          this.token !== token ||
+          this.statusHookGeneration !== generation
+        ) {
+          return null
+        }
+        return this.probePaneAgentPresence(resolved)
+      })
+      .finally(() => {
+        if (this.continuationChecks.get(row)?.promise === promise) {
+          this.continuationChecks.delete(row)
+        }
+      })
+    this.continuationChecks.set(row, { token, generation, promise })
+    return promise
+  }
+
+  private probePaneAgentPresence(resolved: string): Promise<AgentProcessVerdict | null> {
     const row = this.state.lastStatusByPaneKey.get(resolved)
     if (!row?.agentPresence?.process || row.agentPresence.ended) {
       return Promise.resolve(null)
@@ -232,9 +271,14 @@ export class AgentHookServer extends AgentHookServerLifecycle {
     }
     const presence = row.agentPresence
     let suspended: boolean | undefined
-    const check = probeAgentProcessPresence(presence.process, undefined, undefined, (observed) => {
-      suspended = observed
-    })
+    const check = probeAgentProcessPresence(
+      presence.process,
+      readHostAgentProcess,
+      undefined,
+      (observed) => {
+        suspended = observed
+      }
+    )
       .then((verdict) => {
         if (
           !this.statusHooksEnabled ||
@@ -272,35 +316,6 @@ export class AgentHookServer extends AgentHookServerLifecycle {
       })
     this.presenceChecks.set(row, { token, statusHookGeneration, promise: check })
     return check
-  }
-
-  /** A Claude session forked into a daemon job keeps running in this pane, but #15304 declines
-   *  the job's hooks; the pane's own transcript names the fork, so rebind the row to it. */
-  private followClaudeSessionContinuation(paneKey: string): void {
-    const row = this.state.lastStatusByPaneKey.get(paneKey)
-    if (!row || row.connectionId !== null) {
-      return
-    }
-    const next = resolvePaneClaudeContinuation(
-      this.claudeContinuations,
-      this.state.lastStatusByPaneKey,
-      paneKey
-    )
-    if (next) {
-      // The conversation moved, not its host: the row keeps its executionHost.
-      this.applyNormalizedStatus(
-        {
-          ...row,
-          providerSession: next,
-          // Why: only the identity moved; the state is unchanged, so keep its evidence clock.
-          isReplay: true,
-          hookEventName: undefined,
-          hasExplicitPrompt: undefined
-        },
-        undefined,
-        'process'
-      )
-    }
   }
 
   /** The last report of this pane's local agent, restored from disk or replayed from the offline

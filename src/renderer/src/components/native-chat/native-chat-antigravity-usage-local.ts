@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Why: local-build patches on top of upstream push this file past its line limit; split it when upstream next reshapes it. */
 import { useEffect, useSyncExternalStore } from 'react'
 import { translate } from '@/i18n/i18n'
 import { rememberHostAntigravityAccounts } from '@/lib/antigravity-host-accounts-snapshot-local'

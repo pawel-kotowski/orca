@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Why: local-build patches on top of upstream push this file past its line limit; split it when upstream next reshapes it. */
 import {
   agentListStatusNeedsYou,
   type AgentListStatus as ActivityThreadStatusId

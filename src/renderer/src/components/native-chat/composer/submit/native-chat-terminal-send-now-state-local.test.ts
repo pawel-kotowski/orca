@@ -13,6 +13,7 @@ const base: NativeChatComposerSendState = {
   sendButtonDisabled: false,
   alternateSend: undefined,
   chordSteersHead: false,
+  steerInterrupts: false,
   promptSuggestion: undefined
 }
 

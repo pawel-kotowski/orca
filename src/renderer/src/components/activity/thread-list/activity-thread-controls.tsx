@@ -126,12 +126,6 @@ export function ActivityStatusGroupHeader({
         className
       )}
     >
-      <ChevronDown
-        className={cn(
-          'size-3 shrink-0 text-muted-foreground transition-transform duration-150 group-hover:text-foreground',
-          collapsed && (opensUp ? 'rotate-180' : '-rotate-90')
-        )}
-      />
       {group.state ? (
         <span className="inline-flex size-4 shrink-0 items-center justify-center">
           <AgentStateDot state={group.state} size="sm" />
@@ -146,6 +140,12 @@ export function ActivityStatusGroupHeader({
       ) : (
         <span className={SECTION_COUNT_CLASS}>{group.threads.length}</span>
       )}
+      <ChevronDown
+        className={cn(
+          'size-3 shrink-0 text-muted-foreground transition-transform duration-150 group-hover:text-foreground',
+          collapsed && (opensUp ? 'rotate-180' : '-rotate-90')
+        )}
+      />
     </div>
   )
 }

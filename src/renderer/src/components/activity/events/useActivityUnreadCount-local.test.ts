@@ -29,7 +29,7 @@ const rowedProjection = {
 function makeSource(entry: AgentStatusEntry, ackAt = 0) {
   return {
     acknowledgedAgentsByPaneKey: { [PANE]: ackAt },
-    agentStatusByPaneKey: new AcceptedAgentStatuses(new Map([[PANE, entry]]), rowedProjection, 0),
+    agentStatusByPaneKey: new AcceptedAgentStatuses(new Map([[PANE, entry]]), rowedProjection),
     migrationUnsupportedByPtyId: {}
   }
 }

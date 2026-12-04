@@ -20,15 +20,22 @@ export function NativeChatContextUsageChip({
     return null
   }
   const detail = [
-    translate(
-      'components.native-chat.contextUsage.label',
-      'Context {{used}} of {{window}} tokens, {{percent}}% used',
-      {
-        used: formatContextTokenCount(usage.usedTokens),
-        window: formatContextTokenCount(usage.windowTokens),
-        percent: String(usage.percentage)
-      }
-    ),
+    // Some providers state only a percentage (no token counts): the tooltip then says just that.
+    usage.usedTokens === null || usage.windowTokens === null
+      ? translate(
+          'components.native-chat.contextUsage.percentOnlyLabel',
+          'Context {{percent}}% used',
+          { percent: String(usage.percentage) }
+        )
+      : translate(
+          'components.native-chat.contextUsage.label',
+          'Context {{used}} of {{window}} tokens, {{percent}}% used',
+          {
+            used: formatContextTokenCount(usage.usedTokens),
+            window: formatContextTokenCount(usage.windowTokens),
+            percent: String(usage.percentage)
+          }
+        ),
     usage.estimated
       ? translate(
           'components.native-chat.contextUsage.estimated',

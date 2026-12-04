@@ -152,8 +152,7 @@ export function GitGraphRefChip({
       {pr && prs.landedOnce?.has(pr.number) ? (
         // Its title is on the row where it landed; here the number alone says which PR.
         <span className={cn('font-semibold tabular-nums', gitGraphPrStateText(pr.state))}>
-          <GitGraphPrStateIcon state={pr.state} className="mr-1 inline align-[-2px]" />#
-          {pr.number}
+          <GitGraphPrStateIcon state={pr.state} className="mr-1 inline align-[-2px]" />#{pr.number}
         </span>
       ) : pr ? (
         <GitGraphPullRequestName pr={pr} />

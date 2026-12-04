@@ -18,6 +18,11 @@ import type { AgentLaunchParams } from '../../shared/rpc-contract/agent-launch/a
 import { claudeChatProfileArgsRefusal } from '../claude/structured/launch/claude-chat-launch-profile'
 import { antigravityChatProfileArgsRefusal } from '../antigravity/antigravity-chat-launch-profile-local'
 import { toAgentLaunchPreferences } from '../../shared/agent-launch/choices/agent-launch-preferences'
+import {
+  isStructuredOnlyWorkerLaunchPreferences,
+  structuredOnlyModelLaunchRefusal
+} from '../../shared/agent-launch/choices/agent-launch-model-preferences'
+import { OrchestrationError } from '../runtime/orchestration/orchestration-error'
 import { assertOpenCodeModelLaunchPreferencesAbsent } from '../opencode/model-launch/opencode-model-startup-plan'
 
 /** Inject creation so orchestration can add subscriptions without duplicating launch sequencing. */
@@ -137,12 +142,31 @@ function terminalLaunchOptions(intent: Pick<AgentLaunchIntent, 'sessionOptions' 
   return intent.sessionOptions ?? intent.chatOptions
 }
 
-/** Refuses, before anything exists, an OpenCode terminal its host cannot verify, read as that
- *  terminal will receive it, after the shared preflight determines the actual route. */
+function hasExplicitModelOrEffortOption(
+  options: Readonly<Record<string, unknown>> | undefined
+): boolean {
+  return (
+    (typeof options?.model === 'string' && options.model.trim().length > 0) ||
+    (typeof options?.effort === 'string' && options.effort.trim().length > 0)
+  )
+}
+
+/** Refuses, before anything exists, a terminal launch whose model/effort cannot reach its CLI,
+ *  read as that terminal will receive it, after the shared preflight determines the actual route. */
 export function assertTerminalLaunchAdmissible(
   intent: AgentLaunchIntent | AgentLaunchParams,
   mode: AgentLaunchMode
 ): void {
+  if (
+    mode === 'terminal' &&
+    isStructuredOnlyWorkerLaunchPreferences(intent.agent) &&
+    hasExplicitModelOrEffortOption(intent.sessionOptions)
+  ) {
+    throw new OrchestrationError(
+      'capability_unsupported',
+      structuredOnlyModelLaunchRefusal(intent.agent)
+    )
+  }
   if (intent.reuseTerminal || intent.target.kind === 'create-worktree') {
     const options = mode === 'terminal' ? terminalLaunchOptions(intent) : intent.sessionOptions
     const preferences = toAgentLaunchPreferences(options, intent.agent)

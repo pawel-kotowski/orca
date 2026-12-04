@@ -18,9 +18,12 @@ export const NATIVE_CHAT_STOP_TINT =
  */
 export function NativeChatAlternateSendChip({
   alternateSend,
-  shortcut
+  shortcut,
+  steerInterrupts = false
 }: {
   alternateSend: NativeChatFollowUpBehavior
+  /** Upstream's setting that makes a steer interrupt the turn and send: the chip says so. */
+  steerInterrupts?: boolean
   /** The chord where it is not Cmd/Ctrl+Enter: a terminal Claude's Ctrl+Enter, which sends now. */
   shortcut?: string
 }): React.JSX.Element {
@@ -34,7 +37,9 @@ export function NativeChatAlternateSendChip({
         {shortcut ?? getScreenSubmitShortcutLabel()}
       </kbd>
       {alternateSend === 'steer'
-        ? t('components.native-chat.composer.alternateSteerChip', 'steer')
+        ? steerInterrupts
+          ? t('components.native-chat.composer.alternateInterruptChip', 'interrupt')
+          : t('components.native-chat.composer.alternateSteerChip', 'steer')
         : t('components.native-chat.composer.alternateQueueChip', 'queue')}
     </span>
   )

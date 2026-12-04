@@ -5,12 +5,13 @@ import { nativeChatCompactComposer } from '../../../../../../shared/native-chat/
 import { useAppStore } from '@/store'
 import { notifyNativeChatComposerState } from '../focus/native-chat-composer-mount'
 import type { NativeChatComposerInput } from './native-chat-composer-input'
-import { useCallback, useLayoutEffect, useMemo, useRef } from 'react'
+import { useCallback, useId, useLayoutEffect, useMemo, useRef } from 'react'
 import { flushSync } from 'react-dom'
 import { cn } from '@/lib/class-names'
 import { NativeChatComposerMenus } from '../pickers/NativeChatComposerMenus'
 import { NativeChatComposerActions } from '../controls/NativeChatComposerActions'
 import { NativeChatComposerNotices } from '../controls/NativeChatComposerNotices'
+import { NativeChatReplyStrip } from '../reply/NativeChatReplyStrip'
 import { NativeChatImageAttachmentPreview } from '../../attachments/chips/NativeChatImageAttachmentPreview'
 
 import { useNativeChatComposerDraftUnsaved } from '../../drafts/use-native-chat-draft-unsaved'
@@ -19,7 +20,11 @@ import { nativeChatComposerPlaceholder } from '../controls/native-chat-composer-
 import { useTranslate } from '@/i18n/use-translate'
 import { useLatestHandler } from '@/lib/use-latest-handler'
 import { imeComposedSegment } from '@/lib/text-input/ime/ime-composed-segment'
-import { acceptNativeChatPromptSuggestion } from './native-chat-prompt-suggestion-accept'
+import {
+  acceptNativeChatPromptSuggestion,
+  insertNativeChatPromptSuggestion
+} from './native-chat-prompt-suggestion-accept'
+import { NativeChatPromptSuggestionBadge } from './NativeChatPromptSuggestionBadge'
 import { useNativeChatDockJoinedCard } from '../../pane/dock/native-chat-dock-joined-card'
 
 function noop(): void {}
@@ -87,12 +92,14 @@ export function NativeChatComposerField({
   onDictationHoldEnd,
   onSend,
   steerPreview = null,
+  steerInterrupts,
   onSteerPreview,
   onStop,
   sessionOptionsSurface,
   sessionOptionsSnapshot,
   contextUsage,
   sessionOptionsPickerRequest,
+  harnessSwitch,
   goalMode,
   agent,
   launchPrompt,
@@ -100,6 +107,9 @@ export function NativeChatComposerField({
   sideChat
 }: NativeChatComposerFieldProps): React.JSX.Element {
   const t = useTranslate()
+  // Save is disabled and so never focused: the box names why too, so Enter doing nothing is explained.
+  const saveReasonId = useId()
+  const saveReason = editSession && sendButtonDisabled ? editSession.saveBlockedReason : undefined
   const draftNotSaved = useNativeChatComposerDraftUnsaved(draftScopeKey)
   const glowing = useNativeChatComposerGlow(draftScopeKey)
   const optionCount =
@@ -131,20 +141,31 @@ export function NativeChatComposerField({
     onDraftChange(value, input)
   })
   const editorSelect = useLatestHandler(onTextareaSelect)
-  // An open picker takes Tab first, so the suggestion only shows and accepts while none is.
+  // An open picker takes Tab first; another mode's hint outranks the suggestion.
   const suggestion = autocomplete.mode === 'none' ? promptSuggestion : undefined
+  const placeholderSuggestion =
+    !launchPrompt && !editSession && !goalMode?.active && placeholderHint == null && !disabled
+      ? suggestion
+      : undefined
   const editorKeyDownCapture = useLatestHandler((event: React.KeyboardEvent<HTMLDivElement>) => {
     if (
       !imeEnterGesture.ownsKeyDown(event) &&
       !acceptNativeChatPromptSuggestion(
         event,
-        suggestion,
+        placeholderSuggestion,
         textareaRef.current,
         imeEnterGesture.isComposing
       )
     ) {
       onKeyDown(event)
     }
+  })
+  const acceptSuggestion = useLatestHandler(() => {
+    insertNativeChatPromptSuggestion(
+      placeholderSuggestion,
+      textareaRef.current,
+      imeEnterGesture.isComposing
+    )
   })
   const editorBlur = useLatestHandler(() => {
     const compositionWasActive = imeEnterGesture.isComposing()
@@ -287,6 +308,7 @@ export function NativeChatComposerField({
               glowing && 'native-chat-composer-glow'
             )}
           >
+            <NativeChatReplyStrip scopeKey={draftScopeKey} agent={agent} onDone={focusComposer} />
             {imageAttachments.length > 0 ? (
               <div className={cn('mb-2 flex flex-wrap gap-2 px-1 pt-1.5', compact && 'basis-full')}>
                 {imageAttachments.map((attachment, index) => (
@@ -300,7 +322,7 @@ export function NativeChatComposerField({
                 ))}
               </div>
             ) : null}
-            <div className={compact ? 'min-w-0 flex-1 basis-0' : 'contents'}>
+            <div className={cn('group/suggestion relative', compact && 'min-w-0 flex-1 basis-0')}>
               <NativeChatPromptEditor
                 scopeKey={draftScopeKey}
                 positionTarget={positionTarget}
@@ -319,6 +341,7 @@ export function NativeChatComposerField({
                 onSelect={editorSelect}
                 aria-expanded={autocomplete.mode !== 'none'}
                 aria-controls={autocomplete.mode !== 'none' ? pickerListboxId : undefined}
+                aria-describedby={saveReason ? saveReasonId : undefined}
                 aria-activedescendant={
                   optionCount > 0
                     ? `${pickerListboxId}-option-${Math.min(activeSuggestion, optionCount - 1)}`
@@ -363,6 +386,12 @@ export function NativeChatComposerField({
                   '[&[contenteditable=false]]:cursor-not-allowed [&[contenteditable=false]]:opacity-50'
                 )}
               />
+              {placeholderSuggestion ? (
+                <NativeChatPromptSuggestionBadge
+                  suggestion={placeholderSuggestion}
+                  onAccept={acceptSuggestion}
+                />
+              ) : null}
             </div>
             <div
               className={cn(
@@ -385,6 +414,7 @@ export function NativeChatComposerField({
                 attachDisabled={attachDisabled}
                 dictationDisabled={dictationDisabled}
                 sendDisabled={sendButtonDisabled}
+                saveReasonId={saveReasonId}
                 sendBlockedReason={sendBlockedReason}
                 draftNotSaved={draftNotSaved}
                 isWorking={isWorking}
@@ -400,12 +430,14 @@ export function NativeChatComposerField({
                 onDictationHoldEnd={dictationHoldEnd}
                 onSend={send}
                 steerPreview={steerPreview}
+                steerInterrupts={steerInterrupts}
                 onSteerPreview={runSteerPreview}
                 onStop={onStop ? stop : undefined}
                 sessionOptionsSurface={sessionOptionsSurface}
                 sessionOptionsSnapshot={sessionOptionsSnapshot}
                 contextUsage={contextUsage}
                 sessionOptionsPickerRequest={sessionOptionsPickerRequest}
+                harnessSwitch={harnessSwitch}
                 focusComposer={focusComposer}
                 onExitGoalMode={goalMode?.active ? exitGoalMode : undefined}
                 launchPrompt={launch}

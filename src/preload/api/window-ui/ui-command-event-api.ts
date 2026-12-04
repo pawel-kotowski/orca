@@ -1,4 +1,5 @@
 /* eslint-disable max-lines -- Why: upstream's file sits at the limit and the local build (local/orca-glass) adds a line here; it never goes upstream. */
+import type { ActivityMarkPatch } from '../../../shared/agent-status/activity-marks/activity-mark-patch'
 import type { SleepingMailUiApi } from './ui-sleeping-mail-api'
 import type {
   RuntimeEditorTabReveal,
@@ -89,6 +90,9 @@ export type UiCommandEventApi = {
   set: (args: Partial<PersistedUIState>) => Promise<void>
   /** Unlike web set, rejects transport failures so the diff writer retries unacknowledged patches. */
   setWithAck?: (args: Partial<PersistedUIState>) => Promise<void>
+  /** Activity marks per key, so another device's change to a different key is never overwritten. Desktop only. */
+  /** `live`: the panes open in this window, sent near the cap so eviction keeps their marks. */
+  patchActivityMarks?: (patch: ActivityMarkPatch, live?: readonly string[]) => Promise<void>
   recordFeatureInteraction: (id: FeatureInteractionId) => Promise<PersistedUIState>
   onStateChanged: (callback: (ui: PersistedUIState) => void) => () => void
   onOpenSettings: (callback: () => void) => () => void

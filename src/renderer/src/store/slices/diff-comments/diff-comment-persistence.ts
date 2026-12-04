@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Why: local-build patches on top of upstream push this file past its line limit; split it when upstream next reshapes it. */
 import type { StateCreator } from 'zustand'
 import type { AppState } from '../../types'
 import type { DiffComment } from '../../../../../shared/file-review/diff-comment-types'
@@ -8,6 +9,7 @@ import { diffCommentOwnerKey, findOwnedFolder, type DiffCommentOwner } from './d
 import type { getExecutionHostIdForFolderWorkspace } from '@/lib/workspace/ownership/folder-workspace-runtime-owner'
 import { writeDiffCommentsToHost } from './diff-comment-host-write'
 import { parseWorkspaceKey } from '../../../../../shared/workspace/identity/workspace-scope'
+import { replaceRecordEntries } from '@/store/record-transitions/keyed-record-transitions'
 import { latestReconciled, recordReconciledSwap } from './diff-comment-reconciled-arrays'
 import {
   clearDiffCommentFailureOwner,
@@ -287,7 +289,7 @@ export function mutateDiffComments(
     const nextList: Worktree[] = repoList.map((w) =>
       rows.includes(w) ? { ...w, diffComments: computed } : w
     )
-    return { worktreesByRepo: { ...s.worktreesByRepo, [repoId]: nextList } }
+    return { worktreesByRepo: replaceRecordEntries(s.worktreesByRepo, [[repoId, nextList]]) }
   })
   if (next === null) {
     return null
@@ -338,6 +340,6 @@ function rollback(
     const nextList: Worktree[] = repoList.map((w) =>
       targets.includes(w) ? { ...w, diffComments: previous } : w
     )
-    return { worktreesByRepo: { ...s.worktreesByRepo, [repoId]: nextList } }
+    return { worktreesByRepo: replaceRecordEntries(s.worktreesByRepo, [[repoId, nextList]]) }
   })
 }

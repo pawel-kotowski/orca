@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Why: local-build patches on top of upstream push this file past its line limit; split it when upstream next reshapes it. */
 import type { AgentStatus } from '../../../../shared/agent-status/title/agent-title-core'
 import type { RuntimePtyWorktreeRecord } from '../records/runtime-terminal-state-records'
 import { OrcaRuntimeWithGetUnpersistedTrackedTitleForPty } from './terminal-title-tracker'
@@ -103,13 +104,21 @@ export abstract class OrcaRuntimeWithApplyTrackedPtyTitle extends OrcaRuntimeWit
     meta?: TerminalTitleFactMeta,
     /** `statusOnly`: no title was observed, so title evidence, clocks and display stay as they are.
      *  `status`: the agent reported its status some other way, so the title is not classified.
-     *  `statusStartedAtEpochMs`: when that reported status began, if it began before now. */
-    {
+     *  `statusStartedAtEpochMs`: when that reported status began, if it began before now.
+     *  `deliverPendingMail`: false when the caller owns a filtered delivery batch. */
+    options: {
+      statusOnly?: boolean
+      status?: AgentStatus
+      statusStartedAtEpochMs?: number
+      deliverPendingMail?: boolean
+    } = {}
+  ): boolean {
+    const {
       statusOnly = false,
       status,
-      statusStartedAtEpochMs
-    }: { statusOnly?: boolean; status?: AgentStatus; statusStartedAtEpochMs?: number } = {}
-  ): boolean {
+      statusStartedAtEpochMs,
+      deliverPendingMail = true
+    } = options
     if (meta?.staleWorkingTitleClear) {
       return this.applyStaleWorkingTitleClear(ptyId, rawTitle, normalizedTitle)
     }
@@ -239,7 +248,7 @@ export abstract class OrcaRuntimeWithApplyTrackedPtyTitle extends OrcaRuntimeWit
       leaf.lastAgentStatus = agentStatus
       leaf.lastAgentStatusObservedLive = true
     }
-    if (ptyInputEdge) {
+    if (ptyInputEdge && deliverPendingMail) {
       this.deliverPendingMessagesForPty(ptyId)
     }
     return ptyRecordChanged

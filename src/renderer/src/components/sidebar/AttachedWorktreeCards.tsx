@@ -127,7 +127,7 @@ export function AttachedWorktreeCards({
     return (
       <>
         {families.map(({ rows, projection }) => (
-          <div key={rows[0].worktree.id}>
+          <div key={rows[0].rowKey}>
             {rows.map((row, index) => {
               const frame = projection.frames[index]
               return (

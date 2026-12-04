@@ -64,7 +64,9 @@ function parseLineFragment(hash: string): LineFragment {
   try {
     decoded = decodeURIComponent(hash)
   } catch {}
-  const match = /^(?:L|line-?)([1-9]\d*)(?:-L?([1-9]\d*))?\b/i.exec(decoded)
+  // A column (`#L12C5`, even in a range) keeps only its line; a plain range (`#L40-L62`, local)
+  // names lines line…endLine.
+  const match = /^(?:L|line-?)([1-9]\d*)(?:C\d+|-L?([1-9]\d*))?\b/i.exec(decoded)
   if (!match) {
     return { line: null }
   }

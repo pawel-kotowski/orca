@@ -7,6 +7,7 @@ import type { BrowserDevToolsDockBounds } from '../../../shared/browser/devtools
 import type { BrowserSetAnnotationViewportBridgeArgs } from '../../../shared/browser/annotations/browser-annotation-viewport-bridge'
 import type { BrowserAgentPresenceApi } from './browser-agent-presence-api'
 import type { BrowserAgentShowMarksApi } from './browser-agent-show-marks-api'
+import type { BrowserPasskeyRequestApi } from './browser-passkey-request-api'
 import type { BrowserTabAudioApi } from './browser-tab-audio-api'
 import type { ManagedBrowserProfileOwner } from '../../../shared/browser/profiles/browser-profile-scope'
 import type { BrowserExtensionToolbarApi } from './browser-extension-toolbar-api'
@@ -31,10 +32,6 @@ import type {
   BrowserClientPageMetadataParams,
   BrowserClientPageMetadataPublishOutcome
 } from '../../../shared/browser/client-hosting/browser-client-page-metadata-protocol'
-import type {
-  BrowserWebAuthnAccountRequest,
-  BrowserWebAuthnAccountResponse
-} from '../../../shared/browser/prompts/browser-webauthn-account'
 import type {
   BrowserLocalPagePrompt,
   BrowserPagePromptResponse,
@@ -101,11 +98,6 @@ export type BrowserApi = {
     webContentsId?: number
     replacement?: boolean
   }) => Promise<void>
-  onWebAuthnAccountRequest: (
-    callback: (request: BrowserWebAuthnAccountRequest) => void
-  ) => () => void
-  onWebAuthnAccountRequestClosed: (callback: (event: { requestId: string }) => void) => () => void
-  respondWebAuthnAccount: (response: BrowserWebAuthnAccountResponse) => Promise<boolean>
   onPagePromptRequest: (callback: (request: BrowserLocalPagePrompt) => void) => () => void
   onPagePromptClosed: (callback: (event: { requestId: string }) => void) => () => void
   respondPagePrompt: (response: BrowserPagePromptResponse) => Promise<BrowserPagePromptResult>
@@ -289,6 +281,7 @@ export type BrowserApi = {
   BrowserSessionCookieApi &
   BrowserAgentPresenceApi &
   BrowserAgentShowMarksApi &
+  BrowserPasskeyRequestApi &
   BrowserTabAudioApi
 
 export type DetectedBrowserProfileInfo = {

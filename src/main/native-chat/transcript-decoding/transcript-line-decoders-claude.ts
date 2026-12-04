@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Why: local-build patches on top of upstream push this file past its line limit; split it when upstream next reshapes it. */
 import { orchestrationMailPointerSource } from '../../../shared/native-chat/transcript/native-chat-orchestration-mail-pointer'
 import { isClaudeNarrationThinking } from '../claude-narration-thinking'
 import {

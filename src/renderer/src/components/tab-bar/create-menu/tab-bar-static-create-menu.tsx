@@ -25,7 +25,19 @@ import { useGitGraphCreateRowItems } from './git-graph-create-row-item-local'
 
 const ICON_CLASS = 'size-4'
 
+export type TabBarStaticCreateMenuActions = Pick<
+  TabBarProps,
+  | 'newTabMenuSurface'
+  | 'onNewTerminalTab'
+  | 'onNewTerminalWithShell'
+  | 'onNewBrowserTab'
+  | 'onNewSimulatorTab'
+  | 'onNewFileTab'
+  | 'onOpenFileTab'
+>
+
 export function TabBarStaticCreateMenu({
+  worktreeId,
   groupId,
   terminalOnly,
   mobileEmulatorEnabled,
@@ -39,7 +51,9 @@ export function TabBarStaticCreateMenu({
   pwshAvailable,
   queueNewActiveTerminalFocusAfterNewTabMenuClose
 }: {
-  props: TabBarProps
+  props: TabBarStaticCreateMenuActions
+  /** Local build: the workspace the Git Graph item opens a graph for. */
+  worktreeId: string
   groupId: string
   terminalOnly: boolean
   mobileEmulatorEnabled: boolean
@@ -154,7 +168,7 @@ export function TabBarStaticCreateMenu({
         ]
       : []
   const gitGraphItems = useGitGraphCreateRowItems({
-    worktreeId: props.worktreeId,
+    worktreeId,
     groupId,
     terminalOnly,
     iconClassName: ICON_CLASS

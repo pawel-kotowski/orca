@@ -1,6 +1,8 @@
+/* eslint-disable max-lines -- Why: local-build patches on top of upstream push this file past its line limit; split it when upstream next reshapes it. */
 // Commit action receipts with effects so lost replies replay without ledger admission.
 // Published cards own rendered text; mutation answers carry none.
 
+import { queuedCardOptionsSupersededByProviderSwitch } from '../../../../shared/agent-session/lifecycle/provider-switch/agent-session-provider-switch'
 import { contextStructuredAgentSessionCurrentWork } from '../observations/structured-agent-session-current-work'
 import { isSystemMailWithdrawalCaller } from '../../agent-session-journal/writing/mail-withdrawal-receipts'
 import type { AgentJournalSubmission } from '../../../../shared/agent-session/journal/agent-session-journal-types'
@@ -170,14 +172,18 @@ export function sendQueuedStructuredAgentMessage(
       const submissionId = operationId
       try {
         const owed = admitQueuedMessage(context.deps, ctx.sessionId, messageId, row.body)
+        const effectiveOptions =
+          row.options &&
+          !queuedCardOptionsSupersededByProviderSwitch(row.queuedAt, record?.providerSwitchedAt)
+            ? row.options
+            : undefined
         await ctx.journal.appendSubmission(
           {
             clientMessageId: submissionId,
-            // Personal handoffs return as cards on close/restart.
             origin: 'client',
             payloadFingerprint: row.fingerprint,
             body: row.body,
-            ...(row.options ? { options: row.options } : {}),
+            ...(effectiveOptions ? { options: effectiveOptions } : {}),
             fence: ctx.fence,
             handoverRecorded: true
           },

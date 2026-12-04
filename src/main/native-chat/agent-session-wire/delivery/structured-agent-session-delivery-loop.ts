@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Why: local-build patches on top of upstream push this file past its line limit; split it when upstream next reshapes it. */
 import type { StructuredAgentSessionDeliveryLoopDeps } from './structured-agent-session-delivery-loop-deps'
 // Accept sends separately, then derive each delivery step from journal/child state. Wait outside
 // serialization for startup/readiness/provider calls so acceptance and Stop stay responsive.
@@ -203,6 +204,15 @@ export class StructuredAgentSessionDeliveryLoop {
     const failedStart = await startThatFailedWhileQueued(session, oldest)
     if (failedStart) {
       return this.fail(sessionId, failedStart, oldest.clientMessageId)
+    }
+    if (await this.deps.commitPendingProviderSwitch?.(sessionId)) {
+      return this.stop(sessionId)
+    }
+    if (
+      this.deps.record(sessionId)?.pendingProviderSwitch &&
+      this.deps.sessions.get(sessionId)?.child
+    ) {
+      return this.stop(sessionId)
     }
     await this.deps.retireOutgrownChild(sessionId, undefined, oldest)
     const child = this.deps.sessions.get(sessionId)?.child

@@ -11,7 +11,12 @@ import { subscribeRuntimeEnvironment } from '../environment-revisions/runtime-en
 import { answerBrowserClientHostRequest } from '../../browser/client-hosting/browser-client-host-request-answer'
 import { readHostPRAutoRefreshCadence } from '@/store/github/refresh/remote-host-pr-auto-refresh-cadence-sync'
 import { answerAgentShowRelayRequest } from '@/agent-show/relay/agent-show-relay-answer'
+import { emitProviderAccountOrderChanged } from '@/lib/provider-account-order-window-event'
+import { hostWindowEvent } from '@/lib/host-window-event'
+import { toRuntimeExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 
+const automaticAccountSwitchChanged = hostWindowEvent('orca:automatic-account-switch-changed')
+export const onAutomaticAccountSwitchChanged = automaticAccountSwitchChanged.on
 export type RuntimeClientEventSubscription = {
   unsubscribe: () => void
 }
@@ -71,6 +76,7 @@ function handleRuntimeClientEventResponse(
   }
   const message = response.result as RuntimeClientEventStreamMessage
   if (message.type === 'ready') {
+    automaticAccountSwitchChanged.emit(toRuntimeExecutionHostId(environmentId))
     for (const sshState of message.snapshot?.sshStates ?? []) {
       const state = admitSshConnectionState(sshState.state, sshState.targetId)
       if (state) {
@@ -96,6 +102,16 @@ function handleRuntimeClientEventResponse(
   if (message.type === 'settingsChanged') {
     if (Array.isArray(message.keys) && message.keys.includes('prAutoRefresh')) {
       void readHostPRAutoRefreshCadence(environmentId)
+    }
+    if (
+      Array.isArray(message.keys) &&
+      (message.keys.includes('providerAccountOrder') ||
+        message.keys.includes('experimentalAccountSwitching'))
+    ) {
+      emitProviderAccountOrderChanged(toRuntimeExecutionHostId(environmentId))
+    }
+    if (Array.isArray(message.keys) && message.keys.includes('automaticAccountSwitching')) {
+      automaticAccountSwitchChanged.emit(toRuntimeExecutionHostId(environmentId))
     }
     return
   }
@@ -134,6 +150,7 @@ function isRuntimeClientEvent(
     message.type === 'botsChanged' ||
     message.type === 'orchestrationSessionWorkersChanged' ||
     message.type === 'agentOrchestrationChanged' ||
+    message.type === 'activityMarksChanged' ||
     message.type === 'peerMailReturned' ||
     message.type === 'mcpServersChanged' ||
     message.type === 'workspaceCleanupRunFinished' ||

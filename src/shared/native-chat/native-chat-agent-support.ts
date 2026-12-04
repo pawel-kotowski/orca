@@ -4,6 +4,7 @@ export type NativeChatTranscriptAgent =
   | 'antigravity'
   | 'claude'
   | 'codex'
+  | 'copilot'
   | 'grok'
   | 'omp'
   | 'opencode'
@@ -35,6 +36,7 @@ export function nativeChatRequiresLocalTranscript(agent: string | null | undefin
   const transcriptAgent = resolveNativeChatTranscriptAgent(agent)
   return (
     transcriptAgent === 'antigravity' ||
+    transcriptAgent === 'copilot' ||
     transcriptAgent === 'grok' ||
     transcriptAgent === 'omp' ||
     transcriptAgent === 'opencode'
@@ -69,7 +71,13 @@ export function resolveNativeChatTranscriptAgent(
   if (agent === 'opencode' || agent === 'opencode2' || agent === 'zcode') {
     return 'opencode'
   }
-  if (agent === 'antigravity' || agent === 'codex' || agent === 'grok' || agent === 'omp') {
+  if (
+    agent === 'antigravity' ||
+    agent === 'codex' ||
+    agent === 'copilot' ||
+    agent === 'grok' ||
+    agent === 'omp'
+  ) {
     return agent
   }
   return null

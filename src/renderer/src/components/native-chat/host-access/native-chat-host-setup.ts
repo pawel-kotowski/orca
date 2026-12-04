@@ -1,4 +1,8 @@
+/* eslint-disable max-lines -- Why: local build resolves the chat's own Claude account for Sign in
+   (workspace, project, host answer) beside upstream's managed Codex sign-in; upstream's file sits
+   near the limit. */
 import { createContext, useCallback, useContext, useMemo, useState } from 'react'
+import { useManagedAccountSignIn } from './native-chat-managed-account-sign-in'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
@@ -10,6 +14,7 @@ import { runtimeHostPlatform } from '@/components/terminal-pane/pty-transport/ho
 import {
   agentSessionInstallCommand,
   agentSessionSignInCommand,
+  agentSessionSignInDisplayCommand,
   agentSessionSignInEnv
 } from '../../../../../shared/agent-session/lifecycle/launch/agent-session-setup-commands'
 import type { AgentJournalRenderItem } from '../../../../../shared/agent-session/journal/agent-session-journal-types'
@@ -28,9 +33,9 @@ import { useNativeChatCliUpdate } from './native-chat-cli-update'
 import { openAgentSettingsAction } from '@/components/settings/navigation/open-agent-settings'
 import { useStructuredClaudeAccount } from '../native-chat-structured-claude-account'
 import { nativeChatSignInAccountId } from './native-chat-sign-in-account-id'
-import { useManagedClaudeSignIn } from './native-chat-managed-claude-sign-in'
 import { useNativeChatAgySignIn } from './native-chat-agy-sign-in'
 import { useNativeChatUnresolvedFailureRows } from './use-native-chat-unresolved-failure-rows'
+import { isTuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent-config'
 
 const SIGN_IN_FAILURE_KINDS: ReadonlySet<string> = new Set([
   'notSignedIn',
@@ -154,13 +159,14 @@ function useNativeChatSignIn(
   input: NativeChatHostSetupInput,
   terminal: NativeChatHostCommandTerminal | null
 ): NativeChatSignIn | null {
-  // Why local only: the hidden sign-in runs on this device, and Claude chats run on its host.
-  const managedChat =
+  const managedProvider = input.agent === 'codex' ? 'codex' : 'claude'
+  // Why local only: the hidden sign-in runs on this device, and local chats run on its host.
+  const managedClaude =
     input.agent === 'claude' && input.target.kind === 'local' && input.account !== 'system'
   const { agent, tabId, sessionId, target, worktreeId } = input
   const scope = useMemo(
     () =>
-      managedChat
+      managedClaude
         ? {
             kind: 'structured' as const,
             agent,
@@ -171,21 +177,41 @@ function useNativeChatSignIn(
             botName: null
           }
         : null,
-    [managedChat, agent, tabId, sessionId, target, worktreeId]
+    [managedClaude, agent, tabId, sessionId, target, worktreeId]
   )
-  // The account this chat launches on, as the footer names it: never the host-wide selection
-  // when the workspace or its project has its own.
+  // Local: the account this chat launches on, as the footer names it: never the host-wide
+  // selection when the workspace or its project has its own.
   const hostAccount = useStructuredClaudeAccount(scope)
-  const accountId = useAppStore((s) =>
-    managedChat ? nativeChatSignInAccountId(s.settings, { hostAccount, worktreeId }) : null
-  )
-  const accountEmail = useAppStore(
-    (s) => s.settings?.claudeManagedAccounts?.find((entry) => entry.id === accountId)?.email
+  // Codex only when the failure names its managed account, as mobile's notice does.
+  const accountId = useAppStore((s) => {
+    const settings = s.settings
+    if (!settings || input.target.kind !== 'local') {
+      return null
+    }
+    if (managedClaude) {
+      return nativeChatSignInAccountId(settings, { hostAccount, worktreeId })
+    }
+    return input.agent === 'codex' && input.account === 'managed'
+      ? (settings.activeCodexManagedAccountIdsByRuntime?.host ??
+          settings.activeCodexManagedAccountId ??
+          null)
+      : null
+  })
+  const accountEmail = useAppStore((s) =>
+    managedClaude
+      ? s.settings?.claudeManagedAccounts?.find((entry) => entry.id === accountId)?.email
+      : undefined
   )
   const signInFailureRows = input.startFailures.filter((fact) =>
     isNativeChatSignInFailureKind(fact.kind)
   ).length
-  const managed = useManagedClaudeSignIn(accountId, input.failure, signInFailureRows, accountEmail)
+  const managed = useManagedAccountSignIn(
+    managedProvider,
+    accountId,
+    input.failure,
+    signInFailureRows,
+    accountEmail
+  )
   const shell = useAppStoreWithHostStatuses((s, statuses) => {
     const status =
       input.target.kind === 'environment'
@@ -216,21 +242,31 @@ function useNativeChatSignIn(
     input.failure,
     signInFailureRows
   )
-  const command = agentSessionSignInCommand(input.agent, {
+  // Why local only: a remote host's Command setting lives in that host's settings.
+  const commandOverride = useAppStore((s) =>
+    input.target.kind === 'local' && isTuiAgent(input.agent)
+      ? s.settings?.agentCmdOverrides?.[input.agent]
+      : undefined
+  )
+  const signInOptions = {
     account: input.account,
     remote: input.target.kind !== 'local',
-    shell
-  })
+    shell,
+    commandOverride,
+    platform: input.target.kind === 'local' ? getRendererAppPlatform() : undefined
+  }
+  const command = agentSessionSignInCommand(input.agent, signInOptions)
+  const displayCommand = agentSessionSignInDisplayCommand(input.agent, signInOptions)
   const viaTerminal = useMemo(
     () =>
       command && terminal
         ? {
             signingIn: terminal.opening,
             signIn: () => void terminal.open(command, agentSessionSignInEnv(agent)),
-            loginCommand: command
+            loginCommand: displayCommand ?? command
           }
         : null,
-    [agent, command, terminal]
+    [agent, command, displayCommand, terminal]
   )
   // A managed account owns sign-in: a terminal login after it succeeds would sign in another account.
   return accountId ? managed : (antigravity ?? viaTerminal)

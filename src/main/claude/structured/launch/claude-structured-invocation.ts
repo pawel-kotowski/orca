@@ -2,7 +2,7 @@
 import type { ClaudeStructuredAuthPolicy } from '../../../claude-accounts/runtime-auth/claude-structured-auth-policy'
 import { assertStructuredAgentResolutionCurrent } from '../../../native-chat/agent-launch/structured-agent-command-resolution'
 import {
-  claudeChildEnv,
+  claudeChildEnvAsync,
   resolveClaudeChildEnvSources,
   type ClaudeChildEnvSources,
   type ClaudeEnvDeps
@@ -23,7 +23,7 @@ export async function resolveClaudeStructuredInvocation(
   decorateEnv: (env: Record<string, string>) => Record<string, string> = (env) => env,
   /** Already resolved by a caller that needed them earlier; read again otherwise. */
   resolvedSources?: ClaudeChildEnvSources,
-  options?: Parameters<typeof claudeChildEnv>[2]
+  options?: Parameters<typeof claudeChildEnvAsync>[2]
 ): Promise<ClaudeStructuredInvocation> {
   const sources = resolvedSources ?? (await resolveClaudeChildEnvSources(deps))
   assertStructuredAgentResolutionCurrent(deps.operation)
@@ -32,10 +32,8 @@ export async function resolveClaudeStructuredInvocation(
   assertStructuredAgentResolutionCurrent(deps.operation)
   deps.signal?.throwIfAborted()
   // Preserve proxy credentials alongside ANTHROPIC_BASE_URL for every account.
-  return {
-    command: sources.command,
-    prefixArgs: sources.prefixArgs,
-    env: claudeChildEnv(sources, decorateEnv, options),
-    account: auth.account
-  }
+  const env = await claudeChildEnvAsync(sources, decorateEnv, options)
+  assertStructuredAgentResolutionCurrent(deps.operation)
+  deps.signal?.throwIfAborted()
+  return { command: sources.command, prefixArgs: sources.prefixArgs, env, account: auth.account }
 }

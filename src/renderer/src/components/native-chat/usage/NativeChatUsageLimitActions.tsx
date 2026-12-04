@@ -55,6 +55,7 @@ export function NativeChatUsageLimitActionsProvider({
     readCurrent: boolean
     canSwitchAccount: boolean | undefined
     canSwitchAntigravityAccount?: boolean | undefined
+    accountRecovery?: AgentSessionOptionsResult['accountRecovery']
     epoch?: string | null
     messages: readonly NativeChatMessage[]
   }
@@ -81,6 +82,10 @@ export function NativeChatUsageLimitActionsProvider({
   const loading = !recovery.readCurrent
   const canSwitchAccount = recovery.canSwitchAccount
   const active = view.usageLimitTurnItemId !== null
+  const accountRecovery =
+    recovery.accountRecovery?.turnItemId === view.usageLimitTurnItemId
+      ? recovery.accountRecovery
+      : undefined
   const hasUsageLimitStop = active || view.usageLimitCut != null
   const hostId = executionHostIdForStructuredTarget(pane.target)
   const intentKey = JSON.stringify([
@@ -276,6 +281,7 @@ export function NativeChatUsageLimitActionsProvider({
   const actions = useMemo<UsageLimitActions>(
     () => ({
       account,
+      accountRecovery,
       disabled,
       preparing: handOffPreparing,
       ...(canHandOff || (loading && isTuiAgent(pane.agent))
@@ -286,7 +292,16 @@ export function NativeChatUsageLimitActionsProvider({
           }
         : {})
     }),
-    [account, canHandOff, disabled, handOffPreparing, loading, openHandOff, pane.agent]
+    [
+      account,
+      accountRecovery,
+      canHandOff,
+      disabled,
+      handOffPreparing,
+      loading,
+      openHandOff,
+      pane.agent
+    ]
   )
   const stopView = useMemo(
     () => ({

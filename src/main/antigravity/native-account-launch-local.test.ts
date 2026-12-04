@@ -25,14 +25,13 @@ vi.mock('../../shared/app-lifecycle/app-environment', () => ({
 vi.mock('./native-credential-backend', () => ({
   isAntigravityFileStorageHost: () => false
 }))
-vi.mock('./native-account-store', () => ({
-  createEncryptedAntigravityAccountStore: () => ({
-    read: async () => mocks.vault
-  })
-}))
 vi.mock('./native-account-host', () => ({
   getAntigravityAccountVaultPath: () => '/tmp/vault',
   getAntigravityAccountService: async () => ({
+    readSelection: async () => ({
+      selectedAccountId: mocks.vault.selectedAccountId,
+      accountIds: mocks.vault.accounts.map(({ id }) => id)
+    }),
     listAccounts: mocks.listAccounts,
     selectAccount: mocks.selectAccount,
     prepareForLaunch: mocks.prepareForLaunch
