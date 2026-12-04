@@ -1,12 +1,11 @@
 // Local (glass build): a bot's main project, set in its settings, and the Git Graph its Home's header
 // opens for it. Paweł, 2026-12-01: "in bots home view add a button always visible to open git graph of
 // main bot project. main project should be set in bot settings view."
-import { toast } from 'sonner'
-import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
-import { activateAndRevealWorktree } from '@/lib/workspace/activation/worktree-activation'
-import { gitGraphUpdateMessage, openGitGraph } from '@/lib/source-control/graph/git-graph-tab'
-import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
+import {
+  openProjectGitGraph,
+  projectGitGraphWorkspace
+} from '@/lib/source-control/graph/project-git-graph-local'
 import { isFolderRepo } from '../../../../../shared/repository/repo-kind'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import type { Worktree } from '../../../../../shared/worktree/types'
@@ -32,8 +31,7 @@ export function useBotMainProject(bot: Pick<Bot, 'mainProject'>): Repo | null {
 export function botMainProjectWorkspace(
   worktrees: readonly Worktree[] | undefined
 ): Worktree | null {
-  const list = worktrees ?? []
-  return list.find((worktree) => worktree.isMainWorktree) ?? list[0] ?? null
+  return projectGitGraphWorkspace(worktrees)
 }
 
 /** Opens the bot's settings in its panel with the Main project picker open. */
@@ -52,17 +50,5 @@ export async function openBotMainProjectGitGraph(
     openBotMainProjectSetting(bot)
     return
   }
-  const worktree = botMainProjectWorkspace(selectWorktreesByRepo(state)?.[repo.id])
-  if (!worktree) {
-    toast.error(
-      translate('local.bots.mainProject.noWorkspace', '{{project}} has no workspace open in Orca', {
-        project: repo.displayName
-      })
-    )
-    return
-  }
-  activateAndRevealWorktree(worktree.id)
-  if (!(await openGitGraph(worktree.id))) {
-    toast.error(gitGraphUpdateMessage(worktree.id))
-  }
+  await openProjectGitGraph(repo)
 }
