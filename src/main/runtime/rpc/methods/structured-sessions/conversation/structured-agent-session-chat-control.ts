@@ -17,7 +17,10 @@ import type { StructuredAgentSessionHost } from '../../../../../native-chat/agen
 import { mintAgentSessionOperationId } from '../../../../orchestration/mailbox/structured-pointer/structured-pointer-operation-id'
 import { sendAgentTurn } from '../../../../orchestration/turn-delivery/send-agent-turn'
 import { defineMethod, type RpcContext } from '../../../core'
-import { resolveStructuredWorkerIdentity } from '../../../../orchestration/terminal-authority/structured-sessions/structured-worker-authority'
+import {
+  resolveStructuredWorkerIdentity,
+  structuredWorkerSession
+} from '../../../../orchestration/terminal-authority/structured-sessions/structured-worker-authority'
 import { claudeChatProfileArgsRefusal } from '../../../../../claude/structured/launch/claude-chat-launch-profile'
 import { antigravityChatProfileArgsRefusal } from '../../../../../antigravity/antigravity-chat-launch-profile-local'
 import {
@@ -56,7 +59,9 @@ export function chatOf(params: { sessionId?: string; worker?: string }, ctx: Rpc
   if (!identity) {
     throw new Error(`agent_session_identity_required: no chat worker ${params.worker}`)
   }
-  return identity.sessionId
+  // The chat running it now: a `/clear` or `orca chat continue` moved it on from its first one.
+  const running = structuredWorkerSession(identity)
+  return running.kind === 'here' ? running.sessionId : identity.sessionId
 }
 
 /** A turn in flight: working, its agent still starting for it, or its record's turn open. */
@@ -73,6 +78,8 @@ export function refusedMessage(refusal: { code: string; message?: string }): str
 }
 
 export type ChatLaunchFacts = {
+  /** The chat these facts are of: for `--worker`, the one running the worker now. */
+  sessionId: string
   /** The agent the chat runs (`claude`, `antigravity`, …). */
   agent: string
   /** Its agent is in a turn; `idle` waits for a message; `stopped` has no agent running. */
@@ -217,6 +224,7 @@ export const STRUCTURED_AGENT_SESSION_CHAT_CONTROL_METHODS = [
         cut && (!record.lastTurn?.at || (cut.turnEndedAt ?? 0) >= record.lastTurn.at - 1000)
       const head = agentSessionProviderHandleChainHead(record.providerHandleChain)
       return {
+        sessionId,
         agent: record.provider,
         state: running === undefined ? 'stopped' : working ? 'working' : 'idle',
         openWork,

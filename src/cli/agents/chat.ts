@@ -30,6 +30,7 @@ function chatSession(flags: Map<string, string | boolean>, client: { isRemote: b
 }
 
 type ChatFacts = {
+  sessionId?: string
   agent?: string
   state: 'working' | 'idle' | 'stopped'
   usageLimit: { resetsAt: number | null } | null
@@ -85,6 +86,7 @@ export const CHAT_HANDLERS: Record<string, CommandHandler> = {
     })
     printResult(result, json, (value) =>
       [
+        ...(value.sessionId ? [`session: ${value.sessionId}`] : []),
         ...(value.agent ? [`agent: ${value.agent}`] : []),
         `state: ${value.state}`,
         `usageLimit: ${value.usageLimit ? `reached${value.usageLimit.resetsAt ? `, resets ${new Date(value.usageLimit.resetsAt).toISOString()}` : ''}` : 'no'}`,
