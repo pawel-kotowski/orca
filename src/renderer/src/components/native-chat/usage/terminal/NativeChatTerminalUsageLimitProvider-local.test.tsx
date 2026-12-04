@@ -10,6 +10,7 @@ import { agentSessionFailureWords } from '../../../../../../shared/agent-session
 import { agentSessionFailureFact } from '../../../../../../shared/agent-session/failures/agent-session-failure'
 import { structuredAgentSessionStatusBlock } from '../../../../../../shared/agent-session/view/structured-agent-session-status-block'
 import type { NativeChatMessage } from '../../../../../../shared/native-chat/native-chat-types'
+import { NATIVE_CHAT_USAGE_LIMIT_CONTINUE_MESSAGE } from '../../../../../../shared/native-chat/transcript/continuation/native-chat-usage-limit-cut'
 import type { NativeChatComposerHandle } from '../../composer/native-chat-composer-types'
 import { useNativeChatDockJoinedCard } from '../../pane/dock/native-chat-dock-joined-card'
 import { NativeChatTerminalUsageLimitProvider } from './NativeChatTerminalUsageLimitProvider'
@@ -107,7 +108,7 @@ describe('a terminal chat stopped by its usage limit', () => {
   it('types the continue message through the composer once the limit reset', () => {
     const resend = renderChat(limitMessage(START - 60_000), () => true)
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
-    expect(resend).toHaveBeenCalledWith('Continue where you left off.')
+    expect(resend).toHaveBeenCalledWith(NATIVE_CHAT_USAGE_LIMIT_CONTINUE_MESSAGE)
     expect(terminalContinueError.get(PANE)).toBeUndefined()
   })
 
@@ -149,7 +150,7 @@ describe('a terminal chat stopped by its usage limit', () => {
       vi.advanceTimersByTime(30_000)
     })
     expect(resend).toHaveBeenCalledTimes(1)
-    expect(resend).toHaveBeenCalledWith('Continue where you left off.')
+    expect(resend).toHaveBeenCalledWith(NATIVE_CHAT_USAGE_LIMIT_CONTINUE_MESSAGE)
   })
 
   it('does not continue at the reset once the person cancels', () => {
