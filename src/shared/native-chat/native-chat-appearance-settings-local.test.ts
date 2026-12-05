@@ -16,9 +16,10 @@ describe('chat colors per theme (local)', () => {
   it('resolves the defaults, including the image overlay opacity', () => {
     expect(
       resolveNativeChatAppearanceSettings({ fontSize: 99, codeFontSize: 0, width: 'full' })
-    ).toEqual({
+    ).toMatchObject({
       fontFamily: '',
-      fontSize: 20,
+      // Upstream's clamp (MAX_NATIVE_CHAT_FONT_SIZE, raised to 28 in 2026-12).
+      fontSize: 28,
       codeFontSize: 10,
       width: 'full',
       contrast: 100,

@@ -5,7 +5,11 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../pane/routing/native-chat-shortcut', () => ({ isMacPlatform: () => true }))
-vi.mock('@/store', () => ({ useAppStore: undefined }))
+// Upstream's queued card reads the signed-in profile from the store (NativeChatTypedByTag): an
+// empty store reads as no other typist.
+vi.mock('@/store', () => ({
+  useAppStore: (selector: (state: Record<string, never>) => unknown) => selector({})
+}))
 vi.mock('@/components/ui/button', () => ({
   Button: React.forwardRef<
     HTMLButtonElement,

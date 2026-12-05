@@ -51,7 +51,7 @@ describe('chat path ranges', () => {
     expect(linkedRoutes({ type: 'text', value: 'See src/app.ts:40-62.' })).toEqual([
       {
         text: 'src/app.ts:40-62',
-        route: { kind: 'file', pathText: 'src/app.ts', line: 40, endLine: 62 }
+        route: { kind: 'file', pathText: 'src/app.ts', line: 40, column: null, endLine: 62 }
       }
     ])
   })
@@ -60,7 +60,7 @@ describe('chat path ranges', () => {
     expect(linkedRoutes({ type: 'inlineCode', value: 'src/app.ts:40-62' })).toEqual([
       {
         text: 'src/app.ts:40-62',
-        route: { kind: 'file', pathText: 'src/app.ts', line: 40, endLine: 62 }
+        route: { kind: 'file', pathText: 'src/app.ts', line: 40, column: null, endLine: 62 }
       }
     ])
   })
