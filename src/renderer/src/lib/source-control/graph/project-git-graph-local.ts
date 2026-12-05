@@ -1,10 +1,11 @@
 // Local (glass build): open a project's Git Graph from outside its workspace. Shared by the bot Home's
 // Git Graph button and the status bar's project buttons: both show the project's main workspace and
-// open its graph tab there (the local graph view, `openGitGraph`).
+// open its graph tab there (the local graph view, `openGitGraph`), with the main area shown.
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
 import { activateAndRevealWorktree } from '@/lib/workspace/activation/worktree-activation'
+import { showWorkbenchForBot } from '@/lib/activity-workbench-visibility'
 import { gitGraphUpdateMessage, openGitGraph } from '@/lib/source-control/graph/git-graph-tab'
 import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 import {
@@ -53,6 +54,10 @@ export async function openProjectGitGraph(repo: Repo): Promise<ProjectGitGraphRe
     )
     return 'no-workspace'
   }
+  // Why: the main area may be hidden (Escape or the activity view itself hides it, a click on the open
+  // workspace's card in the Projects view, the floating workspace over it); a graph opened behind it
+  // would show nothing. Bring it back as a card or a bot's chat does; Escape hides it again.
+  showWorkbenchForBot()
   activateAndRevealWorktree(worktree.id)
   if (!(await openGitGraph(worktree.id))) {
     toast.error(gitGraphUpdateMessage(worktree.id))
