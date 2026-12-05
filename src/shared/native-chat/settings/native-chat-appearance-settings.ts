@@ -1,13 +1,16 @@
+/* eslint-disable max-lines -- Why: upstream's file sits near the limit and the local build (local/orca-glass) adds a few lines here; it never goes upstream. */
 import { HEX_COLOR_RE } from '../../color/color-validation'
 import type { NativeChatProviderChoices } from './native-chat-providers'
 
 export type NativeChatAppearanceSettings = {
   /** Absent: the system UI font while the IDE font is the default, else the IDE font. */
   fontFamily?: string
-  /** Chat text size in px, 12–20; absent = 13. Explicit 14 was stored as absent before 13. */
+  /** Chat text size in px, 12–28; absent = 13. Explicit 14 was stored as absent before 13. */
   fontSize?: number
-  /** Code text size in px, 10–18; absent = 12. */
+  /** Code text size in px, 10–24; absent = 12. */
   codeFontSize?: number
+  /** Body prose line-height multiplier, 1.2–2.2; absent = 1.5 (20px at 13px). */
+  lineHeight?: number
   /** Transcript and composer width; absent = comfortable (46rem). */
   width?: 'comfortable' | 'wide' | 'full'
   /** Chat contrast, 50–150; absent = 100. */
@@ -206,6 +209,7 @@ export type ResolvedNativeChatAppearanceSettings = Required<
     | 'fontFamily'
     | 'fontSize'
     | 'codeFontSize'
+    | 'lineHeight'
     | 'width'
     | 'contrast'
     | 'matchTerminalInterface'
@@ -236,6 +240,8 @@ export type NativeChatGlobalSettings = {
   nativeChatCiResultLines?: boolean
   /** A "New" line above what arrived while the reader was away. Absent follows the default below. */
   nativeChatMarkNewMessages?: boolean
+  /** Markdown styled as it is typed in the chat composer; the text sent is unchanged. Absent means on. */
+  nativeChatComposerMarkdown?: boolean
   /** The agent's suggested next prompt in an empty composer. Absent means on. */
   nativeChatPromptSuggestions?: boolean
   /** The computer, folder, branch and sign-in row under the composer; off for new profiles, on for older ones. */
@@ -273,21 +279,17 @@ export function nativeChatShowsCiResultLines(
   return settings?.nativeChatCiResultLines !== false
 }
 
+export const MIN_NATIVE_CHAT_FONT_SIZE = 12
+export const MAX_NATIVE_CHAT_FONT_SIZE = 28
 export const DEFAULT_NATIVE_CHAT_FONT_SIZE = 13
+export const MIN_NATIVE_CHAT_CODE_FONT_SIZE = 10
+export const MAX_NATIVE_CHAT_CODE_FONT_SIZE = 24
 export const DEFAULT_NATIVE_CHAT_CODE_FONT_SIZE = 12
+export const DEFAULT_NATIVE_CHAT_LINE_HEIGHT = 1.5
+export const MIN_NATIVE_CHAT_LINE_HEIGHT = 1.2
+export const MAX_NATIVE_CHAT_LINE_HEIGHT = 2.2
 export const DEFAULT_NATIVE_CHAT_CONTRAST = 100
 export const DEFAULT_NATIVE_CHAT_IMAGE_OVERLAY_OPACITY = 75
-
-const KNOWN_KEYS: readonly string[] = [
-  'fontFamily',
-  'fontSize',
-  'codeFontSize',
-  'width',
-  'contrast',
-  'matchTerminalInterface',
-  'imageOverlayOpacity',
-  ...NATIVE_CHAT_COLOR_KEYS
-]
 
 // Why: kept as typed so a half-entered hex survives the next write; validated where it is applied.
 function normalizeColorDraft(value: unknown): string | undefined {
@@ -302,10 +304,31 @@ function resolveColor(value: string | undefined): string | undefined {
   return value.startsWith('#') ? value : `#${value}`
 }
 
+const APPEARANCE_SETTING_KEYS = new Set<string>([
+  'fontFamily',
+  'fontSize',
+  'codeFontSize',
+  'lineHeight',
+  'width',
+  'contrast',
+  'matchTerminalInterface',
+  // Local: the theme-image overlay and chat colours are appearance values too.
+  'imageOverlayOpacity',
+  ...NATIVE_CHAT_COLOR_KEYS
+])
+
 function normalizeSize(value: unknown, min: number, max: number, fallback: number): number {
   return typeof value === 'number' && Number.isFinite(value)
     ? Math.min(max, Math.max(min, Math.round(value)))
     : fallback
+}
+
+function normalizeLineHeight(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    return DEFAULT_NATIVE_CHAT_LINE_HEIGHT
+  }
+  const rounded = Math.round(value * 100) / 100
+  return Math.min(MAX_NATIVE_CHAT_LINE_HEIGHT, Math.max(MIN_NATIVE_CHAT_LINE_HEIGHT, rounded))
 }
 
 export function normalizeNativeChatAppearanceSettings(
@@ -318,16 +341,17 @@ export function normalizeNativeChatAppearanceSettings(
     'fontFamily' in value && typeof value.fontFamily === 'string' ? value.fontFamily.trim() : ''
   const fontSize = normalizeSize(
     'fontSize' in value ? value.fontSize : undefined,
-    12,
-    20,
+    MIN_NATIVE_CHAT_FONT_SIZE,
+    MAX_NATIVE_CHAT_FONT_SIZE,
     DEFAULT_NATIVE_CHAT_FONT_SIZE
   )
   const codeFontSize = normalizeSize(
     'codeFontSize' in value ? value.codeFontSize : undefined,
-    10,
-    18,
-    12
+    MIN_NATIVE_CHAT_CODE_FONT_SIZE,
+    MAX_NATIVE_CHAT_CODE_FONT_SIZE,
+    DEFAULT_NATIVE_CHAT_CODE_FONT_SIZE
   )
+  const lineHeight = normalizeLineHeight('lineHeight' in value ? value.lineHeight : undefined)
   const contrast = normalizeSize('contrast' in value ? value.contrast : undefined, 50, 150, 100)
   const matchTerminalInterface =
     'matchTerminalInterface' in value && value.matchTerminalInterface === true
@@ -346,10 +370,13 @@ export function normalizeNativeChatAppearanceSettings(
     })
   )
   const normalized: NativeChatAppearanceSettings = {
-    ...Object.fromEntries(Object.entries(value).filter(([key]) => !KNOWN_KEYS.includes(key))),
+    ...Object.fromEntries(
+      Object.entries(value).filter(([key]) => !APPEARANCE_SETTING_KEYS.has(key))
+    ),
     ...(fontFamily ? { fontFamily } : {}),
     ...(fontSize !== DEFAULT_NATIVE_CHAT_FONT_SIZE ? { fontSize } : {}),
     ...(codeFontSize !== DEFAULT_NATIVE_CHAT_CODE_FONT_SIZE ? { codeFontSize } : {}),
+    ...(lineHeight !== DEFAULT_NATIVE_CHAT_LINE_HEIGHT ? { lineHeight } : {}),
     ...(width ? { width } : {}),
     ...(contrast !== DEFAULT_NATIVE_CHAT_CONTRAST ? { contrast } : {}),
     ...(matchTerminalInterface ? { matchTerminalInterface } : {}),
@@ -369,6 +396,7 @@ export function resolveNativeChatAppearanceSettings(
     fontFamily: normalized?.fontFamily ?? '',
     fontSize: normalized?.fontSize ?? DEFAULT_NATIVE_CHAT_FONT_SIZE,
     codeFontSize: normalized?.codeFontSize ?? DEFAULT_NATIVE_CHAT_CODE_FONT_SIZE,
+    lineHeight: normalized?.lineHeight ?? DEFAULT_NATIVE_CHAT_LINE_HEIGHT,
     width: normalized?.width ?? 'comfortable',
     contrast: normalized?.contrast ?? DEFAULT_NATIVE_CHAT_CONTRAST,
     matchTerminalInterface: normalized?.matchTerminalInterface ?? false,
@@ -381,12 +409,35 @@ export function resolveNativeChatAppearanceSettings(
   }
 }
 
+/** Effective prose, code and line-height sizes, honoring Match terminal interface. */
+export function resolveNativeChatFontSizes(
+  settings:
+    | {
+        readonly nativeChatAppearance?: NativeChatAppearanceSettings
+        readonly terminalFontSize?: number
+      }
+    | null
+    | undefined
+): { fontSize: number; codeFontSize: number; lineHeightPx: number; matching: boolean } {
+  const appearance = resolveNativeChatAppearanceSettings(settings?.nativeChatAppearance)
+  const matching = appearance.matchTerminalInterface
+  const terminalFontSize = settings?.terminalFontSize ?? 14
+  const fontSize = matching ? terminalFontSize : appearance.fontSize
+  const codeFontSize = matching ? terminalFontSize : appearance.codeFontSize
+  return {
+    fontSize,
+    codeFontSize,
+    lineHeightPx: Math.round((fontSize * 20) / DEFAULT_NATIVE_CHAT_FONT_SIZE),
+    matching
+  }
+}
+
 export function resetNativeChatAppearanceSettings(
   appearance: NativeChatAppearanceSettings | undefined
 ): NativeChatAppearanceSettings | undefined {
   return normalizeNativeChatAppearanceSettings(
     Object.fromEntries(
-      Object.entries(appearance ?? {}).filter(([key]) => !KNOWN_KEYS.includes(key))
+      Object.entries(appearance ?? {}).filter(([key]) => !APPEARANCE_SETTING_KEYS.has(key))
     )
   )
 }

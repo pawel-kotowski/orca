@@ -99,7 +99,7 @@ export function DuskThemeSwitcherSegment(): React.JSX.Element | null {
                   className={cn(
                     'block size-2.5 rounded-full border border-white/20',
                     active &&
-                      'ring-[1.5px] ring-foreground ring-offset-1 ring-offset-[var(--status-bar,var(--bg-titlebar,var(--card)))]'
+                      'ring-[1.5px] ring-foreground ring-offset-1 ring-offset-[var(--status-bar,var(--app-canvas))]'
                   )}
                   style={{
                     background: `linear-gradient(135deg, ${primary} 55%, ${surface} 55%)`

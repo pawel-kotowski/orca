@@ -5,8 +5,11 @@ import {
   type Dispatch,
   type KeyboardEvent,
   type KeyboardEventHandler,
+  type RefObject,
   type SetStateAction
 } from 'react'
+import { markdownKeyEdit } from '../../../../../../shared/native-chat/input/composer/native-chat-markdown-line-edits'
+import type { NativeChatComposerInput } from './native-chat-composer-input'
 import type { ComposerAutocomplete } from '../../../../../../shared/native-chat/input/composer/native-chat-composer-autocomplete'
 import type { NativeChatPickerItem } from '../../../../../../shared/native-chat/input/composer/native-chat-picker-items'
 import { isMacPlatform } from '../../pane/routing/native-chat-shortcut'
@@ -20,6 +23,7 @@ import {
 } from '../../drafts/native-chat-sent-prompt-history'
 
 export type UseNativeChatComposerKeyDownArgs = {
+  inputRef?: RefObject<NativeChatComposerInput | null>
   autocomplete: ComposerAutocomplete
   mentionFiles: NativeChatMentionFiles
   completeMention: (path: string) => void
@@ -64,6 +68,7 @@ function isNativeChatCtrlEnter(event: {
 }
 
 export function useNativeChatComposerKeyDown({
+  inputRef,
   autocomplete,
   mentionFiles,
   completeMention,
@@ -169,6 +174,11 @@ export function useNativeChatComposerKeyDown({
         }
         return
       }
+      // An open picker keeps Shift+Tab for focus and Enter for its own choice.
+      if (autocomplete.mode === 'none' && applyMarkdownKey(event, inputRef?.current ?? null)) {
+        event.preventDefault()
+        return
+      }
       const modified = event.key === 'Enter' && (isMacPlatform() ? event.metaKey : event.ctrlKey)
       // Why before Shift+Enter: that adds a newline, and this chord leaves the draft alone.
       if (modified && event.shiftKey) {
@@ -232,6 +242,7 @@ export function useNativeChatComposerKeyDown({
       dispatchPickerCommand,
       draft,
       hasAttachments,
+      inputRef,
       interrupt,
       isComposing,
       mentionFiles,
@@ -245,4 +256,19 @@ export function useNativeChatComposerKeyDown({
       setDraft
     ]
   )
+}
+
+function applyMarkdownKey(
+  event: KeyboardEvent<HTMLElement>,
+  input: NativeChatComposerInput | null
+) {
+  const { key, shiftKey } = event
+  if ((key !== 'Enter' && key !== 'Tab') || !input?.applyTextEdit || input.disabled) {
+    return false
+  }
+  if (event.altKey || event.metaKey || event.ctrlKey) {
+    return false
+  }
+  const edit = markdownKeyEdit(input.value, input.selectionStart, input.selectionEnd, key, shiftKey)
+  return edit !== null && input.applyTextEdit(edit)
 }

@@ -8,6 +8,7 @@ import { useNativeChatPastedTextFile } from '../../paste/use-native-chat-pasted-
 import type { NativeChatComposerInput } from './native-chat-composer-input'
 import { isNativeChatComposerCollapsed } from '../../native-chat-composer-collapse-store'
 import { glowNativeChatComposer } from '../../native-chat-composer-glow'
+import { stripNativeChatAddedText } from '../controls/native-chat-hidden-characters'
 
 type UseNativeChatComposerHandleArgs = Parameters<typeof useNativeChatTypedInsertion>[0] &
   Omit<UseNativeChatComposerPasteArgs, 'insertTypedText'> & {
@@ -52,7 +53,7 @@ export function useNativeChatComposerHandle(
   const { attachmentScopeKey } = args
   const appendText = useCallback(
     (text: string, options?: { glow?: boolean }): void => {
-      appendPlainText(text)
+      appendPlainText(stripNativeChatAddedText(attachmentScopeKey, text))
       if (options?.glow && attachmentScopeKey) {
         glowNativeChatComposer(attachmentScopeKey)
       }

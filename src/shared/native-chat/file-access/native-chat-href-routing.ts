@@ -1,6 +1,6 @@
 import { isWindowsAbsolutePathLike } from '../../file-access/cross-platform-path'
 import { isKnownExtensionlessFilename } from '../../file-links/extensionless-filenames'
-import { parseFileLinkLocation } from '../../file-links/file-link-location'
+import { parseFileLinkLocation, type LineHashLocation } from '../../file-links/file-link-location'
 import { fileUriToFilesystemPath } from '../../file-links/file-uri-path'
 import { splitLineRangeSuffix } from '../native-chat-code-range'
 import { encodeWellFormedURIComponent } from '../../text/well-formed-uri-component'
@@ -11,6 +11,7 @@ export type NativeChatHrefRoute =
       kind: 'file'
       pathText: string
       line: number | null
+      column: number | null
       /** Set for `path:40-62` and `#L40-L62`: the link names lines `line`…`endLine`. */
       endLine?: number
       pathKind?: 'literal'
@@ -54,40 +55,44 @@ function decodeNativeChatFileHref(
   }
 }
 
-type LineFragment = { line: number | null; endLine?: number }
+type LineFragment = LineHashLocation & { endLine?: number }
 
-function parseLineFragment(hash: string): LineFragment {
-  if (!hash) {
-    return { line: null }
-  }
+function parseLineFragment(hash: string): LineFragment | null {
   let decoded = hash
   try {
     decoded = decodeURIComponent(hash)
   } catch {}
-  // A column (`#L12C5`, even in a range) keeps only its line; a plain range (`#L40-L62`, local)
+  // A column (`#L12C5`) is kept; a column range keeps its start. A plain range (`#L40-L62`, local)
   // names lines line…endLine.
-  const match = /^(?:L|line-?)([1-9]\d*)(?:C\d+|-L?([1-9]\d*))?\b/i.exec(decoded)
+  const match = /^(?:L|line-?)([1-9]\d*)(?:C(\d+)|-L?([1-9]\d*))?\b/i.exec(decoded)
   if (!match) {
-    return { line: null }
+    return null
   }
-  const line = Number.parseInt(match[1]!, 10)
-  const endLine = match[2] ? Number.parseInt(match[2], 10) : undefined
-  return endLine !== undefined && endLine > line ? { line, endLine } : { line }
+  const line = Number(match[1])
+  const column = Number(match[2]) || null
+  const endLine = match[3] ? Number(match[3]) : undefined
+  return endLine !== undefined && endLine > line ? { line, column, endLine } : { line, column }
 }
 
-/** `path:40-62` becomes the path at line 40 through 62; anything else is left to the location parser. */
-function fileRoute(pathText: string, fragment: LineFragment): NativeChatHrefRoute {
+/** Local: `path:40-62` becomes the path at line 40 through 62; anything else is left to the location parser. */
+function rangeFileRoute(pathText: string): NativeChatHrefRoute {
   const range = splitLineRangeSuffix(pathText)
   if (range && range.endLine > range.startLine) {
-    return { kind: 'file', pathText: range.pathText, line: range.startLine, endLine: range.endLine }
+    return {
+      kind: 'file',
+      pathText: range.pathText,
+      line: range.startLine,
+      column: null,
+      endLine: range.endLine
+    }
   }
   if (range) {
-    return { kind: 'file', pathText: range.pathText, line: range.startLine }
+    return { kind: 'file', pathText: range.pathText, line: range.startLine, column: null }
   }
-  return { kind: 'file', pathText, ...fragment }
+  return { kind: 'file', pathText, line: null, column: null }
 }
 
-function stripQueryAndHash(value: string): { pathText: string; fragment: LineFragment } {
+function stripQueryAndHash(value: string): { pathText: string; hash: string } {
   const hashIndex = value.indexOf('#')
   const queryIndex = value.indexOf('?')
   const suffixIndex =
@@ -97,7 +102,20 @@ function stripQueryAndHash(value: string): { pathText: string; fragment: LineFra
     hashIndex === -1
       ? ''
       : value.slice(hashIndex + 1, queryIndex > hashIndex ? queryIndex : undefined)
-  return { pathText, fragment: parseLineFragment(hash) }
+  return { pathText, hash }
+}
+
+/** The `#L` fragment wins for line, column and range, so a `:line(:col)` path suffix leaves the path. */
+function toFileRoute(pathText: string, hash: string): NativeChatHrefRoute {
+  const fragment = parseLineFragment(hash)
+  if (!fragment) {
+    return rangeFileRoute(pathText)
+  }
+  return {
+    kind: 'file',
+    pathText: parseFileLinkLocation(pathText)?.pathText ?? pathText,
+    ...fragment
+  }
 }
 
 function maybeDecodeHrefPath(value: string): string {
@@ -120,7 +138,9 @@ export function routeNativeChatHref(href: string | null | undefined): NativeChat
   }
   if (trimmed.startsWith(NATIVE_CHAT_LITERAL_FILE_HREF_PREFIX)) {
     const pathText = decodeNativeChatFileHref(trimmed, NATIVE_CHAT_LITERAL_FILE_HREF_PREFIX)
-    return pathText ? { kind: 'file', pathText, line: null, pathKind: 'literal' } : { kind: 'none' }
+    return pathText
+      ? { kind: 'file', pathText, line: null, column: null, pathKind: 'literal' }
+      : { kind: 'none' }
   }
   let isLiteralFileLocation = false
   for (let depth = 0; depth < MAX_NATIVE_CHAT_FILE_HREF_DECODES; depth += 1) {
@@ -136,7 +156,7 @@ export function routeNativeChatHref(href: string | null | undefined): NativeChat
   }
   if (isLiteralFileLocation) {
     // Why: `#`, `?` and `%XX` are legal filename characters, not URL syntax, in wrapped text.
-    return fileRoute(trimmed, { line: null })
+    return rangeFileRoute(trimmed)
   }
   if (trimmed.startsWith('#')) {
     return { kind: 'none' }
@@ -155,7 +175,7 @@ export function routeNativeChatHref(href: string | null | undefined): NativeChat
     if (!pathText) {
       return { kind: 'none' }
     }
-    return { kind: 'file', pathText, ...parseLineFragment(url.hash.slice(1)) }
+    return toFileRoute(pathText, url.hash.slice(1))
   }
   if (
     SCHEME_PATTERN.test(trimmed) &&
@@ -165,7 +185,7 @@ export function routeNativeChatHref(href: string | null | undefined): NativeChat
   ) {
     return { kind: 'none' }
   }
-  const { pathText, fragment } = stripQueryAndHash(trimmed)
+  const { pathText, hash } = stripQueryAndHash(trimmed)
   const decodedPathText = maybeDecodeHrefPath(pathText)
-  return decodedPathText ? fileRoute(decodedPathText, fragment) : { kind: 'none' }
+  return decodedPathText ? toFileRoute(decodedPathText, hash) : { kind: 'none' }
 }

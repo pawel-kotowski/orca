@@ -38,6 +38,7 @@ export const STRUCTURED_AGENT_SESSION_CLAUDE_ACCOUNT_METHODS = [
   defineMethod({
     name: 'agentSession.claudeAccount',
     permission: 'workspace',
+    share: 'not-shared',
     params: AgentSessionClaudeAccountParams,
     handler: async ({ sessionId }, ctx): Promise<AgentSessionClaudeAccount> => {
       const chat = await claudeChat(sessionId, ctx)
@@ -84,6 +85,7 @@ export const STRUCTURED_AGENT_SESSION_CLAUDE_ACCOUNT_METHODS = [
   defineMethod({
     name: 'agentSession.setClaudeAccount',
     permission: 'accounts-admin',
+    share: 'not-shared',
     params: AgentSessionSetClaudeAccountParams,
     handler: async ({ sessionId, accountId }, ctx): Promise<AgentSessionSetClaudeAccountResult> => {
       const chat = await claudeChat(sessionId, ctx)

@@ -17,7 +17,6 @@ import { useNativeChatDraftEvents } from './editor/use-native-chat-draft-events'
 import { useNativeChatComposerRecall } from '../drafts/use-native-chat-composer-recall'
 import { useNativeChatLaunchDraftAdoption } from '../drafts/use-native-chat-launch-draft-adoption'
 import { useNativeChatComposerMentions } from '../native-chat-composer-room'
-import { useNativeChatRoomSend } from '../native-chat-room-send'
 import { NativeChatComposerRoomProvider } from '../NativeChatComposerRoomProvider'
 import { NativeChatComposerDetails } from './controls/NativeChatComposerDetails'
 import { NativeChatComposerField } from './editor/NativeChatComposerField'
@@ -115,7 +114,8 @@ export const NativeChatComposerPane = forwardRef<ComposerHandle, C.NativeChatCom
     const { notices, setNotice } = useNativeChatComposerNotice(
       terminalNotices.notices,
       useNativeChatMobileHoldNotice(structuredTransport ? null : targetPtyId, canSend),
-      draftScopeKey
+      draftScopeKey,
+      draft
     )
     usePublishNativeChatPromptSlotNotices(terminalNotices.publish, notices, inputOwnedByCard)
     const { textareaRef } = useNativeChatComposerAppMenuSelection(imeEnterGesture.isComposing)
@@ -257,17 +257,15 @@ export const NativeChatComposerPane = forwardRef<ComposerHandle, C.NativeChatCom
 
     // What every send does to the box once it takes the draft.
     const draftEdits = { setDraft, setCaret, clearSkillOrigin }
-    const sendStructured = useNativeChatRoomSend(
-      useNativeChatStructuredComposerSend({
-        agent,
-        draftScopeKey,
-        imageAttachments,
-        structuredTransport,
-        isComposing: imeEnterGesture.isComposing,
-        classifySend,
-        ...draftEdits
-      })
-    )
+    const sendStructured = useNativeChatStructuredComposerSend({
+      agent,
+      draftScopeKey,
+      imageAttachments,
+      structuredTransport,
+      isComposing: imeEnterGesture.isComposing,
+      classifySend,
+      ...draftEdits
+    })
 
     // Local: a terminal chat's message box (not an edit or launch prompt) holds while its agent works.
     const terminalBox = !structuredTransport && !editSession && !launchPrompt
@@ -377,6 +375,7 @@ export const NativeChatComposerPane = forwardRef<ComposerHandle, C.NativeChatCom
     })
 
     const handleKeyDown = useNativeChatComposerKeyDown({
+      inputRef: textareaRef,
       autocomplete: autocomplete,
       mentionFiles: mentions.mentionFiles,
       completeMention: mentions.chooseMention,

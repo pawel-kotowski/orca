@@ -1,8 +1,10 @@
 // A bot or group header's second line: on a paired server it starts with that server, then the status.
 import { Server } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
+import { useBotHostDown } from '@/lib/bot-host-views'
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import { useBotHostLabel } from './use-bot-host-label'
+import { botHostDownText } from './BotRowActivityLine'
 
 const LINE = 'text-xs leading-4 text-muted-foreground'
 const WRAP = 'min-w-0 [overflow-wrap:anywhere]'
@@ -24,6 +26,7 @@ export function BotPanelHostLine({
 }): React.JSX.Element {
   const t = useTranslate()
   const host = useBotHostLabel(hostId)
+  const down = useBotHostDown(hostId)
   // Local (glass build): the line wraps instead of cutting off (Paweł: text is shown whole, never
   // with an ellipsis); a long unbroken word breaks anywhere.
   if (!host) {
@@ -34,7 +37,12 @@ export function BotPanelHostLine({
     )
   }
   const runsOn = t('bots.panel.runsOn', 'Runs on {{host}}', { host })
-  const status = offline ? t('bots.panel.disconnected', 'Disconnected') : children(true)
+  const status =
+    down === 'connecting'
+      ? botHostDownText(t, down)
+      : offline
+        ? t('bots.panel.disconnected', 'Disconnected')
+        : children(true)
   return (
     <div className={`${WRAP} ${LINE}`}>
       <span title={runsOn}>

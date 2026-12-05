@@ -34,6 +34,7 @@ import { SidebarContentViewport } from './SidebarContentViewport'
 import { PROJECTS_SECTION_GROUP_KEY } from '../../../../shared/sidebar-list/sections/group-keys'
 import { useBotsEnabled } from '@/lib/bot-catalog'
 import { showWorkbenchForBot } from '@/lib/activity-workbench-visibility'
+import { useSidebarBotsSectionShown } from '@/components/bots/sidebar-bots-section-shown'
 import { selectActivityInboxEnabled } from '@/lib/activity-center-enabled'
 import { StartupWorktreeRefreshStatus } from './worktree-list/listing/StartupWorktreeRefreshStatus'
 import { WorktreeCardsIntroNotice } from './workspace-card/template/WorktreeCardsIntroNotice'
@@ -101,6 +102,7 @@ function Sidebar({
   const setAgentGroupBy = useAppStore((s) => s.setAgentsGroupBy)
   const [agentQuery, setAgentQuery] = React.useState('')
   const [agentOptionsTarget, setAgentOptionsTarget] = React.useState<HTMLDivElement | null>(null)
+  const [activityCountTarget, setActivityCountTarget] = React.useState<HTMLSpanElement | null>(null)
   const [projectsCollapseTarget, setProjectsCollapseTarget] = React.useState<HTMLDivElement | null>(
     null
   )
@@ -169,7 +171,7 @@ function Sidebar({
 
   useWorkspaceRevealBodyRedirect(sidebarOpen && sidebarBody === 'agents')
   // Why (local build): Bots sits at the bottom of both bodies, so its place is not draggable.
-  const botsShown = botsEnabled
+  const botsShown = useSidebarBotsSectionShown(botsEnabled)
   const agentsBody = sidebarBody === 'agents'
   const openBot = React.useCallback(() => {
     closeWorkspaceBoard()
@@ -203,6 +205,7 @@ function Sidebar({
         activityTooltipTarget={setAgentBadgeTooltipTarget}
         onWorkspaceBoardMenuOpenChange={setWorkspaceBoardMenuOpen}
         activityOptionsTarget={setAgentOptionsTarget}
+        activityCountTarget={setActivityCountTarget}
         collapsible={botsShown && !agentsBody}
         projectsCollapseTarget={setProjectsCollapseTarget}
       />
@@ -222,6 +225,7 @@ function Sidebar({
             query={agentQuery}
             setQuery={setAgentQuery}
             optionsTarget={agentOptionsTarget}
+            countTarget={activityCountTarget}
             badgeTarget={agentBadgeTarget}
             badgeTooltipTarget={agentBadgeTooltipTarget}
             scrollTopRef={agentsScrollTopRef}

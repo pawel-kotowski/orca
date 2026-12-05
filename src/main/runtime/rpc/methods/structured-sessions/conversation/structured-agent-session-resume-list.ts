@@ -20,6 +20,7 @@ export const STRUCTURED_AGENT_SESSION_RESUME_LIST_METHODS = [
     /** What a terminal chat's Resume lists: the Claude conversations of this chat's own folder. */
     name: 'agentSession.resumeList',
     permission: 'workspace',
+    share: 'not-shared',
     params: AgentSessionResumeListParams,
     handler: async ({ sessionId }, ctx): Promise<AgentSessionResumeList> => {
       const host = await requireInstalledStructuredHost(ctx, sessionId)

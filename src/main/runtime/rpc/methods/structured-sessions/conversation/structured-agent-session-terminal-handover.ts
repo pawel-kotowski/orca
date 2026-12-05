@@ -166,6 +166,7 @@ export const STRUCTURED_AGENT_SESSION_TERMINAL_HANDOVER_METHODS = [
   defineMethod({
     name: 'agentSession.terminalHandover',
     permission: 'workspace',
+    share: 'not-shared',
     params: AgentSessionTerminalHandoverParams,
     handler: async (
       { sessionId, action, token, holdId },

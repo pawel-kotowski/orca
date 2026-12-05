@@ -16,6 +16,7 @@ export type JournalSendAdmission = {
   /** Local: nobody asked for it, so it is refused unless the chat is at rest, and never queued. */
   atRest?: true
   continuationOfTurnItemId?: string
+  continuationMode?: 'usage-limit' | 'failed-turn'
   expectedContinuationLaunch?: JournalContinuationLaunch
   /** Refuses fresh admission if the conversation's public epoch changed before this write ran. */
   expectedEpoch?: string

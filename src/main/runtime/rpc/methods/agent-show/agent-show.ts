@@ -95,6 +95,7 @@ export const AGENT_SHOW_METHODS = [
   defineMethod({
     name: 'agentShow.request',
     permission: 'workspace',
+    share: 'not-shared',
     params: AgentShowRequestParams,
     handler: async (params, { runtime }) => showInWindow(runtime, params)
   }),
@@ -102,6 +103,7 @@ export const AGENT_SHOW_METHODS = [
     // A connected desktop's answer to a request this windowless server relayed to it.
     name: 'agentShow.relayResult',
     permission: 'workspace',
+    share: 'not-shared',
     params: AgentShowRelayResultParams,
     handler: (params, { runtime, pairedDeviceId, clientKind, clientCapabilities }) => {
       if (clientKind !== 'runtime' || !pairedDeviceId) {
@@ -119,6 +121,7 @@ export const AGENT_SHOW_METHODS = [
     // Captures the window without showing, raising or focusing it.
     name: 'agentShow.snap',
     permission: 'workspace',
+    share: 'not-shared',
     params: AgentShowSnapParams,
     handler: async (params, { runtime }) => snapWindow(runtime, params.outPath)
   }),
@@ -126,6 +129,7 @@ export const AGENT_SHOW_METHODS = [
     // Compiles a tour and compares its steps with the stamped commit; the CLI sends the text it read.
     name: 'agentShow.tourLoad',
     permission: 'workspace',
+    share: 'not-shared',
     params: AgentShowTourLoadParams,
     handler: async (params, { runtime }) => {
       const worktree = await tourWorktree(runtime, params.worktree)
@@ -140,6 +144,7 @@ export const AGENT_SHOW_METHODS = [
   defineMethod({
     name: 'agentShow.tourStamp',
     permission: 'workspace',
+    share: 'not-shared',
     params: AgentShowTourStampParams,
     handler: async (params, { runtime }) => {
       const worktree = await tourWorktree(runtime, params.worktree)
@@ -153,6 +158,7 @@ export const AGENT_SHOW_METHODS = [
     // The Tours panel's list: the worktree's docs/tours, each checked against today's code.
     name: 'agentShow.tours',
     permission: 'workspace',
+    share: 'not-shared',
     params: AgentShowToursParams,
     handler: async (params, { runtime }) => {
       const worktree = await tourWorktree(runtime, params.worktree)
@@ -163,6 +169,7 @@ export const AGENT_SHOW_METHODS = [
     // A stale step's file as it was at the stamped commit, for "as it was".
     name: 'agentShow.tourSnapshot',
     permission: 'workspace',
+    share: 'not-shared',
     params: AgentShowTourSnapshotParams,
     handler: async (params, { runtime }) => {
       const worktree = await tourWorktree(runtime, params.worktree)

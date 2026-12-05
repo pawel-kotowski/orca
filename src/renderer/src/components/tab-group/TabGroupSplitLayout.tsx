@@ -2,6 +2,8 @@ import type { TabGroupLayoutNode } from '../../../../shared/workspace-layout/tab
 import { TabGroupSplitNodeTree } from './TabGroupSplitNodeTree'
 import { WorkspaceTabDragLayer } from './WorkspaceTabDragLayer'
 import { BotHomeChat } from '../bots/BotHomeChat'
+import { TeammateViewingRow } from '../bots/people/TeammateViewingRow'
+import { isPersonWorkspaceKey } from '../../../../shared/workspace/identity/person-workspace-key'
 
 /** Compose main-window chrome around the shared drag scope/tree; other hosts supply their own chrome. */
 export default function TabGroupSplitLayout({
@@ -18,13 +20,15 @@ export default function TabGroupSplitLayout({
   return (
     <WorkspaceTabDragLayer worktreeId={worktreeId} enabled={isWorktreeActive}>
       {({ isTabDragActive, hoveredTabInsertion, setDragRootNode }) => (
-        /* Local (glass build): no separate 4px drag band above the panes; the top row's tab strip is
-           the full 36px header instead, so tabs fill it (Paweł, 2026-11-17: "why not take full
-           height", the tabs floated 4px down as framed boxes). The wrapper owns the sidebar seam. */
+        /* One app canvas behind every group: the strips, the 6px seams and the area around pane cards. */
         <div
           ref={setDragRootNode}
-          className="workspace-sidebar-seam flex flex-col flex-1 min-w-0 min-h-0 overflow-hidden border-l border-worktree-sidebar-border"
+          className="tab-group-canvas flex flex-col flex-1 min-w-0 min-h-0 overflow-hidden workspace-sidebar-seam"
         >
+          {/* A teammate's workspace: one row across every strip says whose it is, and drags the window. */}
+          {isPersonWorkspaceKey(worktreeId) && isWorktreeActive ? (
+            <TeammateViewingRow view={worktreeId} />
+          ) : null}
           <div className="flex flex-1 min-w-0 min-h-0 overflow-hidden">
             <TabGroupSplitNodeTree
               layout={layout}
@@ -33,10 +37,11 @@ export default function TabGroupSplitLayout({
               isWorktreeActive={isWorktreeActive}
               isTabDragActive={isTabDragActive}
               hoveredTabInsertion={hoveredTabInsertion}
-              topStripHeight={36}
             />
           </div>
-          {isWorktreeActive ? <BotHomeChat workspaceId={worktreeId} /> : null}
+          {isWorktreeActive && !isPersonWorkspaceKey(worktreeId) ? (
+            <BotHomeChat workspaceId={worktreeId} />
+          ) : null}
         </div>
       )}
     </WorkspaceTabDragLayer>

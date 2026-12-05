@@ -19,6 +19,7 @@ import {
 } from './native-chat-running-work-cells'
 import type { ReadShellCommands } from './native-chat-structured-shell-commands'
 import { usePublishActivityLinesHeight } from './use-publish-activity-lines-height'
+import { nativeChatBotQuestionCells } from './native-chat-bot-question-cells'
 
 type Props = ComponentProps<typeof NativeChatBackgroundTasksStatus> & {
   paneKey: string
@@ -146,6 +147,10 @@ export function NativeChatStructuredActivityLines(props: Props): React.JSX.Eleme
         paneKey={props.paneKey}
         dockWorkers={dockWorkers}
         onClearAll={clearable > 1 ? () => props.onClearAll?.() : undefined}
+      />
+      <NativeChatActivityLine
+        kind="questions"
+        cells={nativeChatBotQuestionCells(props.botQuestions)}
       />
       <NativeChatActivityLine kind="subagents" cells={agentCells} />
       <NativeChatActivityLine kind="shells" cells={shellCells} />

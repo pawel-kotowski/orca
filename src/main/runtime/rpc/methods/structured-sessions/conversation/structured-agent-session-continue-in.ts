@@ -48,6 +48,7 @@ export function continueInRefusal(
 export const STRUCTURED_AGENT_SESSION_CONTINUE_IN_METHOD = defineMethod({
   name: 'agentSession.continueIn',
   permission: 'workspace',
+  share: 'not-shared',
   params: AgentSessionContinueInParams,
   handler: async (params, ctx) => {
     const sessionId = chatOf(params, ctx)

@@ -7,6 +7,7 @@ export const STRUCTURED_AGENT_SESSION_MOVE_TO_INBOX_METHODS = [
   defineMethod({
     name: 'agentSession.moveToInbox',
     permission: 'workspace',
+    share: 'not-shared',
     params: MoveToInboxParams,
     handler: async (params, ctx) => {
       // As rename: reads no journal, so the CLI's rename-only capability admits it.

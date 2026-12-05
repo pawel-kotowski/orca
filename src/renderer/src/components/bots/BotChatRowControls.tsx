@@ -7,6 +7,7 @@ import { useAppStore } from '@/store'
 import { useActivityHidesWorkbench } from '@/lib/activity-workbench-visibility'
 import type { Bot } from '../../../../shared/bot-types'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
+import { physicalWorkspaceOf } from '../../../../shared/workspace/identity/person-workspace-key'
 import { selectFrontTab } from '@/store/slices/tabs/active-tab-selection'
 import { flashChatPaneRim } from '@/components/terminal-pane/input/focus/focused-pane-rim-flash'
 
@@ -24,7 +25,8 @@ export function useBotChatPress(
   const setBotChatFold = useAppStore((s) => s.setBotChatFold)
   const tabsHidden = useActivityHidesWorkbench()
   const active = useAppStore((s) => {
-    if (tabsHidden || (s.activeWorkspaceKey ?? s.activeWorktreeId) !== homeKey) {
+    const activeKey = s.activeWorkspaceKey ?? s.activeWorktreeId
+    if (tabsHidden || !activeKey || physicalWorkspaceOf(activeKey) !== homeKey) {
       return false
     }
     const tab = selectFrontTab(s)

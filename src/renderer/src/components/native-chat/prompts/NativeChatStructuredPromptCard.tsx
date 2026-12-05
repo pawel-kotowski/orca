@@ -18,6 +18,9 @@ import {
 } from '../pane/dock/native-chat-dock-joined-card'
 import type { useStructuredPromptResponseHold } from './use-structured-prompt-response-hold'
 import type { useStructuredPromptCollapse } from './use-structured-prompt-collapse'
+import type { NativeChatQuestionAttachTo } from './use-native-chat-question-attachments'
+import { useNativeChatApprovalDeclineWords } from './use-native-chat-approval-decline-words'
+import type { NativeChatApprovalDeclineReply } from './use-native-chat-approval-decline-words'
 
 type PromptResponse = ReturnType<typeof useStructuredPromptResponseHold>
 type PromptItem = Parameters<PromptResponse['holds']>[0]
@@ -31,7 +34,9 @@ export function NativeChatStructuredPromptCard({
   stripTakesFocus = false,
   onCancel,
   shouldFocus,
-  answerInputRef
+  answerInputRef,
+  attachTo,
+  declineReply
 }: {
   prompt: PromptItem | null
   promptResponse: PromptResponse
@@ -40,11 +45,14 @@ export function NativeChatStructuredPromptCard({
   collapse?: ReturnType<typeof useStructuredPromptCollapse>
   /** No message box shows below the fold (a subagent's view is open), so the strip takes focus. */
   stripTakesFocus?: boolean
+  declineReply?: NativeChatApprovalDeclineReply
   onCancel: () => void
   shouldFocus: boolean
   answerInputRef: RefObject<HTMLTextAreaElement | null>
+  attachTo?: NativeChatQuestionAttachTo
 }): React.JSX.Element | null {
   const joined = useNativeChatDockJoinedCard('prompt')
+  const declineWords = useNativeChatApprovalDeclineWords(prompt, promptResponse, declineReply)
   const promptKey = prompt ? `${prompt.itemId}:${prompt.revision}` : undefined
   // Kept with the chat tab: a released chat returns with the question folded if the reader folded it.
   const [viewCollapsed, setViewCollapsed] = useNativeChatViewState(
@@ -82,6 +90,7 @@ export function NativeChatStructuredPromptCard({
         {...common}
         approval={approval}
         onChoose={(optionId) => void promptResponse.respond(prompt, { kind: 'option', optionId })}
+        declineWords={declineWords}
       />
     )
   } else {
@@ -96,6 +105,8 @@ export function NativeChatStructuredPromptCard({
         // Detached while collapsed so a paste cannot edit the hidden draft.
         answerInputRef={collapsed ? undefined : answerInputRef}
         joinedAbove={joinsCard ? joined : null}
+        attachTo={attachTo}
+        collapsed={collapsed}
       />
     )
   }

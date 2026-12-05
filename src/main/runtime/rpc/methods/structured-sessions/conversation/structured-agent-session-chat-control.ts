@@ -127,6 +127,7 @@ export const STRUCTURED_AGENT_SESSION_CHAT_CONTROL_METHODS = [
   defineMethod({
     name: 'agentSession.sendText',
     permission: 'workspace',
+    share: 'not-shared',
     params: AgentSessionSendTextParams,
     handler: async (params, ctx) => {
       const { text, queue } = params
@@ -160,6 +161,7 @@ export const STRUCTURED_AGENT_SESSION_CHAT_CONTROL_METHODS = [
   defineMethod({
     name: 'agentSession.compactNow',
     permission: 'workspace',
+    share: 'not-shared',
     params: AgentSessionChatControlParams,
     handler: async (params, ctx) => {
       const sessionId = chatOf(params, ctx)
@@ -184,6 +186,7 @@ export const STRUCTURED_AGENT_SESSION_CHAT_CONTROL_METHODS = [
   defineMethod({
     name: 'agentSession.stopTurn',
     permission: 'workspace',
+    share: 'not-shared',
     params: AgentSessionChatControlParams,
     handler: async (params, ctx) => {
       const sessionId = chatOf(params, ctx)
@@ -208,6 +211,7 @@ export const STRUCTURED_AGENT_SESSION_CHAT_CONTROL_METHODS = [
   defineMethod({
     name: 'agentSession.launchFacts',
     permission: 'workspace',
+    share: 'not-shared',
     params: AgentSessionChatControlParams,
     handler: async (params, ctx): Promise<ChatLaunchFacts> => {
       const sessionId = chatOf(params, ctx)
@@ -241,6 +245,7 @@ export const STRUCTURED_AGENT_SESSION_CHAT_CONTROL_METHODS = [
   defineMethod({
     name: 'agentSession.setLaunchProfile',
     permission: 'workspace',
+    share: 'not-shared',
     params: AgentSessionSetLaunchProfileParams,
     handler: async (params, ctx) => {
       const { claudeConfigDir, profile } = params

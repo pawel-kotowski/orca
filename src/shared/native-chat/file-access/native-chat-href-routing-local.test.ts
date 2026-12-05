@@ -8,24 +8,28 @@ describe('routeNativeChatHref line ranges', () => {
       kind: 'file',
       pathText: 'src/app.ts',
       line: 40,
+      column: null,
       endLine: 62
     })
     expect(routeNativeChatHref('README.md:5-20')).toEqual({
       kind: 'file',
       pathText: 'README.md',
       line: 5,
+      column: null,
       endLine: 20
     })
     expect(routeNativeChatHref(createNativeChatFileHref('src/app.ts:40-62'))).toEqual({
       kind: 'file',
       pathText: 'src/app.ts',
       line: 40,
+      column: null,
       endLine: 62
     })
     expect(routeNativeChatHref('src/app.ts#L40-L62')).toEqual({
       kind: 'file',
       pathText: 'src/app.ts',
       line: 40,
+      column: null,
       endLine: 62
     })
   })
@@ -34,12 +38,14 @@ describe('routeNativeChatHref line ranges', () => {
     expect(routeNativeChatHref('src/app.ts:40-40')).toEqual({
       kind: 'file',
       pathText: 'src/app.ts',
-      line: 40
+      line: 40,
+      column: null
     })
     expect(routeNativeChatHref('src/app.ts:62-40')).toEqual({
       kind: 'file',
       pathText: 'src/app.ts:62-40',
-      line: null
+      line: null,
+      column: null
     })
   })
 })

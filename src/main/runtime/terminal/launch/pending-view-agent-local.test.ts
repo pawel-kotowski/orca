@@ -56,7 +56,8 @@ describe('a host-started CLI agent asks the desktop that shows it for its view',
       worktreeId: TEST_WORKTREE_ID,
       agent: 'claude',
       taskId: 'task-1',
-      effects: []
+      effects: [],
+      person: 'owner'
     })
 
     const [tab] = await publishedTerminalTabs(runtime)

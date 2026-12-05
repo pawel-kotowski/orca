@@ -52,6 +52,8 @@ export type ConversationCommandParams = {
    *  worker's new chat on another agent. Its committed /clear names it, so the worker, its mail and
    *  its dispatch follow it there. */
   continuedIn?: string
+  /** /compact only: Orca compacts an idle chat on its own. */
+  idle?: true
 }
 
 /** The fields a /clear is admitted and fingerprinted over; `continuedIn` only when it names a chat. */

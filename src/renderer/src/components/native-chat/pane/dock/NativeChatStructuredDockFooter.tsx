@@ -1,10 +1,11 @@
-import type { RefObject } from 'react'
+import type { ReactNode, RefObject } from 'react'
 import { BotServerOutageCard } from '@/components/bots/BotServerOutageCard'
 import { structuredAgentSessionDraftScopeKey } from '@/components/native-chat/drafts/native-chat-draft-scope'
 import { NativeChatComposer } from '../../composer/NativeChatComposer'
 import type { NativeChatComposerHandle } from '../../composer/native-chat-composer-types'
 import { NativeChatInstallSlot } from '../../host-access/NativeChatInstallSlot'
 import type { NativeChatStructuredViewProps } from '../../native-chat-view-types'
+import { NativeChatQueuedMessageList } from '../../queue/NativeChatQueuedMessageList'
 import { NativeChatDockStandaloneJoinedCardSlot } from './native-chat-dock-joined-card'
 
 type ComposerProps = Parameters<typeof NativeChatComposer>[0]
@@ -26,7 +27,9 @@ export function NativeChatStructuredDockFooter({
   transport,
   notices,
   messages,
-  recallCommands
+  recallCommands,
+  queued,
+  belowQueue
 }: {
   pane: Omit<NativeChatStructuredViewProps, 'mode'>
   paneKey: string
@@ -41,14 +44,23 @@ export function NativeChatStructuredDockFooter({
   setupFailedInCard: boolean
   composerStopControls: Partial<ComposerProps>
   steerHead: ComposerProps['steerHead']
-  transport: ComposerProps['structuredTransport']
+  transport: NonNullable<ComposerProps['structuredTransport']>
   notices: ComposerProps['notices']
   messages: NonNullable<ComposerProps['recallSource']>['messages']
   /** Local: slash commands this chat sent, which Up recalls beside its messages. */
   recallCommands?: NonNullable<ComposerProps['recallSource']>['commands']
+  queued: Omit<Parameters<typeof NativeChatQueuedMessageList>[0], 'agentName' | 'editAttachTo'>
+  /** Local: what sits between the queued cards and the message box (the running-work lines). */
+  belowQueue?: ReactNode
 }): React.JSX.Element {
   return (
     <>
+      <NativeChatQueuedMessageList
+        {...queued}
+        agentName={agentLabel}
+        editAttachTo={{ terminalTabId: pane.tabId, agent: pane.agent, transport }}
+      />
+      {belowQueue}
       <NativeChatDockStandaloneJoinedCardSlot />
       {botServerDown && hostOutage ? (
         <BotServerOutageCard key={hostOutage.environmentId} outage={hostOutage} />

@@ -24,6 +24,11 @@ import {
   structuredChatTerminalHold
 } from '../../../runtime/agent-session/ownership/structured-chat-terminal-holds'
 import { captureStructuredExecutionOptions } from '../options/structured-agent-session-execution-options'
+import {
+  filterSupportedSwitchOptions,
+  queuedPickApprovalRefusal
+} from '../operations/structured-agent-session-provider-handoff'
+import { refuse } from '../../../../shared/agent-session/failures/agent-session-wire-refusals'
 import { isAgentSessionProviderSwitchReleased } from '../../../../shared/agent-session/lifecycle/provider-switch/agent-session-provider-switch-release'
 
 export type StructuredSendAdmissionParams = {
@@ -40,12 +45,21 @@ export type StructuredSendAdmissionParams = {
   /** Local: see `JournalSendAdmission`. */
   atRest?: true
   usageLimitContinuationOfTurnItemId?: string
+  failedTurnContinuationOfTurnItemId?: string
   usageLimitContinuation?: { turnItemId: string; resetsAt: number; resetFromSwitch: true }
   expectedContinuationLaunch?: JournalContinuationLaunch
   expectedEpoch?: string
   /** Asked inside the admission write, right before it commits; a throw refuses the send as itself. */
   admitting?: () => void
 }
+
+export type StructuredSendHostParams = Pick<
+  StructuredSendAdmissionParams,
+  | 'expectedContinuationLaunch'
+  | 'expectedEpoch'
+  | 'admitting'
+  | 'failedTurnContinuationOfTurnItemId'
+>
 
 type SendContext = Pick<
   AgentSessionTurnContext,
@@ -102,6 +116,21 @@ export async function admitStructuredAgentSessionSend(
   ) {
     targetSelection = undefined
   }
+  // Refused now, with a reason the composer words, rather than as a card that can never send.
+  const approvalRefusal =
+    targetSelection && record && targetSelection.agent !== record.provider
+      ? queuedPickApprovalRefusal(targetSelection.agent, record)
+      : undefined
+  if (approvalRefusal) {
+    return {
+      ok: false as const,
+      refusal: refuse(
+        'agent_session_operation_invalid',
+        { reason: 'pickDropsApprovals' },
+        approvalRefusal
+      )
+    }
+  }
   const staleOptionsAgent = Boolean(
     params.optionsAgent && record && params.optionsAgent !== record.provider
   )
@@ -111,6 +140,16 @@ export async function admitStructuredAgentSessionSend(
     params.envelope.expectedRuntimeFence !== null &&
     params.envelope.expectedRuntimeFence < record.providerSwitchedAtFence
   )
+  // The card keeps the options it was composed with, as before picks, so turning switching off
+  // runs it unchanged. A pick carries its own, kept for its agent; empty means none of the outgoing.
+  if (targetSelection && (targetSelection.options || targetSelection.agent !== record?.provider)) {
+    targetSelection = {
+      ...targetSelection,
+      options:
+        filterSupportedSwitchOptions(ctx.agents, targetSelection.agent, targetSelection.options) ??
+        {}
+    }
+  }
   // Never bake the outgoing harness's model/effort onto a send composed for a previous or pending harness.
   const captured =
     pendingSwitch || staleOptionsAgent || staleSwitchFence
@@ -157,7 +196,12 @@ export async function admitStructuredAgentSessionSend(
         ...(structuredChatTerminalHold(ctx.sessionId) ? { waits: true as const } : {}),
         ...(params.usageLimitContinuationOfTurnItemId !== undefined
           ? { continuationOfTurnItemId: params.usageLimitContinuationOfTurnItemId }
-          : {}),
+          : params.failedTurnContinuationOfTurnItemId !== undefined
+            ? {
+                continuationOfTurnItemId: params.failedTurnContinuationOfTurnItemId,
+                continuationMode: 'failed-turn' as const
+              }
+            : {}),
         ...(params.expectedContinuationLaunch
           ? { expectedContinuationLaunch: params.expectedContinuationLaunch }
           : {}),

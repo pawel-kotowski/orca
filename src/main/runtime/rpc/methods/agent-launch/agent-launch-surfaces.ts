@@ -26,6 +26,8 @@ import {
   keepChatLaunchProfile,
   undoProfileIfCreateThrows
 } from '../../../../native-chat/launch-profiles/chat-launch-profiles'
+import { callerTabPerson } from '../../../../bots/team-share/teammate-rules'
+import { chatAuthorOf } from '../../../../bots/team-share/bot-share-chats'
 import type { HostLaunchContext } from './agent-launch-host-context'
 import { STARTUP_CWD_FALLBACK_SENTENCE } from '../../../../../shared/shell/launch/startup-cwd-fallback'
 import { structuredCallerFor } from '../structured-sessions/creation/structured-agent-session-gate'
@@ -90,7 +92,10 @@ export function agentLaunchSurfaceFactory(
     }) => {
       const sessionId = requested ?? createOrcaSessionId(randomUUID)
       // Kept before the create, which starts the agent, so its first start already has it.
-      const undoProfile = keepChatLaunchProfile(chatLaunchProfiles(), sessionId, chatLaunchProfile)
+      // The profile store is opened only for a launch that names a profile.
+      const undoProfile = chatLaunchProfile
+        ? keepChatLaunchProfile(chatLaunchProfiles(), sessionId, chatLaunchProfile)
+        : () => {}
       // A closed, idle chat that holds the conversation hands it over before the create adopts it;
       // a failed create hands it back.
       let takeover = { undo: async () => {}, done: () => {} }
@@ -159,6 +164,9 @@ export function agentLaunchSurfaceFactory(
             },
             worktree: `id:${worktreeId}`,
             agent,
+            person: callerTabPerson(context.callerScope),
+            stampsActsFor: true,
+            author: chatAuthorOf(context.callerScope),
             ...(seeded?.model ? { optionsMode: 'replace-model-selection' as const } : {}),
             ...(seeded ? { options: seeded } : {}),
             ...(tabId ? { tabId } : {}),
@@ -225,7 +233,9 @@ export function agentLaunchSurfaceFactory(
         // The user closed its tab while it waited: nothing is spawned, and that is the answer.
         terminalSpawn.rethrow(new AgentLaunchTabClosedError())
       }
+      const holder = await context.runtime.tabListHolderOf(`id:${worktreeId}`, context.callerScope)
       const created = context.runtime.createTerminal(`id:${worktreeId}`, {
+        ...(holder ? { holder } : {}),
         // An agent launch the caller asked for (CLI, window or paired client) is the user's act.
         wslUserAct: true,
         ...(signal ? { signal } : {}),

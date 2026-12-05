@@ -101,6 +101,15 @@ export function NativeChatVisualFrame({
   // The latest later load still awaiting an answer, and the timer that retires the frame.
   const unansweredRef = useRef<{ id: number; timer: ReturnType<typeof setTimeout> } | null>(null)
 
+  // Fail closed: only visuals explicitly verified to have no host-resolved local images get CDN access.
+  const allowExternalOrigins = visual.hasLocalImages === false
+  const staticLinksRef = useRef(visual.staticLinks)
+  const allowExternalOriginsRef = useRef(allowExternalOrigins)
+  useLayoutEffect(() => {
+    staticLinksRef.current = visual.staticLinks
+    allowExternalOriginsRef.current = allowExternalOrigins
+  }, [allowExternalOrigins, visual.staticLinks])
+
   // Built once per revision: the theme at build time paints first, later themes arrive by message.
   const built = useMemo(() => {
     const channel = newNativeChatVisualChannel()
@@ -110,10 +119,11 @@ export function NativeChatVisualFrame({
         html: visual.html,
         channel,
         theme: themeRef.current,
-        fit
+        fit,
+        allowExternalOrigins
       })
     }
-  }, [fit, visual.html])
+  }, [allowExternalOrigins, fit, visual.html])
 
   useEffect(() => {
     const frame = frameRef.current
@@ -179,7 +189,6 @@ export function NativeChatVisualFrame({
         )
         return
       }
-      // Require recent input in this focused frame; this blocks load-time opens but cannot prove the gesture named this link.
       const now = performance.now()
       const userActed =
         window.document.activeElement === frame && navigator.userActivation?.isActive === true
@@ -188,6 +197,12 @@ export function NativeChatVisualFrame({
           lastShowAt = now
           onShowCodeRef.current?.(message.location)
         }
+        return
+      }
+      // Require recent input in this focused frame; this blocks load-time opens but cannot prove the gesture named this link.
+      // When isolated, restrict opens to static <a href> URLs from the pre-inlining HTML to prevent forged dynamic URLs
+      // (static-anchor selection still requires a user gesture and opens a visible system browser tab).
+      if (!allowExternalOriginsRef.current && !staticLinksRef.current?.has(message.url)) {
         return
       }
       if (
