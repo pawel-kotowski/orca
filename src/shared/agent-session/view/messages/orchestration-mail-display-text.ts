@@ -13,15 +13,15 @@ function fencedPayload(text: string): string {
 /** Historical envelopes are fixed here so later agent-instruction changes cannot change the cut. */
 function historicalMailText(text: string, mail: OrchestrationMailMessage): string | undefined {
   const headerEnd = text.indexOf('\n')
-  const prefix = `──── From: ${mail.from.toUpperCase()} (${mail.from})`
+  const prefix = `\u2500\u2500\u2500\u2500 From: ${mail.from.toUpperCase()} (${mail.from})`
   const header = text.slice(0, headerEnd)
   if (
     !header.startsWith(prefix) ||
-    !/^(?: \[(?:URGENT|HIGH)\])? \((?:status|dispatch|worker_done|merge_ready|escalation|handoff|decision_gate|question|heartbeat)\) ────$/.test(
+    !/^(?: \[(?:URGENT|HIGH)\])? \((?:status|dispatch|worker_done|merge_ready|escalation|handoff|decision_gate|question|heartbeat)\) \u2500\u2500\u2500\u2500$/.test(
       header.slice(prefix.length)
     ) ||
     !text.startsWith('Subject: ', headerEnd + 1) ||
-    !text.endsWith(`\n${'─'.repeat(60)}`)
+    !text.endsWith(`\n${'\u2500'.repeat(60)}`)
   ) {
     return undefined
   }
