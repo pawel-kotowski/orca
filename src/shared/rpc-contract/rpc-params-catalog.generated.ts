@@ -741,6 +741,7 @@ import {
 import {
   NativeChatClaudeLogins,
   NativeChatClaudeSessionLogin,
+  NativeChatFindInTranscript,
   NativeChatForkClaudeTranscript,
   NativeChatMoveClaudeLogin,
   NativeChatReadClaudeSubagents,
@@ -2140,6 +2141,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'mobileWeb.bundle.range': MobileWebBundleChunkParamsSchema,
   'nativeChat.claudeLogins': NativeChatClaudeLogins,
   'nativeChat.claudeSessionLogin': NativeChatClaudeSessionLogin,
+  'nativeChat.findInTranscript': NativeChatFindInTranscript,
   'nativeChat.forkClaudeTranscript': NativeChatForkClaudeTranscript,
   'nativeChat.moveClaudeLogin': NativeChatMoveClaudeLogin,
   'nativeChat.readClaudeSubagents': NativeChatReadClaudeSubagents,

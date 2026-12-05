@@ -90,3 +90,15 @@ export const NativeChatForkClaudeTranscript = z.object({
     uuid: z.string().min(1)
   })
 })
+
+/** Local: Find over a terminal-backed chat's whole transcript, on the host that holds it. */
+export const NativeChatFindInTranscript = z.object({
+  agent: z.string().min(1),
+  sessionId: z.string().min(1),
+  transcriptPath: z.string().min(1).optional(),
+  query: z.string(),
+  range: z.object({ from: z.number(), to: z.number() }).optional(),
+  anchor: z.number().optional(),
+  index: z.number().int().nonnegative().optional(),
+  firstOnly: z.literal(true).optional()
+})

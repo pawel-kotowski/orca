@@ -50,6 +50,8 @@ import { createNativeChatRuntimeSelector } from './pane/ownership/native-chat-ru
 import type { NativeChatResolvedViewProps } from './native-chat-view-types'
 import { useNativeChatSurface, type NativeChatSurfaceArgs } from './use-native-chat-surface'
 import { NativeChatSurface, NativeChatSurfaceFindBar } from './NativeChatSurface'
+import { NativeChatHostFindContext } from './viewport/find/native-chat-host-find'
+import { useTerminalNativeChatHostFind } from './viewport/find/use-terminal-native-chat-host-find-local'
 import { runNativeChatTerminalPaneShortcut } from './pane/routing/native-chat-pane-shortcut'
 import { useNativeChatFileLinkContext } from './links/actions/use-native-chat-file-link-context'
 import { useRecheckNativeChatFileLinksWhenTurnEnds } from './links/actions/use-native-chat-file-link-existence'
@@ -86,6 +88,14 @@ export function NativeChatResolvedView({
     transcriptPath,
     runtimeEnvironmentId,
     enabled: isVisible
+  })
+  // Local: Find over the whole transcript, not only the pages read so far.
+  const hostFind = useTerminalNativeChatHostFind({
+    agent,
+    sessionId,
+    transcriptPath,
+    runtimeEnvironmentId,
+    session
   })
   const launchPrompt = useAppStore((s) => s.nativeChatLaunchPromptByTabId[terminalTabId] ?? null)
   const clearNativeChatLaunchPrompt = useAppStore((s) => s.clearNativeChatLaunchPrompt)
@@ -308,7 +318,9 @@ export function NativeChatResolvedView({
           joinTo={shownPromptCard ? 'standalone' : 'composer'}
         >
           <div className="relative flex min-h-0 flex-1 flex-col">
-            <NativeChatSurfaceFindBar surface={surface} isVisible={isVisible} />
+            <NativeChatHostFindContext value={hostFind}>
+              <NativeChatSurfaceFindBar surface={surface} isVisible={isVisible} />
+            </NativeChatHostFindContext>
             {viewState.kind === 'loading' ? (
               <NativeChatEmptyState kind="loading" />
             ) : viewState.kind === 'error' ? (

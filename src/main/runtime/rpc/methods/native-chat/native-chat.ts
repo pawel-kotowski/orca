@@ -2,6 +2,7 @@
    terminal-chat fork method (nativeChat.forkClaudeTranscript) and the session login read
    and switch (nativeChat.claudeSessionLogin, claudeLogins, moveClaudeLogin) add entries beside their siblings. */
 import type { NativeChatMessage } from '../../../../../shared/native-chat/native-chat-types'
+import type { AgentType } from '../../../../../shared/agent-status/contracts/agent-status-types'
 import { recordMobileViewOpened } from '../../../../telemetry/mobile-client-telemetry'
 import type {
   NativeChatTranscriptFrame,
@@ -10,6 +11,7 @@ import type {
 import { resolveNativeChatTranscriptAgent } from '../../../../../shared/native-chat/native-chat-agent-support'
 import { subscribeNativeChatTranscript } from '../../../../native-chat/transcript-watch'
 import { readNativeChatTranscriptTail } from '../../../../native-chat/transcript-tail-reader'
+import { findInTerminalChatTranscript } from '../../../../native-chat/transcript-find/terminal-chat-transcript-find-local'
 import type {
   NativeChatTranscriptSubscription,
   SubscribeNativeChatTranscriptArgs
@@ -35,6 +37,7 @@ import {
   NativeChatClaudeLogins,
   NativeChatClaudeSessionLogin,
   NativeChatMoveClaudeLogin,
+  NativeChatFindInTranscript,
   NativeChatSession,
   NativeChatUnsubscribe,
   type NativeChatResumePoint
@@ -105,6 +108,26 @@ function resumeIndex(
 }
 
 export const NATIVE_CHAT_METHODS = [
+  // Local: Find over a terminal-backed chat's whole transcript (upstream's #54126 for journals).
+  defineMethod({
+    name: 'nativeChat.findInTranscript',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: NativeChatFindInTranscript,
+    handler: async (params, { runtime, signal }) => {
+      const { agent, sessionId, transcriptPath, ...input } = params
+      const path = nativeChatTranscriptPathOnExecutionHost(
+        runtime.getAgentProviderSessionRows(),
+        sessionId,
+        transcriptPath
+      )
+      return findInTerminalChatTranscript(
+        { agent: agent as AgentType, sessionId, ...(path ? { transcriptPath: path } : {}) },
+        input,
+        signal
+      )
+    }
+  }),
   defineMethod({
     name: 'nativeChat.readClaudeSubagents',
     permission: 'workspace',
