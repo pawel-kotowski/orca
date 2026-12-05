@@ -9,6 +9,7 @@ import { asRecord } from '../../ai-vault/parsing/session-record-fields'
 import { extractString } from '../../../shared/text/trimmed-string'
 import { decodeAntigravityTurnLifecycle } from './transcript-line-decoders-antigravity-chat-local'
 import { decodeClaudeTurnLifecycle, decodeCodexTurnLifecycle } from './transcript-turn-lifecycle'
+import { claudeMessageWithoutSyntheticText } from '../../../shared/agent-hook-listener/providers/claude/transcripts/claude-synthetic-message'
 
 export type NativeChatTurnEvidence = {
   state: 'working' | 'completed'
@@ -34,6 +35,8 @@ export function nativeChatTurnEvidenceObserverForAgent(agent: AgentType) {
         return
       }
       const record = parseJsonObject(line)
+      const effectiveRecord =
+        provider === 'claude' && record ? claudeMessageWithoutSyntheticText(record) : record
       const marker =
         provider === 'codex'
           ? decodeCodexTurnLifecycle(line, fallbackId)
@@ -44,12 +47,12 @@ export function nativeChatTurnEvidenceObserverForAgent(agent: AgentType) {
         if (!marker) {
           activityAfterEnd ||=
             !!message ||
-            record?.type === 'user' ||
-            record?.type === 'assistant' ||
-            record?.type === 'response_item' ||
-            record?.type === 'GENERIC' ||
-            record?.type === 'PLANNER_RESPONSE' ||
-            record?.type === 'USER_INPUT'
+            effectiveRecord?.type === 'user' ||
+            effectiveRecord?.type === 'assistant' ||
+            effectiveRecord?.type === 'response_item' ||
+            effectiveRecord?.type === 'GENERIC' ||
+            effectiveRecord?.type === 'PLANNER_RESPONSE' ||
+            effectiveRecord?.type === 'USER_INPUT'
           return
         }
         newest = marker
