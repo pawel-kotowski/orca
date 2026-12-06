@@ -53,6 +53,7 @@ export function ActivityThreadConversationBody({
   thread,
   conversation,
   workspaceLabel,
+  chatTitle = null,
   agentLabel,
   compactMode,
   attentionLine,
@@ -64,6 +65,8 @@ export function ActivityThreadConversationBody({
   /** Only its summary is read: a card without a readable transcript passes a fallback one. */
   conversation: Pick<ActivityThreadConversation, 'summary'>
   workspaceLabel: string
+  /** A bot's chat: its name ("Home Chat", an automation's run), under the bot's (activity-bot-chat-title). */
+  chatTitle?: string | null
   agentLabel: string
   compactMode: boolean
   /** What the agent waits on (a question, a permission); it replaces the output. */
@@ -94,7 +97,8 @@ export function ActivityThreadConversationBody({
       : selectWorktreeHostDisplayLabel(state, thread.worktree.id)
   })
   const branch = thread.worktree.branch?.replace(/^refs\/heads\//, '') ?? null
-  const showsConversationName = !repeats(conversationName, workspaceLabel)
+  // Why: a bot's chat has its name on its own line below; the top line would only repeat it.
+  const showsConversationName = !chatTitle && !repeats(conversationName, workspaceLabel)
   const showsBranch = !repeats(branch, workspaceLabel)
   // Why: the latest prompt is the one that matters now; the first only adds when it differs.
   const latestPrompt = shows('latestPrompt') ? (lastPrompt ?? firstPrompt) : null
@@ -206,6 +210,17 @@ export function ActivityThreadConversationBody({
             {workspaceLabel}
           </button>
           {topLineEmpty ? actionsSlot : null}
+        </div>
+      ) : null}
+      {/* Why: a bot's chats all run in its home workspace, so the bot's name alone drew them as
+          duplicates; the chat's name tells them apart (Paweł, 2026-12-06: "3 same entries"). */}
+      {shows('workspace') && chatTitle ? (
+        <div
+          data-activity-bot-chat-title=""
+          className="-mt-0.5 min-w-0 break-words text-[12.5px] font-medium leading-[18px] text-foreground/75 [overflow-wrap:anywhere] line-clamp-2"
+          title={chatTitle}
+        >
+          {chatTitle}
         </div>
       ) : null}
 
