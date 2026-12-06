@@ -48,7 +48,8 @@ describe('structured Claude reasoning (local)', () => {
       {
         kind: 'message',
         role: 'assistant',
-        blocks: [{ type: 'text', text: 'Step 2 is on screen now.' }]
+        blocks: [{ type: 'text', text: 'Step 2 is on screen now.' }],
+        state: 'completed'
       }
     ])
     translator.dispose()

@@ -155,8 +155,9 @@ export function createClaudeStreamedThinking(deps: {
       const narration = envelope.content.some((part) =>
         isClaudeNarrationThinking(claudeRecord(part))
       )
+      // A final frame: the narration row is settled, not streaming.
       const body = narration
-        ? claudeStreamingMessageBody(text)
+        ? claudeStreamingMessageBody(text, true)
         : journalReasoningBody(text, endedJournalReasoning(streamed ? observedAt : undefined))
       const { messageId } = envelope
       if (body && !streamed && continued && messageId) {
