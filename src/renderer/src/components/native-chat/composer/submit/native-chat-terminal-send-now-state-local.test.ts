@@ -9,6 +9,7 @@ import type { NativeChatComposerSendState } from './native-chat-composer-send-st
 const base: NativeChatComposerSendState = {
   sendBlockedReason: null,
   sendHeld: false,
+  sendPending: false,
   hasDraft: true,
   sendButtonDisabled: false,
   alternateSend: undefined,

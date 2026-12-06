@@ -161,12 +161,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
   // A bot's page whose server is down keeps its last read; the recovery card stands in for the composer.
   const pageBot = useBotForWorkspace(ownerWorktreeId ?? null)
   const botServerDown = pageBot !== null && hostOutage !== null && hostOutage.kind !== 'stopped'
-  const subagents = useStructuredNativeChatSubagents({
-    ...activeProps,
-    paneKey,
-    controller,
-    bot: chatBot
-  })
+  const subagents = useStructuredNativeChatSubagents({ ...activeProps, paneKey, controller })
   const composerShown =
     (!promptHoldsInput || promptsUnanswerable) && readFailure?.final !== true && !botServerDown
   // An owned prompt keeps its card; otherwise a missing program leaves the composer disabled.

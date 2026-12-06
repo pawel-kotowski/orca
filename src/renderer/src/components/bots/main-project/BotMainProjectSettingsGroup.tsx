@@ -53,7 +53,7 @@ export function BotMainProjectSettingsGroup({
   }, [focus, place])
   return (
     <SettingsInsetGroup
-      title={t('local.bots.mainProject.group', 'Project')}
+      title={t('local.bots.mainProject.group', 'Git Graph')}
       foot={t(
         'local.bots.mainProject.foot',
         'The Git Graph button at the top of its Home opens this project’s graph.'

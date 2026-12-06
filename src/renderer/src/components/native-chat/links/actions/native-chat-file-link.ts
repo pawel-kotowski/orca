@@ -1,6 +1,7 @@
 import { routeNativeChatHref } from '../../../../../../shared/native-chat/file-access/native-chat-href-routing'
 import type { NativeChatHrefRoute } from '../../../../../../shared/native-chat/file-access/native-chat-href-routing'
 import { toWindowsHostDrivePath } from '../../../../../../shared/file-links/file-uri-path'
+import { normalizeWindowsHostMsysCwd } from '../../../../../../shared/file-links/file-link-path-normalization'
 import {
   parseExplicitFileLinkTarget,
   resolveExplicitFileLinkTarget,
@@ -25,14 +26,14 @@ function hasDirectorySeparator(pathText: string): boolean {
 function resolvePathText(
   pathText: string,
   fallback: { line: number | null; column: number | null; endLine?: number },
-  context: NativeChatFileLinkContext
+  base: string
 ): NativeChatResolvedFileLink | null {
   const parsed = parseExplicitFileLinkTarget(pathText, { allowRelativeDirectoryPath: true })
   if (!parsed) {
     return null
   }
   // Explicit agent-authored hrefs bypass automatic terminal-detection filename filters.
-  const resolved = resolveExplicitFileLinkTarget(parsed, context.pathBase ?? context.worktreePath)
+  const resolved = resolveExplicitFileLinkTarget(parsed, base)
   if (!resolved) {
     return null
   }
@@ -66,7 +67,10 @@ export function resolveNativeChatFileLink(
   if (!context) {
     return null
   }
-  const base = context.pathBase ?? context.worktreePath
+  const base = normalizeWindowsHostMsysCwd(
+    context.pathBase ?? context.worktreePath,
+    context.worktreePath
+  )
   const route = routeNativeChatFileHref(href, base, context.worktreePath)
   if (route.kind !== 'file') {
     return null
@@ -82,5 +86,5 @@ export function resolveNativeChatFileLink(
         }
       : null
   }
-  return resolvePathText(route.pathText, route, context)
+  return resolvePathText(route.pathText, route, base)
 }

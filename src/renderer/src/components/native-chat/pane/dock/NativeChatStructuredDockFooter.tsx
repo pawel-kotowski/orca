@@ -44,7 +44,7 @@ export function NativeChatStructuredDockFooter({
   setupFailedInCard: boolean
   composerStopControls: Partial<ComposerProps>
   steerHead: ComposerProps['steerHead']
-  transport: NonNullable<ComposerProps['structuredTransport']>
+  transport: ComposerProps['structuredTransport']
   notices: ComposerProps['notices']
   messages: NonNullable<ComposerProps['recallSource']>['messages']
   /** Local: slash commands this chat sent, which Up recalls beside its messages. */
@@ -58,7 +58,9 @@ export function NativeChatStructuredDockFooter({
       <NativeChatQueuedMessageList
         {...queued}
         agentName={agentLabel}
-        editAttachTo={{ terminalTabId: pane.tabId, agent: pane.agent, transport }}
+        editAttachTo={
+          transport ? { terminalTabId: pane.tabId, agent: pane.agent, transport } : undefined
+        }
       />
       {belowQueue}
       <NativeChatDockStandaloneJoinedCardSlot />

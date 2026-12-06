@@ -166,7 +166,7 @@ export const AppRootSurfaces = memo(function AppRootSurfaces(props: {
       {statusBarVisible ? (
         <Suspense
           fallback={
-            <div className="h-6 min-h-[24px] shrink-0 bg-[var(--status-bar,var(--app-canvas))]" />
+            <div className="h-6 min-h-[24px] shrink-0 bg-[var(--status-bar,var(--shell-frame))]" />
           }
         >
           <OverlayBoundary

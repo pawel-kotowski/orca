@@ -6,26 +6,6 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { NativeChatStructuredActivityLines } from './NativeChatStructuredActivityLines'
 import { structuredChatShellCommands } from './native-chat-structured-shell-commands'
 import type { WorkerDockRowView } from './tools/tasks/dock/WorkerDockRow'
-import type { BotChatOpenQuestionsProp } from './bot-items/BotChatOpenQuestionCard'
-
-vi.mock('./bot-items/BotChatOpenQuestionCard', () => ({
-  BotChatOpenQuestionCard: (props: {
-    items: readonly { uid: string; title: string }[]
-    activeIndex: number
-    onAnswered: (item: { uid: string }, eventId: string) => void
-  }) => (
-    <div data-bot-chat-open-question="">
-      <span>card: {props.items[props.activeIndex]?.title}</span>
-      <button
-        type="button"
-        onClick={() => props.onAnswered(props.items[props.activeIndex]!, 'e-answer')}
-      >
-        Answer
-      </button>
-    </div>
-  )
-}))
-
 afterEach(cleanup)
 
 const failed: WorkerDockRowView = {
@@ -147,30 +127,4 @@ it('reads a background shell and its full command from the chat, by the id the r
 it('drops a worker the host no longer lists, though its row was read before', () => {
   lines({ tasks: [], workerRows: new Map([['w1', failed]]), workerIdentities: [] })
   expect(document.querySelector('[data-native-chat-activity-line=workers]')).toBeNull()
-})
-
-it("names a bot chat's open questions on their own line and opens the asked one", async () => {
-  const onAnswered = vi.fn()
-  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the lines read only uid, title and question.eventId; the card is mocked.
-  const botQuestions = {
-    bot: { id: 'bot-1' },
-    items: [
-      { uid: 'q1', title: 'Ship to test now?', question: { eventId: 'e1' } },
-      { uid: 'q2', title: 'Which account?', question: { eventId: 'e2' } }
-    ],
-    onAnswered
-  } as unknown as BotChatOpenQuestionsProp
-  lines({ tasks: [], botQuestions })
-  const line = document.querySelector('[data-native-chat-activity-line=questions]')
-  expect(line).toHaveTextContent('Ship to test now?')
-  expect(line).toHaveTextContent('Which account?')
-  fireEvent.click(screen.getByTitle('Which account?'))
-  expect(await screen.findByText('card: Which account?')).toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: 'Answer' }))
-  expect(onAnswered).toHaveBeenCalledExactlyOnceWith('q2', 'e-answer')
-})
-
-it('draws no questions line without open questions', () => {
-  lines()
-  expect(document.querySelector('[data-native-chat-activity-line=questions]')).toBeNull()
 })

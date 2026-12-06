@@ -29,7 +29,6 @@ import type { StructuredSessionBackgroundTasksView } from '../../../../../../sha
 import { useStructuredSessionChildRowContext } from './use-structured-session-child-row-context'
 import type { StructuredSessionTaskStop } from './use-structured-session-task-stop'
 import { openNativeChatSubagent } from '../../subagents/native-chat-open-subagent'
-import type { BotChatOpenQuestionsProp } from '../../bot-items/BotChatOpenQuestionCard'
 
 const EMPTY_SHELL_COMMANDS: ReadonlyMap<string, string> = new Map()
 const NO_SHELL_COMMANDS: ReadShellCommands = () => EMPTY_SHELL_COMMANDS
@@ -63,8 +62,6 @@ export function NativeChatStructuredSessionStatus(props: {
   /** Local: the full commands of listed shells, for the one-line strip's hover. Optional so
    *  upstream's callers and tests stay as they are; without it the hover shows no full command. */
   readCommands?: ReadShellCommands
-  /** Live open questions for this chat's items. */
-  botQuestions?: BotChatOpenQuestionsProp
 }): React.JSX.Element {
   const [expanded, setExpanded] = useState<{ sessionId: string; expanded: boolean } | null>(null)
   const childRowContext = useStructuredSessionChildRowContext(
@@ -228,7 +225,6 @@ export function NativeChatStructuredSessionStatus(props: {
         loadWindow={feed.loadWindow}
         elsewhere={elsewhere}
         onOpenElsewhere={elsewhereOpen}
-        botQuestions={props.botQuestions}
         incomplete={backgroundTasks.incomplete}
         unavailable={!feed.available}
         tasks={backgroundTasks.tasks}

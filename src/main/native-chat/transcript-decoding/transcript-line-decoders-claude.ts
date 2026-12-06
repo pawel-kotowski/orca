@@ -20,6 +20,7 @@ import { unwrapClaudePastedContentBlock } from '../../../shared/agent-hook-liste
 import { unwrapClaudeBashInputBlock } from '../../../shared/agent-hook-listener/providers/claude/transcripts/claude-bash-input'
 import { claudeInterruptedMessageId } from './transcript-turn-markers'
 import { claudeStopHookFeedbackRow } from '../../claude/structured/journal/claude-stop-hook-feedback'
+import { claudeCompactionRow } from '../../claude/structured/journal/claude-journal-compactions'
 import { structuredAgentSessionStatusBlock } from '../../../shared/agent-session/view/structured-agent-session-status-block'
 import { claudeTerminalGoalOnUserRow, claudeTerminalGoalRow } from '../claude-terminal-goal-rows'
 import { claudeApiErrorStatusMessage } from '../claude-api-error-row'
@@ -124,6 +125,15 @@ function decodeClaudeTranscriptRecord(
       timestamp,
       source: 'transcript',
       ...parent
+    }
+  }
+  if (role === 'system' && record.subtype === 'compact_boundary' && record.isSidechain !== true) {
+    return {
+      id: recordMessageId,
+      role: 'system',
+      blocks: [structuredAgentSessionStatusBlock(claudeCompactionRow(record))],
+      timestamp,
+      source: 'transcript'
     }
   }
   if (role !== 'user' && role !== 'assistant') {

@@ -60,6 +60,7 @@ import { useBotComputerName } from './BotComputerPage'
 import type { BotSettingsPage } from './bot-settings-place'
 import { SettingsControlsOffContext, SettingsInsetGroup, SettingsInsetRow } from './BotSettingsRows'
 import { BotItemsSettingsGroup } from './BotItemsSettingsGroup'
+import { BotProjectBindingGroup } from './BotProjectBindingGroup'
 import { BotMainProjectSettingsGroup } from '../main-project/BotMainProjectSettingsGroup'
 
 type Update = (updates: BotUpdateParams['updates']) => Promise<Bot | null>
@@ -383,6 +384,7 @@ export function BotSettingsRoot({
           }
         />
       </SettingsInsetGroup>
+      <BotProjectBindingGroup bot={bot} update={update} />
       {/* Local (glass build): the project its Home's Git Graph button opens. */}
       <BotMainProjectSettingsGroup bot={bot} update={update} />
       {tidyUpSupported(bot.agent) ? <ScheduleGroup bot={bot} update={update} open={open} /> : null}

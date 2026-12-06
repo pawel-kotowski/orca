@@ -41,11 +41,13 @@ export async function importAccountChromeCookies(
     const dir = infoCache
       ? pickChromeProfileDir(infoCache, chromeAccountForProfileOwner(owner, label))
       : null
-    const chrome = dir ? detectInstalledBrowsers().find((b) => b.family === 'chrome') : undefined
+    const chrome = dir
+      ? (await detectInstalledBrowsers()).find((b) => b.family === 'chrome')
+      : undefined
     if (!dir || !chrome) {
       return profile
     }
-    const browser = dir === chrome.selectedProfile ? chrome : selectBrowserProfile(chrome, dir)
+    const browser = dir === chrome.selectedProfile ? chrome : await selectBrowserProfile(chrome, dir)
     if (!browser) {
       return profile
     }
