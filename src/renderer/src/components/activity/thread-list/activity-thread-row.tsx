@@ -31,6 +31,7 @@ import { useActivityInboxFactsContext } from '../activity-inbox-facts'
 import { useActivityCardHiddenParts } from '../activity-card-parts'
 import { ActivityThreadWorkers, ActivityWorkerOfTag } from '../activity-thread-workers'
 import { ActivityCompactedMark } from '../activity-compacted-mark'
+import { useBotChatCardTitle } from '../activity-bot-chat-title'
 
 // Stable thread/callback identities let memoized rows skip query, selection and grouping updates.
 export const ActivityThreadRow = React.memo(function ActivityThreadRow({
@@ -73,7 +74,10 @@ export const ActivityThreadRow = React.memo(function ActivityThreadRow({
   const t = useTranslate()
   useUiLanguageRevision()
   const rowCopy = activityThreadRowCopy(thread, t)
-  const { taskTitle, workspaceLabel } = rowCopy
+  const { workspaceLabel } = rowCopy
+  // Why: a bot's chats share its workspace; each card names its chat ("Home Chat", a run's title).
+  const botChatTitle = useBotChatCardTitle(thread, t)
+  const taskTitle = botChatTitle ?? rowCopy.taskTitle
   // Why: a reach-out is the agent telling you something; it leads the card while it waits.
   const reachOut = useActivityInboxFactsContext().reachingOut.get(thread.paneKey)
   const statusLine = reachOut?.message ?? rowCopy.statusLine
@@ -126,7 +130,7 @@ export const ActivityThreadRow = React.memo(function ActivityThreadRow({
         }
       }}
       role="listitem"
-      aria-label={taskTitle}
+      aria-label={botChatTitle ? `${workspaceLabel}: ${botChatTitle}` : taskTitle}
       aria-current={selected ? 'true' : undefined}
       // Why: the project's colour tells the cards apart at a glance.
       style={activityCardTintStyle(projectColor)}
@@ -146,6 +150,7 @@ export const ActivityThreadRow = React.memo(function ActivityThreadRow({
             thread={thread}
             conversation={conversation}
             workspaceLabel={workspaceLabel}
+            chatTitle={botChatTitle}
             agentLabel={agentLabel}
             compactMode={compactMode}
             attentionLine={needsAttention ? statusLine : null}
