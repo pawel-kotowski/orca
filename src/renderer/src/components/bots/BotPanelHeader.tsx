@@ -29,6 +29,7 @@ import { setBotSettingsPlace } from './settings-view/bot-settings-place'
 import { BotPictureButton } from './BotPictureButton'
 import { BotPanelHostLine } from './BotPanelHostLine'
 import { BotMainProjectGitGraphButton } from './main-project/BotMainProjectGitGraphButton'
+import { BotProjectContextChip } from './BotProjectContextChip'
 import { BotRowLineText, useBotRowLine } from './BotRowActivityLine'
 import { BotShareFlow } from './sharing/BotShareFlow'
 import { BotTeamShareDialogHost } from './team-share/BotTeamShareDialogHost'
@@ -187,60 +188,69 @@ export function BotPanelHeader({
   return (
     // Local (glass build): the name and its line wrap whole, never cut short; when they would be
     // squeezed under ~9rem, the buttons move to their own row under them, at the end.
-    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 px-2 pb-1 pt-1 @max-[284px]:gap-x-1.5">
-      <div className="flex min-w-[min(100%,9rem)] flex-1 items-center gap-2.5 @max-[284px]:gap-1.5">
-        <fieldset disabled={offline || readOnly} className="contents">
-          <BotPictureButton
-            bot={bot}
-            picture={picture}
-            avatarClassName="size-9 rounded-[9px] text-base"
-            className="rounded-[9px]"
-          >
-            {/* A down server's bot shows no live state, as its sidebar row doesn't. */}
-            {bot.paused || offline || working ? null : (
-              <span className="absolute -bottom-1 -right-1 flex size-3.5 items-center justify-center rounded-full bg-sidebar">
-                {now.needsYou > 0 || !home ? (
-                  <AgentStateDot state={now.needsYou > 0 ? 'waiting' : 'idle'} title={null} />
-                ) : (
-                  <QuietMark bot={bot} home={home} />
-                )}
-              </span>
-            )}
-          </BotPictureButton>
-        </fieldset>
-        <div className="min-w-0 flex-1">
-          <div className="text-sm font-semibold leading-5 [overflow-wrap:anywhere]">{bot.name}</div>
-          {home ? (
-            <BotNowLine
+    <div>
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 px-2 pb-1 pt-1 @max-[284px]:gap-x-1.5">
+        <div className="flex min-w-[min(100%,9rem)] flex-1 items-center gap-2.5 @max-[284px]:gap-1.5">
+          <fieldset disabled={offline || readOnly} className="contents">
+            <BotPictureButton
               bot={bot}
-              home={home}
-              quiet={quiet}
-              needsYou={now.needsYou}
-              offline={offline}
-            />
-          ) : (
-            <BotPanelHostLine hostId={bot.hostId} offline={offline}>
-              {() => null}
-            </BotPanelHostLine>
+              picture={picture}
+              avatarClassName="size-9 rounded-[9px] text-base"
+              className="rounded-[9px]"
+            >
+              {/* A down server's bot shows no live state, as its sidebar row doesn't. */}
+              {bot.paused || offline || working ? null : (
+                <span className="absolute -bottom-1 -right-1 flex size-3.5 items-center justify-center rounded-full bg-sidebar">
+                  {now.needsYou > 0 || !home ? (
+                    <AgentStateDot state={now.needsYou > 0 ? 'waiting' : 'idle'} title={null} />
+                  ) : (
+                    <QuietMark bot={bot} home={home} />
+                  )}
+                </span>
+              )}
+            </BotPictureButton>
+          </fieldset>
+          <div className="min-w-0 flex-1">
+            <div className="text-sm font-semibold leading-5 [overflow-wrap:anywhere]">
+              {bot.name}
+            </div>
+            {home ? (
+              <BotNowLine
+                bot={bot}
+                home={home}
+                quiet={quiet}
+                needsYou={now.needsYou}
+                offline={offline}
+              />
+            ) : (
+              <BotPanelHostLine hostId={bot.hostId} offline={offline}>
+                {() => null}
+              </BotPanelHostLine>
+            )}
+          </div>
+        </div>
+        <div className="ml-auto flex shrink-0 items-center gap-x-2.5 @max-[284px]:gap-x-1.5">
+          {filter}
+          {readOnly ? null : (
+            <>
+              {/* Local (glass build): the main project's Git Graph, outside the fieldset so it works offline too. */}
+              <BotMainProjectGitGraphButton bot={bot} />
+              <BotPanelHeaderActions
+                bot={bot}
+                offline={offline}
+                folderPath={folderPath}
+                settingsLabel={settingsLabel}
+                openSettings={openSettings}
+              />
+            </>
           )}
         </div>
       </div>
-      <div className="ml-auto flex shrink-0 items-center gap-x-2.5 @max-[284px]:gap-x-1.5">
-        {filter}
-        {readOnly ? null : (
-          <>
-            {/* Local (glass build): the main project's Git Graph, outside the fieldset so it works offline too. */}
-            <BotMainProjectGitGraphButton bot={bot} />
-            <BotPanelHeaderActions
-              bot={bot}
-              offline={offline}
-              folderPath={folderPath}
-              settingsLabel={settingsLabel}
-              openSettings={openSettings}
-            />
-          </>
-        )}
-      </div>
+      <BotProjectContextChip
+        bot={bot}
+        readOnly={readOnly || offline}
+        onOpenBotSettings={openSettings}
+      />
     </div>
   )
 }

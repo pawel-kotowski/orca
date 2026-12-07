@@ -1,5 +1,6 @@
 import { showWorkbenchForBot } from '@/lib/activity-workbench-visibility'
 import { activateAiVaultStructuredSession } from '@/lib/agent-session/open/activate-ai-vault-structured-session'
+import { focusOpenSessionInTwinRow } from '@/lib/agent-session/open/twin-row-session-focus'
 import { cancelPendingBotThreadOpen } from '@/lib/agent-session/open/bot-thread-open-lifecycle'
 import { targetBotChatLatest } from '@/lib/agent-session/open/bot-link-item-target'
 import { botTarget, callBotRpc, type BotOnHost, type BotRef } from '@/lib/bot-hosts'
@@ -96,6 +97,14 @@ export async function openBotChatTab(
   intent: ChatOpenIntent = clickBotOpen()
 ): Promise<boolean> {
   const retry = (): Promise<boolean> => openBotChatTab(bot, sessionId)
+  if (
+    !isBotGroupMemberSession(sessionId) &&
+    !intent.moved() &&
+    focusOpenSessionInTwinRow(folderWorkspaceKey(bot.folderWorkspaceId), sessionId)
+  ) {
+    intent.stop()
+    return true
+  }
   if (isBotGroupMemberSession(sessionId)) {
     const moved = intent.moved()
     intent.stop()
