@@ -20,9 +20,13 @@ function forkStampedV44(path: string): void {
   const raw = new SyncDatabase(path)
   // The peer-run view (and the triggers that read it) name follow_up_of_dispatch_id; the fork's v44
   // build predates them, and every open recreates them after migrate. Every trg_peer_run_* trigger
-  // goes, since upstream keeps adding ones that read the view.
+  // goes, since upstream keeps adding ones that read the view. Upstream's cache-revision triggers
+  // (orch_cache_rev_*, #56890) name dropped columns too; migrate drops and the open recreates them.
   const peerRunTriggers = raw
-    .prepare(`SELECT name FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'trg_peer_run_%'`)
+    .prepare(
+      `SELECT name FROM sqlite_master WHERE type = 'trigger'
+         AND (name LIKE 'trg_peer_run_%' OR name LIKE 'orch_cache_rev_%')`
+    )
     .all() as { name: string }[]
   for (const { name } of peerRunTriggers) {
     raw.exec(`DROP TRIGGER IF EXISTS ${name}`)
