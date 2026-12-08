@@ -20,6 +20,7 @@ import {
 import { openWorkspaceEditorItem } from '@/store/slices/editor/tabs/workspace-editor-item'
 import { runtimeTargetForOwnerEnvironment } from '@/runtime/rpc/targets/runtime-client-target'
 import { translate } from '@/i18n/i18n'
+import { announceGitGraphOpened } from './git-graph-open-event'
 import type { Translate } from '@/i18n/use-translate'
 import { GIT_GRAPH_TAB_CAPABILITY } from '../../../../../shared/source-control/runtime/git-graph-capabilities'
 import { readCachedRuntimeEnvironmentCapability } from '@/runtime/rpc/compatibility/runtime-compatibility-cache'
@@ -156,6 +157,8 @@ export async function openGitGraph(
       undefined,
       targetGroupId
     )
+    // Local (glass build): a graph already shown loads again and fetches (git-graph-open-event.ts).
+    announceGitGraphOpened(worktreeId)
     return true
   }
   state.openFile(

@@ -19,6 +19,10 @@ vi.mock('@/runtime/workspace-layout/frames/runtime-layout-client', async (import
   ).runtimeLayoutClientWithTestFrames(await importOriginal())
 )
 
+// Local (glass build): the tab's open request to a graph already shown (git-graph-open-event.ts).
+const { announceGitGraphOpened } = vi.hoisted(() => ({ announceGitGraphOpened: vi.fn() }))
+vi.mock('./git-graph-open-event', () => ({ announceGitGraphOpened }))
+
 const { useAppStore: store } = await import('@/store/index')
 const { drawTabsFromMain } = await import('@/store/slices/tabs/tabs-drawn-from-main.test-fixture')
 const { openGitGraph } = await import('./git-graph-tab')
@@ -106,4 +110,15 @@ it('places a child graph in the split target when the folder does not show it ye
   expect(
     state.unifiedTabsByWorktree['folder:F'].find((tab) => tab.entityId === `${CHILD}::git-graph`)
   ).toMatchObject({ groupId: splitGroupId })
+})
+
+it('asks a graph that is already open to load again and fetch, and only that one', async () => {
+  await seedFolder()
+  announceGitGraphOpened.mockClear()
+  await open(CHILD)
+  // A new tab mounts and loads by itself; nothing to announce.
+  expect(announceGitGraphOpened).not.toHaveBeenCalled()
+  await open(CHILD)
+  expect(announceGitGraphOpened).toHaveBeenCalledTimes(1)
+  expect(announceGitGraphOpened).toHaveBeenCalledWith(CHILD)
 })

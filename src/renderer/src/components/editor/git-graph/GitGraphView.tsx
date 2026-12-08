@@ -32,6 +32,7 @@ import { useGitGraphRows } from './use-git-graph-rows'
 import { GitGraphList } from './git-graph-list'
 import { useGitGraphThemeColours } from './use-git-graph-theme-colours'
 import { useGitGraphFetch } from './use-git-graph-fetch'
+import { useGitGraphOpenRefresh } from './use-git-graph-open-refresh'
 import { useGitGraphAutoPage } from './use-git-graph-auto-page'
 import { useGitGraphHoverGuard } from './use-git-graph-hover-guard'
 import { GitGraphRowSpacingProvider, useGitGraphRowSpacing } from './git-graph-row-spacing'
@@ -109,6 +110,13 @@ export function GitGraphView({ worktreeId }: { worktreeId: string }): React.JSX.
     ownerTarget,
     // A fetch or Refresh reads the refs and PRs again too (git-graph-pr-cache.ts).
     onFetched: () => prFilter.withPrs(history.refresh)
+  })
+  // Each showing reloads what it shows at once, then fetches and reloads again.
+  useGitGraphOpenRefresh(worktreeId, Boolean(history.worktreePath && ownerTarget), () => {
+    if (history.items.length > 0) {
+      history.refresh()
+    }
+    fetcher.fetch()
   })
   // Branch colours from the terminal theme's palette (Gruvbox's for Paweł).
   const themeColours = useGitGraphThemeColours()
