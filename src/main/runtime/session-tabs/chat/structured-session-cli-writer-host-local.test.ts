@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => ({
 }))
 vi.mock('../../../../shared/app-lifecycle/app-environment', async (original) => ({
   ...(await original<object>()),
-  getAppEnvironment: () => ({ getPath: () => mocks.path })
+  getAppEnvironment: () => ({ getPath: () => mocks.path, isPackaged: () => false })
 }))
 vi.mock('../../../daemon/providers/lifecycle/daemon-provider-state', async (original) => ({
   ...(await original<object>()),
