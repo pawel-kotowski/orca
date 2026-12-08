@@ -29,7 +29,6 @@ import { setBotSettingsPlace } from './settings-view/bot-settings-place'
 import { BotPictureButton } from './BotPictureButton'
 import { BotPanelHostLine } from './BotPanelHostLine'
 import { BotMainProjectGitGraphButton } from './main-project/BotMainProjectGitGraphButton'
-import { BotProjectContextChip } from './BotProjectContextChip'
 import { BotRowLineText, useBotRowLine } from './BotRowActivityLine'
 import { BotShareFlow } from './sharing/BotShareFlow'
 import { BotTeamShareDialogHost } from './team-share/BotTeamShareDialogHost'
@@ -246,11 +245,6 @@ export function BotPanelHeader({
           )}
         </div>
       </div>
-      <BotProjectContextChip
-        bot={bot}
-        readOnly={readOnly || offline}
-        onOpenBotSettings={openSettings}
-      />
     </div>
   )
 }

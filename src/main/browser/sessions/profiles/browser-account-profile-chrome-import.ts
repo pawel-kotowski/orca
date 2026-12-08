@@ -47,7 +47,8 @@ export async function importAccountChromeCookies(
     if (!dir || !chrome) {
       return profile
     }
-    const browser = dir === chrome.selectedProfile ? chrome : await selectBrowserProfile(chrome, dir)
+    const browser =
+      dir === chrome.selectedProfile ? chrome : await selectBrowserProfile(chrome, dir)
     if (!browser) {
       return profile
     }

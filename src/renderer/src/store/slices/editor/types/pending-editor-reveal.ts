@@ -10,12 +10,17 @@ export type PendingEditorReveal = {
   focus?: boolean
   /** true jumps straight to the range instead of the editor's smooth scroll (a tour step). */
   instant?: boolean
+  /** Line and column come from ripgrep, which breaks lines at LF only. */
+  lfPosition?: boolean
   viewStateId?: string
   canApply?: () => boolean
   onApplied?: () => void
 }
 
 export type EditorRevealExtent = Pick<PendingEditorReveal, 'endLine' | 'focus' | 'instant'>
+
+/** A heading a `file.md#heading` link asked the opened markdown view to reveal. */
+export type PendingMarkdownAnchor = { fileId: string; anchor: string }
 
 export type PendingEditorFocusRequest = {
   fileId: string

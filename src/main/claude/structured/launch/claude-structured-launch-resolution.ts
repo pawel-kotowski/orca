@@ -1,17 +1,16 @@
 /* eslint-disable max-lines -- Why: an upstream file at its limit that the local build's patches push a few lines over; the ratchet does not run on local/orca-glass. */
 import { claudeBotSessionOptions } from './claude-bot-session-options'
 import { withSessionMcpToolsEnv } from '../../../mcp-servers/session-mcp-tools'
-import type { ClaudeAccountRecipe } from '../../../../shared/agent-session/lifecycle/accounts/agent-session-acquired-account'
-import { prepareClaudeLaunchAccount, withClaudeLaunchAccountPin } from './claude-launch-account'
+import {
+  followsDesktopClaudeSelection,
+  prepareClaudeLaunchAccount,
+  withClaudeLaunchAccountPin
+} from './claude-launch-account'
 import { activeProviderContext } from '../../../../shared/agent-session/conversation-context/agent-session-provider-context'
 import { getClaudeProfileRouter } from '../../../claude-accounts/profiles/routing/claude-profile-installed-router'
 import { requireLegacyAgentSessionAccountHome } from '../../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
 import { keptClaudeAgentAccountHome } from '../../relay/claude-kept-agent-account'
-import type { Options as ClaudeAgentSdkOptions } from '@anthropic-ai/claude-agent-sdk'
-import {
-  claudeStructuredPermissionOptions,
-  type ClaudePermissionOptions
-} from './claude-structured-permission-options'
+import { claudeStructuredPermissionOptions } from './claude-structured-permission-options'
 import {
   agentSessionProviderHandleKey,
   agentSessionProviderHandleRoot,
@@ -37,16 +36,12 @@ import { CLAUDE_DEFAULT_SETTING_SOURCES, claudeDiscoveryOptions } from './claude
 import { claudeInChromeDefaultArgs } from '../../configuration/claude-in-chrome-default'
 import { claudeConfigDirEnvPatch } from './claude-config-dir-pin'
 import { claudeOwnServerNames } from '../../../bots/bot-tools-claude'
-import type { ReadOnlySessionMode } from '../../../bots/bot-look-around-policy'
 import {
   deliverHostMcpServers,
   noteSessionIgnoresHostMcp
 } from '../../../mcp-servers/session-host-mcp-delivery'
 import { noteClaudeMcpConfigRefused } from '../../../mcp-servers/mcp-agent-problems'
-import type {
-  ClaudeCliFlagCheck,
-  ClaudeCliFlagSupport
-} from '../../cli-capabilities/claude-cli-flag-support'
+import type { ClaudeCliFlagSupport } from '../../cli-capabilities/claude-cli-flag-support'
 import { resolveClaudeLaunchFlags } from './claude-structured-launch-flags'
 import { withNativeChatVisualsEnv } from '../../../native-chat/conversation-files/native-chat-visuals-delivery'
 import { claudeLaunchResumesTranscript } from './claude-structured-launch-home'
@@ -57,30 +52,17 @@ import {
   type AgentSessionRewindFork
 } from '../../../../shared/agent-session/lifecycle/rewind/agent-session-rewind'
 
-export const CLAUDE_SESSION_STATE_EVENTS_ENV = 'CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS'
+import type {
+  ClaudeStructuredLaunch,
+  ClaudeStructuredSdkOptions
+} from './claude-structured-launch-types'
 
-export type ClaudeStructuredSdkOptions = Pick<
-  ClaudeAgentSdkOptions,
-  | 'includePartialMessages'
-  | 'systemPrompt'
-  | 'settingSources'
-  | 'supportedDialogKinds'
-  | 'additionalDirectories'
-  | 'plugins'
-  | 'model'
-  | 'effort'
-  | 'allowDangerouslySkipPermissions'
-  | 'allowedTools'
-  | 'disallowedTools'
-  | 'settings'
-  | 'sessionId'
-  | 'resume'
-  | 'resumeSessionAt'
-  | 'forkSession'
-> &
-  ClaudePermissionOptions & { promptSuggestions?: boolean } & Awaited<
-    ReturnType<typeof claudeBotSessionOptions>
-  >
+export type {
+  ClaudeStructuredLaunch,
+  ClaudeStructuredSdkOptions
+} from './claude-structured-launch-types'
+
+export const CLAUDE_SESSION_STATE_EVENTS_ENV = 'CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS'
 
 /** Replay acknowledgements require an explicit flag; the SDK supplies the other transport flags. */
 export const CLAUDE_STRUCTURED_BASE_OPTIONS: ClaudeStructuredSdkOptions = {
@@ -90,36 +72,6 @@ export const CLAUDE_STRUCTURED_BASE_OPTIONS: ClaudeStructuredSdkOptions = {
   settingSources: [...CLAUDE_DEFAULT_SETTING_SOURCES],
   supportedDialogKinds: [],
   extraArgs: { 'replay-user-messages': null }
-}
-
-export type ClaudeStructuredLaunch = {
-  /** Always Orca's resolved user CLI: the SDK's bundled binaries are excluded from the install. */
-  pathToClaudeCodeExecutable: string
-  prefixArgs?: readonly string[]
-  /** The launch carries grants this run issued; it keeps today's launch and is never relayed. */
-  appBoundGrants?: true
-  account?: ClaudeStructuredInvocation['account']
-  options: ClaudeStructuredSdkOptions
-  cwd: string
-  env?: Record<string, string>
-  envToDelete?: readonly string[]
-  claudeConfigDir: string
-  accountRecipe?: ClaudeAccountRecipe
-  providerSessionId: string
-  /** The previous head leaf, carried into the publication link; never a resume argument. */
-  resumeLeafUuid: string | null
-  /** Whether this launch resumes an existing Claude transcript. */
-  resumesTranscript: boolean
-  /** Version-gated flag and control support of the CLI this launch runs. */
-  cliFlag: ClaudeCliFlagCheck
-  /** Chain identity is independent of whether a transcript exists to resume. */
-  continuesChain: boolean
-  /** The name of the program the user's Command runs, never its arguments; absent for the stock CLI. */
-  configuredProgram?: string
-  /** Chain head replaced by this rewind fork. */
-  forkedFromKey?: string
-  /** The session may only read; its permission requests are refused, never prompted. */
-  readOnly?: ReadOnlySessionMode | null
 }
 
 export type ClaudeStructuredLaunchPartDeps = {
@@ -151,8 +103,8 @@ export function claudeStructuredLaunchPart(
       record,
       (id) => getStructuredAgentSessionHost()?.deps.store.getRecord(id)?.conversationName
     )
-    const accountHome =
-      keptClaudeAgentAccountHome(record) ?? requireLegacyAgentSessionAccountHome(record.accountHome)
+    const keptAccountHome = keptClaudeAgentAccountHome(record)
+    const accountHome = keptAccountHome ?? requireLegacyAgentSessionAccountHome(record.accountHome)
     const router = getClaudeProfileRouter()
     const active = activeProviderContext(record)
     const head = active.head?.handle ?? null
@@ -184,13 +136,20 @@ export function claudeStructuredLaunchPart(
       resolveAuthPolicy: deps.resolveAuthPolicy
     }
     const sources = await resolveClaudeChildEnvSources(envDeps)
+    const followDesktopSelection =
+      !keptAccountHome && (await followsDesktopClaudeSelection(sources.overlay))
     // Overlap the version probe with remaining launch preparation.
     const probeEnv = await claudeProbeEnvAsync(sources)
     const probeLaunch = {
       command: sources.command,
       prefixArgs: sources.prefixArgs,
       cwd,
-      env: await withClaudeLaunchAccountPin(router, probeEnv, accountHome.path)
+      env: await withClaudeLaunchAccountPin(
+        router,
+        probeEnv,
+        accountHome.path,
+        followDesktopSelection
+      )
     }
     const launchFlags = resolveClaudeLaunchFlags(
       { ...deps, prepareVisuals: basis.visuals },
@@ -201,7 +160,8 @@ export function claudeStructuredLaunchPart(
     const profile = await chatProfile.claudeChatLaunchProfileParts(
       deps.launchProfile?.(record.sessionId)
     )
-    const { thinkingDisplayArgs, visuals, promptSuggestions, refused } = await launchFlags
+    const flags = await launchFlags
+    const { thinkingDisplayArgs, visuals, promptSuggestions, refused } = flags
     noteClaudeMcpConfigRefused(refused.mcpConfig)
     // Refused, Orca's servers go nowhere this launch, so no list edit is this chat's.
     noteSessionIgnoresHostMcp(basis.record.sessionId, refused.mcpConfig)
@@ -219,7 +179,13 @@ export function claudeStructuredLaunchPart(
     // --resume fails without a transcript; --session-id collides with an existing one.
     const leafUuid = head && continuesChain ? claudeProviderHandleLeafUuid(head) : null
     const { hasTranscript } = deps
-    const resumeCheck = { router, recordHome: accountHome.path, cwd, hasTranscript }
+    const resumeCheck = {
+      router,
+      recordHome: accountHome.path,
+      cwd,
+      hasTranscript,
+      followDesktopSelection
+    }
     const resumes = async (claudeConfigDir: string): Promise<boolean> =>
       (head !== null || active.pendingClear) &&
       (await claudeLaunchResumesTranscript({
@@ -230,7 +196,8 @@ export function claudeStructuredLaunchPart(
         ephemeral: basis.toolFree
       }))
     // Fixed homes can be checked before the final account-routing recheck.
-    const resumedWithoutRouter = router ? undefined : await resumes(accountHome.path)
+    const resumedWithoutRouter =
+      router || followDesktopSelection ? undefined : await resumes(accountHome.path)
     // Resolve auth after awaited launch preparation; account routing is rechecked below.
     // Claude's agent runs under the terminal daemon wherever it can.
     const tools = await basis.toolServers(true)
@@ -262,6 +229,7 @@ export function claudeStructuredLaunchPart(
         router,
         baseEnv,
         accountHome.path,
+        followDesktopSelection,
         onHost ? router?.accountForLaunch(null, record.location.workspaceId) : null
       ))
     const launchHome = accountRecipe.home
@@ -296,7 +264,7 @@ export function claudeStructuredLaunchPart(
           ...discovery,
           ...chatProfile.claudeChatProfileOptions(
             discovery,
-            await claudeBotSessionOptions(basis, linked.projects, delivered, refused),
+            await claudeBotSessionOptions(basis, linked.projects, delivered, flags),
             profile
           ),
           ...(promptSuggestions ? { promptSuggestions } : {}),

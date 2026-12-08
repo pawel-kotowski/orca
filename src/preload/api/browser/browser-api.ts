@@ -54,6 +54,10 @@ import type {
   BrowserTargetUrlChangedEvent
 } from '../../../shared/browser/guest-lifecycle/browser-guest-events'
 import type {
+  BrowserDataImportRequest,
+  BrowserDataImportResult
+} from '../../../shared/browser/import/browser-data-import-types'
+import type {
   BrowserCertificateFailure,
   BrowserCertificateProceedResult,
   BrowserCookieImportResult,
@@ -224,6 +228,7 @@ export type BrowserApi = {
   sessionImportFromBrowser: (
     args: BrowserProfileCookieImportArgs & { browserFamily: string; browserProfile?: string }
   ) => Promise<BrowserCookieImportResult>
+  sessionImportDataFromBrowser: (args: BrowserDataImportRequest) => Promise<BrowserDataImportResult>
   /** Null when the environment's pages are not client-hosted on this desktop. */
   sessionImportFromBrowserForClientHost: (
     args: BrowserClientHostCookieImportArgs & { browserFamily: string; browserProfile?: string }
@@ -287,6 +292,7 @@ export type BrowserApi = {
 export type DetectedBrowserProfileInfo = {
   name: string
   directory: string
+  account?: string
 }
 
 export type DetectedBrowserInfo = {

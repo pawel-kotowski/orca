@@ -15,7 +15,6 @@ import { Bell } from 'lucide-react'
 import { cn } from '@/lib/class-names'
 import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
 import { useLatchedOpen } from '@/app-shell/root-surfaces/use-latched-open'
-import { resolveWorkspaceGroupBy } from '../../../../../shared/workspace-view/workspace-view-options'
 
 const LazyAgentsSidebarIntroPopoverContent = lazyWithRetry(
   () =>
@@ -54,7 +53,7 @@ const SidebarHeader = React.memo(function SidebarHeader({
   // Subscribe this memoized header to locale changes before using translate().
   useTranslation()
   const sidebarBody = useAppStore((s) => s.sidebarBody ?? 'workspaces')
-  const groupBy = useAppStore(resolveWorkspaceGroupBy)
+  const groupBy = useAppStore((s) => s.groupBy)
   const updateSettings = useAppStore((s) => s.updateSettings)
   const agentsViewActive = sidebarBody === 'agents'
   // Why (local build): only the bell's ring reads these; the badge counts come from the Activity list.
@@ -122,75 +121,71 @@ const SidebarHeader = React.memo(function SidebarHeader({
         ) : undefined
       }
       actions={
-        <>
-          {activityInbox ? null : (
-            <Popover
-              open={introOpen}
-              onOpenChange={(open) => {
-                if (!open) {
-                  acknowledgeIntro()
-                }
-              }}
-            >
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <span className="inline-flex shrink-0">
-                    <PopoverAnchor asChild>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-xs"
-                        className={cn(
-                          'w-8 text-muted-foreground',
-                          agentsViewActive &&
-                            'bg-foreground/10 text-foreground hover:bg-foreground/15 dark:hover:bg-foreground/15'
-                        )}
-                        aria-label={activityLabel}
-                        aria-pressed={agentsViewActive}
-                        aria-describedby={activityBadgeId}
-                        onClick={() => toggleActivityView()}
-                      >
-                        <span className="relative h-5 w-6 shrink-0">
-                          {/* Why: the bell rings while an agent needs you. */}
+        <SidebarHeaderActions
+          onWorkspaceBoardMenuOpenChange={onWorkspaceBoardMenuOpenChange}
+          agentsViewActive={agentsViewActive}
+          inboxShowing={inboxShowing}
+          activityOptionsTarget={activityOptionsTarget}
+          activityBell={
+            activityInbox ? null : (
+              <Popover
+                open={introOpen}
+                onOpenChange={(open) => {
+                  if (!open) {
+                    acknowledgeIntro()
+                  }
+                }}
+              >
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span className="inline-flex shrink-0">
+                      <PopoverAnchor asChild>
+                        <Button
+                          type="button"
+                          variant="ghost-muted"
+                          size="icon-xs"
+                          className={cn(
+                            'relative',
+                            agentsViewActive &&
+                              'bg-foreground/10 text-foreground hover:bg-foreground/15 dark:hover:bg-foreground/15'
+                          )}
+                          aria-label={activityLabel}
+                          aria-pressed={agentsViewActive}
+                          aria-describedby={activityBadgeId}
+                          // Local: the activity button goes straight back to the tabs view (activity-workbench-visibility).
+                          onClick={() => toggleActivityView()}
+                        >
+                          {/* Why (local build): the bell rings while an agent needs you. */}
                           <Bell
-                            className={cn(
-                              'absolute left-0 top-1 size-3',
-                              counts.attention > 0 && 'agent-bell-ring'
-                            )}
+                            className={cn('size-3.5', counts.attention > 0 && 'agent-bell-ring')}
                           />
                           <span
                             id={activityBadgeId}
                             ref={activityBadgeTarget}
                             className="pointer-events-none absolute inset-0"
                           />
-                        </span>
-                      </Button>
-                    </PopoverAnchor>
-                  </span>
-                </TooltipTrigger>
-                <TooltipContent side="bottom" sideOffset={6}>
-                  {activityLabel}
-                  <span ref={activityTooltipTarget} className="block empty:hidden" />
-                </TooltipContent>
-              </Tooltip>
-              {hasOpenedIntro ? (
-                <Suspense fallback={null}>
-                  <LazyAgentsSidebarIntroPopoverContent
-                    introTitleId={introTitleId}
-                    introDescriptionId={introDescriptionId}
-                    onAcknowledge={acknowledgeIntro}
-                  />
-                </Suspense>
-              ) : null}
-            </Popover>
-          )}
-          <SidebarHeaderActions
-            onWorkspaceBoardMenuOpenChange={onWorkspaceBoardMenuOpenChange}
-            agentsViewActive={agentsViewActive}
-            inboxShowing={inboxShowing}
-            activityOptionsTarget={activityOptionsTarget}
-          />
-        </>
+                        </Button>
+                      </PopoverAnchor>
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom" sideOffset={6}>
+                    {activityLabel}
+                    <span ref={activityTooltipTarget} className="block empty:hidden" />
+                  </TooltipContent>
+                </Tooltip>
+                {hasOpenedIntro ? (
+                  <Suspense fallback={null}>
+                    <LazyAgentsSidebarIntroPopoverContent
+                      introTitleId={introTitleId}
+                      introDescriptionId={introDescriptionId}
+                      onAcknowledge={acknowledgeIntro}
+                    />
+                  </Suspense>
+                ) : null}
+              </Popover>
+            )
+          }
+        />
       }
     />
   )

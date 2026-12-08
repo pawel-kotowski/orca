@@ -8,19 +8,39 @@ function observeSpinner(el: HTMLSpanElement): () => void {
   return observeOffscreenAnimation(el)
 }
 
-// CSS compositor rotation avoids JS input-thread work; callers provide size.
-export function AgentWorkingSpinner({ className }: { className?: string }): React.JSX.Element {
+// Why no border or reduced-motion fill (local build): the comet ring is drawn by main.css
+// (`.agent-working-spinner`), and it keeps turning under reduced motion. Only the diameter is set here.
+const BASE_CLASS = 'agent-working-spinner block shrink-0 rounded-full'
+
+// Scale standard diameters with the UI spacing token, including native chat’s size setting.
+const PRESET_CLASS: Record<number, string> = {
+  7: `${BASE_CLASS} size-[7px]`,
+  8: `${BASE_CLASS} size-2`,
+  10: `${BASE_CLASS} size-2.5`,
+  12: `${BASE_CLASS} size-3`,
+  14: `${BASE_CLASS} size-3.5`
+}
+
+/** The one agent "working" mark: an arc over a faint track, rotated on the compositor (CSS) so it
+ *  costs no JS input-thread work. Callers pick only the diameter; stroke and color follow from it. */
+export const AgentWorkingSpinner = React.memo(function AgentWorkingSpinner({
+  size,
+  className
+}: {
+  /** Outer diameter in px at the default UI size. */
+  size: number
+  className?: string
+}): React.JSX.Element {
+  const preset = PRESET_CLASS[size]
   return (
     <span
       ref={observeSpinner}
       onAnimationStart={handleSpinnerAnimationStart}
       data-agent-spinner=""
-      className={cn(
-        // Why no reduced-motion fill (local build): the ring keeps turning. The comet look is all in
-        // main.css (`.agent-working-spinner`).
-        'agent-working-spinner block rounded-full',
-        className
-      )}
+      style={preset === undefined ? { width: size, height: size } : undefined}
+      className={
+        className === undefined ? (preset ?? BASE_CLASS) : cn(preset ?? BASE_CLASS, className)
+      }
     />
   )
-}
+})

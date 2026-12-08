@@ -16,7 +16,12 @@ import {
 
 function message(id: string, order?: number): NativeChatMessage {
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the hook reads only id, role and transcript order.
-  return { id, role: 'assistant', blocks: [], transcriptOrder: order } as unknown as NativeChatMessage
+  return {
+    id,
+    role: 'assistant',
+    blocks: [],
+    transcriptOrder: order
+  } as unknown as NativeChatMessage
 }
 
 describe('terminal chat Find over the whole transcript (local)', () => {

@@ -188,7 +188,6 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
     sessionId: props.sessionId,
     target: props.target,
     activeAgent,
-    pendingSwitch: hostExecution.pendingSwitch,
     controller,
     worktreeId: ownerWorktreeId ?? undefined,
     transportEnabled: provisionalLaunch.transportEnabled
@@ -408,9 +407,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
                   setupFailedInCard={viewState.kind === 'ready' && bot.setupFailed}
                   composerStopControls={bot.stopControls.composer}
                   steerHead={
-                    bot.stopControls.stopping ||
-                    hostExecution.pendingSwitch !== null ||
-                    parity.terminal !== null
+                    bot.stopControls.stopping || parity.terminal !== null
                       ? undefined
                       : submits.queuedMessages.steerHead
                   }
@@ -422,11 +419,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
                     controller: submits.queuedMessages,
                     chatWorktreeId: ownerWorktreeId ?? null,
                     statedFailures: startFailures,
-                    steerHeld:
-                      bot.stopControls.stopping ||
-                      hostHeld ||
-                      hostExecution.pendingSwitch !== null ||
-                      parity.terminal !== null,
+                    steerHeld: bot.stopControls.stopping || hostHeld || parity.terminal !== null,
                     focusComposer,
                     ...parity.queue
                   }}

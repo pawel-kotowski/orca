@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Why: an upstream file at its limit that the local build's patches push a few lines over; the ratchet does not run on local/orca-glass. */
 import type { UsageLimitSweepDeps } from './structured-agent-session-host-background'
 import {
   switchFreeIdentity as attemptIdentity,
@@ -67,12 +68,15 @@ export class StructuredAgentSessionUsageLimitContinue {
     this.timer.unref?.()
     // A newly selected saved account can free a held chat at once.
     this.stopAccounts = this.deps.host.usageLimitAutoContinue?.subscribeAccounts?.(this.tick)
-    let enabled = this.enabled()
+    let prev = `${this.enabled()}:${this.deps.host.usageLimitAutoContinue?.isAutomaticAccountSwitchingOn?.() === true}`
     this.stopSettings = this.deps.host.usageLimitAutoContinue?.subscribe(() => {
-      // Other settings writes change nothing published here.
-      if (this.enabled() !== enabled) {
-        enabled = !enabled
-        this.told.forEach((listener) => listener())
+      const enabled = this.enabled()
+      const next = `${enabled}:${this.deps.host.usageLimitAutoContinue?.isAutomaticAccountSwitchingOn?.() === true}`
+      if (next !== prev) {
+        if (prev.startsWith('true:') !== enabled) {
+          this.told.forEach((listener) => listener())
+        }
+        prev = next
         void this.publishScheduled().catch((error: unknown) =>
           this.deps.host.logger.warn('publishing usage-limit schedules failed', {
             scope: 'usage-limit-continue',
@@ -154,13 +158,26 @@ export class StructuredAgentSessionUsageLimitContinue {
     if (!cut || !this.holds.schedulable(id, cut, this.deps.now())) {
       return undefined
     }
-    return resolvePublishedUsageLimitState({
+    const now = this.deps.now()
+    const hold = this.holds.verdict(id, cut, now)
+    const record = this.deps.host.store.getRecord(id)
+    const published = resolvePublishedUsageLimitState({
       cut,
-      hold: this.holds.verdict(id, cut, this.deps.now()),
-      cancel: this.deps.host.store.getRecord(id)?.usageLimitContinueCancel,
+      hold,
+      cancel: record?.usageLimitContinueCancel,
       attempt: this.attempts.get(id),
       isEligible: () => this.eligible(id, cut)
     })
+    const auto = this.deps.host.usageLimitAutoContinue
+    const canSwitch =
+      cut.chain === 0 && published?.state === 'scheduled' && !published.limitedAccount
+    const earlier =
+      canSwitch && !hold.unknownReset && record?.location.wslDistro === null
+        ? auto?.earliestSwitchResetAt?.(record, now, cut.turnEndedAt)
+        : undefined
+    return earlier && earlier > now && earlier < (published!.continueAt ?? published!.resetsAt)
+      ? { ...published!, switchResetAt: earlier }
+      : published
   }
 
   isSessionCachedOrLoaded = (id: string): boolean => this.deps.sessions.has(id) || this.cold.has(id)
@@ -202,6 +219,26 @@ export class StructuredAgentSessionUsageLimitContinue {
   private continuable = (id: string, cut: HostUsageLimitCut): boolean =>
     !this.disposed && usageLimitCutContinuable(this.deps.host, id, cut)
 
+  private updateCancel = (
+    input: { sessionId: string; turnItemId: string; resetsAt: number },
+    write: (id: string, cut: { turnItemId: string; resetsAt: number }) => Promise<unknown>,
+    allowSwitch = false
+  ): Promise<void> =>
+    this.deps.serialize(input.sessionId, async () => {
+      const read = await this.cold.read(input.sessionId, true)
+      const cut = read && this.holds.withSwitchReset(input.sessionId, read)
+      const switched = allowSwitch && cut?.resetFromSwitch && cut.turnItemId === input.turnItemId
+      if (!cut || (identity(cut) !== identity(input) && !switched)) {
+        return
+      }
+      await write(input.sessionId, { turnItemId: input.turnItemId, resetsAt: input.resetsAt })
+      if (allowSwitch) {
+        const provider = this.deps.host.store.getRecord(input.sessionId)?.provider
+        this.deps.host.usageLimitAutoContinue?.allowSwitchForCut?.(provider, cut.turnEndedAt)
+      }
+      this.deps.publish(input.sessionId)
+    })
+
   cancel = (input: { sessionId: string; turnItemId: string; resetsAt?: number }): Promise<void> => {
     const keyOf = (resetsAt: number | undefined): string =>
       JSON.stringify([input.sessionId, identity({ ...input, resetsAt })])
@@ -213,7 +250,8 @@ export class StructuredAgentSessionUsageLimitContinue {
     keys.forEach((key) => this.cancelling.add(key))
     return this.deps
       .serialize(input.sessionId, async () => {
-        const cut = await this.cold.read(input.sessionId, true)
+        const read = await this.cold.read(input.sessionId, true)
+        const cut = read && this.holds.withSwitchReset(input.sessionId, read)
         const resetsAt = input.resetsAt ?? cut?.resetsAt
         if (!cut || identity(cut) !== identity({ ...input, resetsAt })) {
           return
@@ -231,6 +269,9 @@ export class StructuredAgentSessionUsageLimitContinue {
       .finally(() => keys.forEach((key) => this.cancelling.delete(key)))
   }
 
+  resume = (input: { sessionId: string; turnItemId: string; resetsAt: number }): Promise<void> =>
+    this.updateCancel(input, this.deps.host.store.clearUsageLimitContinueCancel, true)
+
   tick = async (): Promise<void> => {
     if (this.disposed) {
       return
@@ -239,7 +280,6 @@ export class StructuredAgentSessionUsageLimitContinue {
       this.rerun = true
       return
     }
-    // Off, nothing is sent, but an account switch still moves when Continue applies.
     this.running = true
     try {
       const visible = openUsageLimitChats(this.deps.host.store)

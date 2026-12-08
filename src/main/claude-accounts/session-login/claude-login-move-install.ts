@@ -9,10 +9,8 @@ import type {
   ClaudeHostLogins,
   ClaudeLoginMoveResult
 } from '../../../shared/agent-accounts/claude/claude-host-logins'
-import {
-  grantClaudeWorkspaceTrust,
-  resolveLocalClaudeTrustConfig
-} from '../../claude/configuration/claude-folder-trust-file'
+import { grantClaudeWorkspaceTrust } from '../../claude/configuration/claude-folder-trust-file'
+import { resolveLocalClaudeTrustConfigAsync } from '../../claude/configuration/claude-folder-trust-file-async'
 import { holdTerminalInputForLoginMove } from '../../runtime/terminal/input/terminal-input-admission'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import { claudeSessionRecordDirs } from '../../ipc/pty/host-env/live-claude-session-holder'
@@ -120,7 +118,7 @@ function createMover(runtime: MoveRuntime): ClaudeLoginMover {
       return { exists, readable }
     },
     trust: async (configDir, folder) => {
-      const target = resolveLocalClaudeTrustConfig({
+      const target = await resolveLocalClaudeTrustConfigAsync({
         workspacePath: folder,
         env: { ...process.env, CLAUDE_CONFIG_DIR: claudeConfigDirEnv(configDir) },
         claudeAuth: null,

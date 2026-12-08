@@ -315,7 +315,7 @@ export function NativeChatQuestionCard({
             data-native-chat-dock-clip
             data-native-chat-surface="card"
             className={cn(
-              'native-chat-question-card-surface scrollbar-sleek relative z-[1] flex min-h-0 flex-col overflow-y-auto rounded-xl border border-primary/28 bg-chat-canvas bg-[linear-gradient(var(--color-chat-composer-surface),var(--color-chat-composer-surface))]',
+              'native-chat-question-card-surface scrollbar-sleek relative z-[1] flex min-h-0 flex-col overflow-y-auto rounded-xl border border-primary/28 bg-chat-canvas bg-[linear-gradient(var(--chat-composer-surface),var(--chat-composer-surface))]',
               joinedAbove !== null ? 'rounded-t-none' : 'shadow-sm',
               look?.surfaceClassName
             )}

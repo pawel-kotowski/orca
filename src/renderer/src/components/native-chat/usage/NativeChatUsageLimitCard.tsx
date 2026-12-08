@@ -134,6 +134,10 @@ export function NativeChatUsageLimitCard({
   const cancelAutoTime = scheduled
     ? formatCardClock(scheduled.resetsAt, 'components.native-chat.usageLimitActions.cancelAt')
     : null
+  const ownResetTime =
+    resetAt === undefined
+      ? null
+      : formatCardClock(resetAt, 'components.native-chat.usageLimitActions.resumeOnResetAt', true)
   const manualTime = manualAt === undefined ? null : formatCardClock(manualAt, manualCopyKey, true)
   const manualTooltipTime = manualAt === undefined ? null : formatCardClock(manualAt, manualCopyKey)
   const sameTime = scheduled !== null && scheduled.resetsAt === manualAt
@@ -185,6 +189,10 @@ export function NativeChatUsageLimitCard({
     }
   }, [slotKey, detailsShown])
 
+  const shownClockAuto =
+    phase === 'waiting' ? clockAuto : phase === 'unknown' && scheduled ? scheduled : null
+  const showResumeMenu = Boolean(actions?.canAutoSwitch && localSetting && shownClockAuto !== null)
+
   const moreItems: UsageLimitMoreItem[] = [
     ...(actions?.handOff
       ? [
@@ -232,7 +240,8 @@ export function NativeChatUsageLimitCard({
         ]
       : []),
     // In waiting, the pressed clock cancels when both times agree; otherwise More names the later one.
-    ...(scheduled && phase === 'waiting' && !sameTime
+    // When the clock opens the switch-or-reset menu, cancel lives inside that menu instead.
+    ...(scheduled && phase === 'waiting' && !sameTime && !showResumeMenu
       ? [
           {
             key: 'cancel',
@@ -259,9 +268,6 @@ export function NativeChatUsageLimitCard({
         ]
       : [])
   ]
-
-  const shownClockAuto =
-    phase === 'waiting' ? clockAuto : phase === 'unknown' && scheduled ? scheduled : null
 
   return (
     <NativeChatDockJoinedCardFrame {...surface} data-native-chat-usage-card="">
@@ -319,7 +325,11 @@ export function NativeChatUsageLimitCard({
                   <UsageLimitAutoContinueTool
                     auto={shownClockAuto}
                     autoTime={cancelAutoTime ?? autoTime}
+                    ownResetTime={ownResetTime}
+                    canAutoSwitch={showResumeMenu}
                     disabled={!actionable}
+                    closing={closing}
+                    portalOwnerId={portalOwnerId}
                   />
                 ) : null}
               </>
