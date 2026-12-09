@@ -1,4 +1,4 @@
-import { UsageLimitAccountHolds } from '../recovery/structured-agent-session-usage-limit-account-hold'
+import type { UsageLimitAccountHolds } from '../recovery/structured-agent-session-usage-limit-account-hold'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -245,7 +245,10 @@ it.each([
 ])(
   'a usage limit (reset %s, room seen while held %s) the conversation went past gets no Continue',
   async (resetsAt, room) => {
-    const withReset = vi.spyOn(UsageLimitAccountHolds.prototype, 'withSwitchReset')
+    // `withSwitchReset` is an instance field since upstream #60399, so spy on the host's holds.
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: reads the private holds the continue owns.
+    const { holds } = rig.host.usageLimitContinue as unknown as { holds: UsageLimitAccountHolds }
+    const withReset = vi.spyOn(holds, 'withSwitchReset')
     await usageLimit(resetsAt)
     show()
     hold()
