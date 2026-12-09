@@ -1,6 +1,12 @@
-import { describe, expect, it } from 'vitest'
+// @vitest-environment happy-dom
+import { renderHook } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ProjectHostSetupOption } from '@/lib/workspace/creation/project-host-setup-options'
-import { recentComposerRunTarget } from './composer-recent-run-target'
+import {
+  recentComposerRunTarget,
+  rememberComposerRunTarget,
+  useRecentComposerRunTargetFor
+} from './composer-recent-run-target'
 
 const option = (id: string, hostId: string, kind = 'ready'): ProjectHostSetupOption =>
   ({ id, hostId, kind }) as unknown as ProjectHostSetupOption
@@ -27,5 +33,33 @@ describe('recent run target', () => {
     expect(
       recentComposerRunTarget('other', options, { byProject: {}, lastHostId: 'runtime:robo' })
     ).toBeNull()
+  })
+
+  describe('beside the default worktree host setting', () => {
+    afterEach(() => window.localStorage.clear())
+
+    const selectWithDefault = (defaultWorktreeHostId: string | null) => {
+      rememberComposerRunTarget('mos', { id: 'devbox', hostId: 'runtime:devbox' })
+      const select = vi.fn()
+      const target = {
+        composerTargetStore: { initialWorkspaceTarget: undefined, defaultWorktreeHostId },
+        runtimeTargetSelection: {
+          isProjectGroupTarget: false,
+          selectedRepoProjectId: 'mos',
+          selectedProjectHostSetupId: 'local',
+          projectHostSetupOptions: options
+        }
+      }
+      renderHook(() => useRecentComposerRunTargetFor(target, select))
+      return select
+    }
+
+    it('selects the last machine while the setting is Automatic', () => {
+      expect(selectWithDefault(null)).toHaveBeenCalledOnce()
+    })
+
+    it('leaves the machine picked in Settings alone', () => {
+      expect(selectWithDefault('local')).not.toHaveBeenCalled()
+    })
   })
 })

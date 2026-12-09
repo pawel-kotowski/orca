@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Why: an upstream file at its limit that the local build (local/orca-glass) pushes a line over; the ratchet does not run on this branch. */
 import { OrcaRuntimeWithResumeAgentSessionInWorkspace } from './resume-agent-session-in-workspace'
 import { retireReplacedPaneBinding } from '../../../ipc/pty/pane/pane-owner-replacement'
 import { keepStructuredChatHold } from '../../agent-session/ownership/structured-chat-terminal-holds'

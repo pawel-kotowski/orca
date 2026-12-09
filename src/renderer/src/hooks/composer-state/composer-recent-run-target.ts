@@ -84,7 +84,7 @@ export function useRecentComposerRunTarget(input: {
 /** The composer's target state, wired to the hook above. */
 export function useRecentComposerRunTargetFor(
   target: {
-    composerTargetStore: { initialWorkspaceTarget: unknown }
+    composerTargetStore: { initialWorkspaceTarget: unknown; defaultWorktreeHostId: string | null }
     runtimeTargetSelection: {
       isProjectGroupTarget: boolean
       selectedRepoProjectId: string | null
@@ -95,8 +95,10 @@ export function useRecentComposerRunTargetFor(
   select: (selectionKey: string) => void
 ): void {
   const selection = target.runtimeTargetSelection
+  const { initialWorkspaceTarget, defaultWorktreeHostId } = target.composerTargetStore
   useRecentComposerRunTarget({
-    enabled: !target.composerTargetStore.initialWorkspaceTarget && !selection.isProjectGroupTarget,
+    // Why: a default host picked in Settings is explicit; the last machine only fills in for Automatic.
+    enabled: !initialWorkspaceTarget && !defaultWorktreeHostId && !selection.isProjectGroupTarget,
     projectId: selection.selectedRepoProjectId,
     selectedSetupId: selection.selectedProjectHostSetupId,
     options: selection.projectHostSetupOptions,

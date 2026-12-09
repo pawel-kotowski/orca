@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Why: an upstream file at its limit that the local build (local/orca-glass) pushes a line over; the ratchet does not run on this branch. */
 import {
   getRootProjectHeaderKey,
   getRootProjectHeaderOccurrenceKey
