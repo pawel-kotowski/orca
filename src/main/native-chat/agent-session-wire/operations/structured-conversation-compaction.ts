@@ -30,10 +30,7 @@ import {
   conversationCommandFailure,
   type ConversationCommandParams
 } from './structured-conversation-command'
-import {
-  compactionChildWork,
-  conversationCommandBlocked
-} from './structured-conversation-command-admission'
+import { compactionAdmissionBlocked } from './structured-conversation-command-admission'
 import { maybeQueueStructuredAgentSessionSend } from '../delivery/structured-agent-session-queued-messages'
 import { admitStructuredAgentSessionSend } from '../delivery/structured-agent-session-send-admission'
 import type { AgentSessionTurnContext, TurnOutcome } from './structured-agent-session-turns'
@@ -205,17 +202,7 @@ async function commandBlocked(
   ctx: AgentSessionTurnContext
 ): Promise<{ ok: false; refusal: AgentSessionWireRefusal } | null> {
   const record = context.deps.store.requireWritableRecord(ctx.sessionId)
-  const refusal =
-    record &&
-    (await conversationCommandBlocked(
-      ctx,
-      record,
-      compactionChildWork(ctx.agents.capabilities(record.provider), () => ({
-        views: context.readChildWork(ctx.sessionId),
-        open: context.childWorkOpen(ctx.sessionId)
-      })),
-      context.sessions.get(ctx.sessionId)?.child ? undefined : 'at-rest'
-    ))
+  const refusal = record && (await compactionAdmissionBlocked(context, ctx, record))
   return (
     structuredAgentSessionSendBlock(record) ?? (refusal ? { ok: false as const, refusal } : null)
   )
