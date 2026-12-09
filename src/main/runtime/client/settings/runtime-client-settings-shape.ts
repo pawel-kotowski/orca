@@ -25,6 +25,7 @@ import { normalizeNativeChatAppearanceSettings } from '../../../../shared/native
 export type RuntimeClientSettings = Pick<
   GlobalSettings,
   | 'defaultTuiAgent'
+  | 'defaultWorktreeHostId'
   | 'newWorkspaceSetupOnly'
   | 'disabledTuiAgents'
   | 'agentCmdOverrides'
