@@ -5,7 +5,7 @@
 // cursor the terminal chat pages by.
 import { stat } from 'node:fs/promises'
 import type { AgentType } from '../../../shared/agent-status/contracts/agent-status-types'
-import { buildLocaleLowercaseIndex } from '../../../shared/locale-lowercase-index'
+import { findFoldedText } from '../../../shared/locale-lowercase-index'
 import type { NativeChatMessage } from '../../../shared/native-chat/native-chat-types'
 import {
   NATIVE_CHAT_FIND_SEGMENT_BREAK,
@@ -44,7 +44,8 @@ export function terminalChatFindRows(
     rows.push({
       itemId: message.id,
       sequence: sequence!,
-      text: buildLocaleLowercaseIndex(nativeChatFindText(source), false).text
+      // Smart quotes and final sigma fold as upstream's Find does (#61140).
+      text: findFoldedText(nativeChatFindText(source), true)
     })
   }
   return rows.sort((a, b) => a.sequence - b.sequence)
@@ -60,7 +61,7 @@ export function findInTerminalChatRows(
   rows: readonly TerminalChatFindRow[],
   input: NativeChatFindInput
 ): NativeChatFindResult {
-  const folded = buildLocaleLowercaseIndex(input.query, false).text
+  const folded = findFoldedText(input.query, true)
   const countOf = (row: TerminalChatFindRow): number =>
     !folded || folded.includes(NATIVE_CHAT_FIND_SEGMENT_BREAK)
       ? 0

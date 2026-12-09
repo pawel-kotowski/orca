@@ -50,6 +50,16 @@ describe('terminal chat Find over the whole transcript (local)', () => {
     expect(findInTerminalChatRows(rows, { query: 'worker', index: 9 }).match).toBeNull()
   })
 
+  it('matches smart quotes and a final sigma as upstream Find does', () => {
+    const quoted = terminalChatFindRows([
+      message('a3', 50, 'assistant', 'It\u2019s done, \u03bb\u03cc\u03b3\u03bf\u03c2')
+    ])
+    expect(findInTerminalChatRows(quoted, { query: "it's" }).totalMatches).toBe(1)
+    expect(
+      findInTerminalChatRows(quoted, { query: '\u03bb\u03cc\u03b3\u03bf\u03c3' }).totalMatches
+    ).toBe(1)
+  })
+
   it('finds the first hit from the anchor, wrapping to the top', () => {
     expect(
       findInTerminalChatRows(rows, { query: 'deploy', anchor: 30, firstOnly: true }).match

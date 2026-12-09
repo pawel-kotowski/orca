@@ -136,6 +136,8 @@ export function useTerminalNativeChatHostFind({
     }
     return {
       search,
+      // The host folds smart quotes and final sigma (terminal-chat-transcript-find-local.ts).
+      foldSearchVariants: true,
       items,
       liveItems: items,
       openAt,

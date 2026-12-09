@@ -58,9 +58,8 @@ describe('tool sentence rows (local)', () => {
     fireEvent.click(screen.getByRole('button'))
     const code = container.querySelector('pre')
     expect(code?.textContent).toBe('import json\nprint(json.dumps({}))')
-    await waitFor(
-      () => expect(code?.querySelector('span[style*="--syntax-dark"]')).not.toBeNull(),
-      { timeout: 10_000 }
-    )
+    await waitFor(() => expect(code?.querySelector('span[style*="color"]')).not.toBeNull(), {
+      timeout: 10_000
+    })
   })
 })

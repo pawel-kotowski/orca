@@ -1,5 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
-import { loadNodeOniguruma } from './oniguruma-test-harness'
+import { describe, expect, it } from 'vitest'
 import { loadedSyntaxHighlighter, loadSyntaxLanguage } from './syntax-highlighter'
 import { applyTerminalSyntaxThemes } from './syntax-terminal-themes-apply'
 import {
@@ -9,18 +8,16 @@ import {
 } from './syntax-terminal-themes'
 import { terminalSyntaxThemeNames } from '../../components/native-chat/markdown/code/use-native-chat-terminal-syntax-themes'
 
-vi.mock('./oniguruma', () => ({ loadOniguruma: () => loadNodeOniguruma() }))
-
 // Paweł, 2026-11-15: the chat's code in Gruvbox Dark's colours when the terminal theme is Gruvbox Dark.
 describe('terminal syntax themes', () => {
   it('colours code in Gruvbox Dark under the Gruvbox Dark terminal theme, Dark+ otherwise', async () => {
     await expect(loadSyntaxLanguage('typescript')).resolves.toBe('ready')
     const highlight = loadedSyntaxHighlighter('typescript')!
     const keyword = () =>
-      highlight('const x = 1')
+      highlight('const x = 1', 'dark')
         .lines.flat()
         .find((token) => token.content.trim() === 'const')
-    const darkPlus = keyword()?.dark
+    const darkPlus = keyword()?.color
 
     const before = syntaxThemeGeneration()
     await applyTerminalSyntaxThemes({
@@ -29,15 +26,15 @@ describe('terminal syntax themes', () => {
     })
     expect(selectedSyntaxThemes()).toEqual({ light: 'light-plus', dark: 'gruvbox-dark-medium' })
     expect(syntaxThemeGeneration()).toBe(before + 1)
-    const gruvbox = keyword()?.dark
+    const gruvbox = keyword()?.color
     expect(gruvbox).toBeDefined()
     expect(gruvbox?.toLowerCase()).not.toBe(darkPlus?.toLowerCase())
-    // Gruvbox's orange, which its theme gives `const` (storage.type).
-    expect(gruvbox?.toLowerCase()).toBe('#fe8019')
+    // Gruvbox's red, which @pierre/highlights' Gruvbox Dark gives `const` (shiki's gave orange).
+    expect(gruvbox?.toLowerCase()).toBe('#fb4833')
 
     await applyTerminalSyntaxThemes({ light: null, dark: 'Some Unknown Theme' })
     expect(selectedSyntaxThemes()).toEqual({ light: 'light-plus', dark: 'dark-plus' })
-    expect(keyword()?.dark).toBe(darkPlus)
+    expect(keyword()?.color).toBe(darkPlus)
   })
 
   it('matches a plugin theme by its id as well as a built-in theme by its name', () => {

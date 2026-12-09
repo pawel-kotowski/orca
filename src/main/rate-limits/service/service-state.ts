@@ -32,6 +32,8 @@ import type { InactiveClaudeAccount } from '../providers/claude/claude-managed-a
 import type { ClaudeRejectedToken } from '../providers/claude/claude-usage-fetch-options'
 import type { NetworkProxySettings } from '../../../shared/network/network-proxy'
 import { readGrokAuthSession } from '../providers/grok/grok-auth'
+import { CredentialChangeWatcher } from './credential-change-fingerprint'
+import { UsagePollScheduler } from './service-poll-scheduler'
 
 export abstract class RateLimitServiceState {
   protected state: InternalRateLimitState = {
@@ -55,8 +57,9 @@ export abstract class RateLimitServiceState {
   protected copilotAuthConfigured = false
   protected openCodeGoApiKeyConfigured = false
   protected pollInterval: number = DEFAULT_POLL_MS
-  protected timer: ReturnType<typeof setInterval> | null = null
+  protected readonly pollScheduler = new UsagePollScheduler()
   protected deferredStartupRefreshTimer: ReturnType<typeof setTimeout> | null = null
+  protected readonly credentialChangeWatcher = new CredentialChangeWatcher()
   // Coalesce focus/show/restore bursts into provider-throttled retries.
   protected lastActiveFailureRetryAtByProvider: Record<ActiveRateLimitProvider, number> = {
     claude: 0,
@@ -100,6 +103,7 @@ export abstract class RateLimitServiceState {
   protected codexOnlyFetchQueued: false | 'gated' | 'allow-disabled' = false
   protected claudeOnlyFetchQueued: false | 'gated' | 'allow-disabled' = false
   protected grokOnlyFetchQueued = false
+  protected kimiOnlyFetchQueued: false | 'gated' | 'allow-disabled' = false
   protected cursorOnlyFetchQueued = false
   protected copilotOnlyFetchQueued = false
   protected openCodeGoOnlyFetchQueued = false
@@ -236,6 +240,24 @@ export abstract class RateLimitServiceState {
         : previous?.home === home && previous.provenance === provenance
           ? previous
           : { home, provenance }
+  }
+
+  protected advanceConfigHash(
+    hashKey: 'lastOpencodeConfigHash' | 'lastMiniMaxConfigHash' | 'lastZcodeConfigHash',
+    genKey: 'opencodeFetchGeneration' | 'minimaxFetchGeneration' | 'zcodeFetchGeneration',
+    skipped: boolean,
+    nextHash: () => string
+  ): boolean {
+    if (skipped) {
+      return false
+    }
+    const next = nextHash()
+    if (next === this[hashKey]) {
+      return false
+    }
+    this[hashKey] = next
+    this[genKey] += 1
+    return true
   }
 
   protected updateState(next: InternalRateLimitState): void {
