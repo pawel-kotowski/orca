@@ -255,3 +255,19 @@ export function withoutNativeChatVisualDirectiveLines(text: string): string {
  * folder rather than a structured chat's own. A valid session id no structured chat can have.
  */
 export const TERMINAL_CHATS_VISUAL_SESSION_ID = 'orca-terminal-chats'
+
+/** Collect visual filenames referenced outside fenced code blocks in message text. */
+export function collectNativeChatVisualFiles(text: string, out: Set<string>): void {
+  if (!text.includes(NATIVE_CHAT_VISUAL_DIRECTIVE_MARKER)) {
+    return
+  }
+  let fence: string | null = null
+  for (const line of text.split('\n')) {
+    const step = fenceStep(fence, line.replace(/\r$/, ''))
+    fence = step.fence
+    const parsed = step.code ? null : parseNativeChatVisualDirectiveLine(line)
+    if (parsed) {
+      out.add(parsed.file)
+    }
+  }
+}

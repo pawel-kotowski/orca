@@ -165,7 +165,8 @@ export type AgentSessionRecord = AgentSessionProviderSwitchFields & {
   sleptAt?: number
   /** The agent's last `orca move-to-inbox`. */
   reachOut?: AgentReachOut
-  /** When a closed or backgrounded chat was reopened as a tab; restarts quiet-chat close. */
+  /** When the chat last got a tab after having none; restarts quiet-chat close and keeps a finished
+   *  task chat open. */
   reopenedAt?: number
   /** Latest turn edge for lists that must not open conversation history. */
   lastTurn?: AgentSessionLastTurn
