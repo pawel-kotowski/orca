@@ -1,7 +1,8 @@
+/* eslint-disable max-lines -- Why: an upstream file at its limit that the local build's patches push a few lines over; the ratchet does not run on local/orca-glass. */
 import { structuredChatTerminalHold } from '../../../agent-session/ownership/structured-chat-terminal-holds'
 import { structuredAgentSessionSendBlock } from '../../../../native-chat/agent-session-wire/operations/structured-agent-session-send-preparation'
 import {
-  canResumeEvictedIdleWorker,
+  canResumeEvictedIdleChat,
   restoredMailNeedsRunningAgent,
   wakeStructuredMailQueue
 } from './restored-mail-admission'
@@ -300,7 +301,7 @@ export function createStructuredMailboxPointerHost(
                 input.mailboxHandle &&
                 restoredMailNeedsRunningAgent(input.mailboxHandle) &&
                 !running &&
-                !canResumeEvictedIdleWorker(host, input.sessionId, input.mailboxHandle)
+                !canResumeEvictedIdleChat(host, input.sessionId, input.mailboxHandle)
               ) {
                 throw new StructuredMailNoRunningAgentError()
               }

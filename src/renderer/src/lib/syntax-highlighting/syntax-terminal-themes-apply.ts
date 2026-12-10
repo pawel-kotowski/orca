@@ -1,4 +1,4 @@
-import type { Theme } from '@pierre/highlights'
+import type { Theme } from '@pierre/highlights/core'
 import { glassDiagnostic } from '@/lib/glass-diagnostic'
 import { setSelectedSyntaxThemes, shikiThemeForTerminalTheme } from './syntax-terminal-themes'
 

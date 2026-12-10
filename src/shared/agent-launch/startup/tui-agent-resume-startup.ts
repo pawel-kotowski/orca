@@ -13,6 +13,7 @@ import {
   resolveStartupShell,
   type AgentStartupShell
 } from './tui-agent-startup-shell'
+import { withPowerShellCallOperator } from './powershell-call-operator'
 import { TUI_AGENT_CONFIG } from '../catalog/tui-agent-config'
 import type { TuiAgent } from '../catalog/tui-agent'
 import { buildAgentResumeLaunchCommand } from './agent-resume-launch-command'
@@ -21,6 +22,7 @@ import { normalizeRuntimePathForComparison } from '../../file-access/cross-platf
 import { parseWslUncPath } from '../../file-access/wsl-paths'
 import { dropRecordedAgentPermissionArgs } from '../permissions/tui-agent-permission-lift'
 import { claudeResumeAccountEnv } from './claude-resume-account'
+import { claudeResumeFolderPrefix, type ClaudeResumeFolder } from './claude-resume-folder'
 
 export function buildAgentResumeStartupPlan(args: {
   agent: ResumableTuiAgent
@@ -47,6 +49,10 @@ export function buildAgentResumeStartupPlan(args: {
   moveClaudeAccount?: boolean
   /** Claude: start the session's id as a new conversation; it never wrote a transcript. */
   claudeNewSession?: boolean
+  /** Claude only: the folder this one launch runs in, over the pane's selected account. */
+  claudeResumeFolder?: ClaudeResumeFolder
+  /** The shell typing the launch line, by name (`zsh`, `fish`); unset when unknown. */
+  typedLineShell?: string
 }): AgentStartupPlan | null {
   const resumeArgv = args.fork
     ? getAgentForkArgv(args.agent, args.providerSession)
@@ -105,7 +111,12 @@ export function buildAgentResumeStartupPlan(args: {
   const suppressedCommand = suppression.args.length
     ? `${baseCommand.command} ${suppression.args.map((arg) => quoteStartupArg(arg, shell)).join(' ')}`
     : baseCommand.command
-  const resumeCommand = buildAgentResumeLaunchCommand(args.agent, suppressedCommand, argv, shell)
+  // Last step on the agent line, so the head-parsing steps above see the program, not `&`.
+  const agentLaunch = withPowerShellCallOperator(
+    buildAgentResumeLaunchCommand(args.agent, suppressedCommand, argv, shell),
+    args.shell
+  )
+  const resumeCommand = `${claudeResumeFolderPrefix(args.claudeResumeFolder, shell, args.typedLineShell)}${agentLaunch}`
   const agentCwd = args.providerSession.cwd
   const launchCommand =
     agentCwd && args.launchCwd && !args.resumeInLaunchCwd && !isSameFolder(agentCwd, args.launchCwd)

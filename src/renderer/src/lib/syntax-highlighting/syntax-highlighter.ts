@@ -3,8 +3,9 @@ import type {
   Theme,
   isSupportedLanguage as IsSupportedLanguageFn,
   codeToTokens as CodeToTokensFn
-} from '@pierre/highlights'
+} from '@pierre/highlights/core'
 import { BoundedMap } from '../../../../shared/collections/bounded-map'
+import { ensurePierreHighlightsLoaded } from './pierre-highlights-loader'
 import type { SyntaxColorScheme } from './syntax-color-scheme'
 import { selectedSyntaxThemeObject } from './syntax-terminal-themes'
 import { glassDiagnostic } from '@/lib/glass-diagnostic'
@@ -88,11 +89,12 @@ let loadFailureLogged = false
 
 function loadRuntime(): Promise<HighlightsRuntime> {
   runtimePromise ??= Promise.all([
-    import('@pierre/highlights'),
+    import('@pierre/highlights/core'),
+    ensurePierreHighlightsLoaded(),
     import('@pierre/highlights/themes/light-plus'),
     import('@pierre/highlights/themes/dark-plus')
   ])
-    .then(([highlights, lightModule, darkModule]) => {
+    .then(([highlights, , lightModule, darkModule]) => {
       const light = lightModule.default
       const dark = darkModule.default
       return {

@@ -1,4 +1,4 @@
-import type { Theme } from '@pierre/highlights'
+import type { Theme } from '@pierre/highlights/core'
 
 /**
  * Local build (Paweł, 2026-11-15: "make code shown in chat ... gruvbox dark in dark mode ... when i

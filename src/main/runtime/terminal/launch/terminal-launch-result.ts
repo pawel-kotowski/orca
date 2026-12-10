@@ -7,6 +7,7 @@ import type { TuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent
 import { recordFreshLaunch } from './launch-evidence'
 import { recognizeAgentLaunchCommand } from '../../../../shared/agent-launch/startup/agent-command-line-intent'
 import { launchAgentFromCommand } from '../../../../shared/agent-launch/startup/command-launch-agent'
+import { awaitTerminalLaunchPaint } from '../input/terminal-command-paint-record'
 import {
   copySleepingAgentLaunchConfig,
   resolveLaunchCommandPaneAgent,
@@ -103,6 +104,7 @@ export function recordTerminalLaunchMetadata(
     pty.launchCommandAgent = null
     return null
   }
+  awaitTerminalLaunchPaint(pty, command)
   pty.launchCommandAgent = resolveLaunchCommandPaneAgent(command)
   return resolveLaunchedAgent(command, pty.launchAgent)
 }

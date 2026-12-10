@@ -1,7 +1,7 @@
 import { useCallback, useRef, type RefObject } from 'react'
 import { detectLanguage } from '../../../../../../shared/editor-language/editor-language-detect'
 import { getDiffCommentSource } from '@/lib/source-control/review/comments/diff-comment-compat'
-import { joinPath } from '@/lib/path'
+import { joinHostRelativeFilePath } from '@/lib/path'
 import { useAppStore } from '@/store'
 import { openChatVisualTab } from '@/components/native-chat/media/visuals/popout/open-chat-visual-tab'
 import type {
@@ -108,7 +108,7 @@ export function useSourceControlNoteOpening({
       }
       const source = getDiffCommentSource(comment)
       if (source === 'markdown' || source === 'code') {
-        const absPath = joinPath(worktreePath, filePath)
+        const absPath = joinHostRelativeFilePath(worktreePath, filePath)
         const language = detectLanguage(filePath)
         useAppStore.getState().setEditorViewMode(absPath, 'edit')
         if (source === 'markdown') {
@@ -160,7 +160,7 @@ export function useSourceControlNoteOpening({
         return
       }
       // If both diffs lost the file, open changes-mode editor fallback so DiffViewer can consume the reveal request.
-      const absPath = joinPath(worktreePath, filePath)
+      const absPath = joinHostRelativeFilePath(worktreePath, filePath)
       const language = detectLanguage(filePath)
       useAppStore.getState().openFile(
         {
