@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ClaudeManagedAccount } from '../../shared/agent-accounts/managed-account-types'
-import { CLAUDE_WORKSPACE_ACCOUNT_ENV } from '../../shared/claude-workspace-account'
+import { CLAUDE_WORKSPACE_ACCOUNT_ENV } from '../../shared/agent-launch/startup/claude-launch-account-env'
 import type { ClaudeProfileSetupReport } from './profiles/setup/claude-profile-setup'
 import {
   claudeProfileMarkerPath,

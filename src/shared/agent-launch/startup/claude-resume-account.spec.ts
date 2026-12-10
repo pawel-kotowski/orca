@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { CLAUDE_WORKSPACE_ACCOUNT_ENV } from '../../claude-workspace-account'
-import { CLAUDE_RESUME_CONFIG_DIR_ENV, claudeSessionAccountId } from './claude-resume-account'
+import {
+  CLAUDE_RESUME_CONFIG_DIR_ENV,
+  CLAUDE_WORKSPACE_ACCOUNT_ENV
+} from './claude-launch-account-env'
+import { claudeSessionAccountId } from './claude-resume-account'
 import { buildAgentResumeStartupPlan } from './tui-agent-resume-startup'
 
 const ACCOUNT = '0af0bbc3-9253-44e7-8c3a-0bf65e546668'

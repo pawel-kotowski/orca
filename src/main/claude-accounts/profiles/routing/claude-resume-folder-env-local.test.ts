@@ -10,7 +10,7 @@ import {
 } from '../../../../shared/agent-accounts/claude/claude-profile-routing'
 import { withClaudeResumeFolder } from './claude-resume-folder-env'
 import { claudeResumeFolderFor } from './claude-profile-installed-router'
-import { CLAUDE_RESUME_CONFIG_DIR_ENV } from '../../../../shared/agent-launch/startup/claude-resume-account'
+import { CLAUDE_RESUME_CONFIG_DIR_ENV } from '../../../../shared/agent-launch/startup/claude-launch-account-env'
 
 // Local-only test: Orca's own resume after an Orca restart runs a session in the folder it last
 // ran in, not the workspace's account (Paweł, 2026-11-20, after limit-move's moves were undone).

@@ -1,9 +1,6 @@
 import type { GlobalSettings } from './settings/global-settings-types'
 import { getRepoIdFromWorktreeId } from './worktree/id'
 
-/** Names the Claude account one launch asked for; the PTY spawn routes it and never passes it on. */
-export const CLAUDE_WORKSPACE_ACCOUNT_ENV = 'ORCA_CLAUDE_WORKSPACE_ACCOUNT_ID'
-
 export type ClaudeWorkspaceAccountSettings = Partial<
   Pick<
     GlobalSettings,

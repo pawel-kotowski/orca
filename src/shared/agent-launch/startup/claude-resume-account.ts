@@ -1,13 +1,9 @@
-import { CLAUDE_WORKSPACE_ACCOUNT_ENV } from '../../claude-workspace-account'
+import {
+  CLAUDE_RESUME_CONFIG_DIR_ENV,
+  CLAUDE_WORKSPACE_ACCOUNT_ENV
+} from './claude-launch-account-env'
 import type { AgentProviderSessionMetadata } from '../../agent-session/lifecycle/agent-session-resume'
 import { claudeConfigDirFromTranscriptPath } from '../../agent-accounts/claude/claude-session-login'
-
-/**
- * The config folder a resumed Claude session must run in when it is not an Orca-managed account:
- * the host's own folder, or one a box's limit-move or the Slack bot restarted it into
- * (`~/.claude-logins/<name>`). The host's PTY routing applies it (`withClaudeProfileTerminalEnv`).
- */
-export const CLAUDE_RESUME_CONFIG_DIR_ENV = 'ORCA_CLAUDE_RESUME_CONFIG_DIR'
 
 // Why: Claude reports transcript_path under its own CLAUDE_CONFIG_DIR, so a session run on an
 // Orca-managed account names `<orca data>/claude-profiles/<account id>/home/projects/…` even

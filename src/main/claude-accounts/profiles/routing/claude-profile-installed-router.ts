@@ -1,7 +1,9 @@
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { CLAUDE_WORKSPACE_ACCOUNT_ENV } from '../../../../shared/claude-workspace-account'
-import { CLAUDE_RESUME_CONFIG_DIR_ENV } from '../../../../shared/agent-launch/startup/claude-resume-account'
+import {
+  CLAUDE_RESUME_CONFIG_DIR_ENV,
+  CLAUDE_WORKSPACE_ACCOUNT_ENV
+} from '../../../../shared/agent-launch/startup/claude-launch-account-env'
 import { readUserClaudeConfigDir } from '../claude-profile-paths'
 import { usableClaudeResumeFolder, withClaudeResumeFolder } from './claude-resume-folder-env'
 import { isDirectory } from '../claude-profile-homes'
