@@ -7267,7 +7267,8 @@
               }
             },
             "rateLimitResetsAvailable_one": "{{count}} reset available",
-            "rateLimitResetsAvailable_other": "{{count}} resets available"
+            "rateLimitResetsAvailable_other": "{{count}} resets available",
+            "remoteOwnerManagedByDesktop": "Accounts for {{server}} are managed by its host desktop."
           },
           "SshTargetStatusRow": {
             "sshHost": "SSH Host"
@@ -16268,6 +16269,18 @@
           "staleUsage": "Last known usage — the latest refresh failed: {{reason}}",
           "usageLabel": "Usage",
           "noAllowance": "Copilot reported no AI credit allowance for this account."
+        },
+        "RemoteCliUsageAccountsSection": {
+          "signedInOnHost": "Signed in on {{server}}",
+          "grokSubtitle": "Shows Grok CLI usage reported by {{server}}.",
+          "cursorSubtitle": "Shows Cursor plan usage reported by {{server}}.",
+          "copilotSubtitle": "Shows GitHub Copilot AI credit usage reported by {{server}}.",
+          "grokSignedOut": "Not signed in to Grok CLI on {{server}}",
+          "grokSignedOutHelp": "Run grok login on {{server}}, then click Refresh usage here.",
+          "cursorSignedOut": "No Cursor sign-in found on {{server}}",
+          "cursorSignedOutHelp": "Sign in with Cursor IDE or run cursor-agent login on {{server}}, then click Refresh usage here.",
+          "copilotSignedOut": "No GitHub Copilot CLI sign-in found on {{server}}",
+          "copilotSignedOutHelp": "Run copilot login on {{server}}, then click Refresh usage here."
         }
       },
       "right": {
@@ -25228,7 +25241,17 @@
           "position": "position",
           "bold": "bold",
           "bright": "bright",
-          "ansi": "ansi"
+          "ansi": "ansi",
+          "predictive": "predictive",
+          "localEcho": "local echo",
+          "echo": "echo",
+          "remote": "remote",
+          "ssh": "ssh",
+          "latency": "latency",
+          "lag": "lag",
+          "underline": "underline",
+          "dim": "dim",
+          "style": "style"
         },
         "claudeCodeThemeSync": {
           "description": "Claude Code on this computer uses your terminal colors and follows theme changes live, including outside Orca. Turning this off restores your previous Claude Code theme. Picking a theme in Claude Code stops the sync.",
@@ -25911,6 +25934,24 @@
           "mobileSingleUpdateFirst": "needs an Orca update for direct phone access.",
           "mobileSingleCantSave": "can’t save sign-in: {{reason}}"
         }
+      },
+      "TerminalPredictiveEcho": {
+        "allRemoteHosts": "All remote hosts",
+        "modeOffDescription": "Disabled. Every keystroke waits for the remote host to echo back.",
+        "modeAlwaysDescription": "Always predict typing on remote terminals once the prompt confirms echo. Passwords and hidden-cursor screens stay hidden.",
+        "modeAutoDescription": "Predicts typing automatically on high-latency remote terminals and stays off on fast links. Passwords and modals stay hidden.",
+        "title": "Remote predictive local echo",
+        "searchDescription": "Show typed characters immediately in high-latency remote SSH and remote runtime terminals before the host echoes back.",
+        "applyTo": "Apply to",
+        "reset": "Reset",
+        "modeAuto": "Auto",
+        "modeAlways": "Always",
+        "modeOff": "Off",
+        "styleTitle": "Predicted text style",
+        "styleDescription": "How unconfirmed typed characters look on remote terminals until the host confirms them.",
+        "styleUnderline": "Underline",
+        "styleDim": "Dim",
+        "styleNone": "None"
       }
     },
     "agentChildRow": {
