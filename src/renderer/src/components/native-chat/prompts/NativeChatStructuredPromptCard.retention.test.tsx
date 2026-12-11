@@ -4,6 +4,7 @@ import { act, createRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { StructuredPromptItem } from '../../../../../shared/agent-session/view/structured-agent-session-message-projection'
+import { TooltipProvider } from '@/components/ui/tooltip'
 import { NativeChatStructuredPromptCard } from './NativeChatStructuredPromptCard'
 
 const approval: StructuredPromptItem = {
@@ -46,14 +47,16 @@ describe('NativeChatStructuredPromptCard during current-requests retention', () 
     const renderCard = (awaitingAuthority: boolean) =>
       act(() =>
         root.render(
-          <NativeChatStructuredPromptCard
-            prompt={approval}
-            promptResponse={promptResponse}
-            awaitingAuthority={awaitingAuthority}
-            onCancel={onCancel}
-            shouldFocus={false}
-            answerInputRef={createRef<HTMLTextAreaElement>()}
-          />
+          <TooltipProvider>
+            <NativeChatStructuredPromptCard
+              prompt={approval}
+              promptResponse={promptResponse}
+              awaitingAuthority={awaitingAuthority}
+              onCancel={onCancel}
+              shouldFocus={false}
+              answerInputRef={createRef<HTMLTextAreaElement>()}
+            />
+          </TooltipProvider>
         )
       )
 

@@ -4,13 +4,22 @@ import { afterEach, expect, it, vi } from 'vitest'
 import type { AppChromeLayout } from './chrome/use-app-chrome-layout'
 import type { FloatingWorkspacePanelState } from '../components/floating-terminal/workspace/use-floating-workspace-panel'
 
-vi.mock('@/app-shell/startup/lazy-with-retry', () => ({ lazyWithRetry: () => () => null }))
+vi.mock('@/app-shell/startup/lazy-with-retry', () => ({
+  lazyWithRetry: () => () => null,
+  lazyWithPreload: () => Object.assign(() => null, { preload: async () => {} })
+}))
 vi.mock('@/i18n/use-translate', () => ({
   useTranslate: () => (_key: string, fallback: string) => fallback
 }))
 vi.mock('@/store/index', () => ({
-  useAppStore: (select: (state: unknown) => unknown) =>
-    select({ activeModal: null, pendingWorktreeCreations: {} })
+  useAppStore: Object.assign(
+    (select: (state: unknown) => unknown) =>
+      select({ activeModal: null, pendingWorktreeCreations: {} }),
+    {
+      subscribe: () => () => {},
+      getState: () => ({ activeModal: null, pendingWorktreeCreations: {} })
+    }
+  )
 }))
 vi.mock('@/store/plugins/capture/plugin-view-capture', () => ({
   usePluginViewCaptureStore: (select: (state: unknown) => unknown) => select({ capturing: false })

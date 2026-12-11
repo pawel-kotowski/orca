@@ -21,6 +21,13 @@ vi.mock('@/lib/workspace/tabs/activate-tab-and-focus-pane', () => ({
 vi.mock('@/lib/agent-session/structured-agent-session-tab-activation', () => ({
   activateStructuredAgentSessionTab: mocks.activateStructuredAgentSessionTab
 }))
+vi.mock('@/lib/agent-session/open/activate-ai-vault-structured-session', () => ({
+  activateAiVaultStructuredSession: vi.fn()
+}))
+vi.mock('@/lib/agent-session/open/chat-open-intent', () => ({ cancelPendingChatOpen: vi.fn() }))
+vi.mock('@/lib/agent-session/open/bot-thread-open-lifecycle', () => ({
+  cancelPendingBotThreadOpen: vi.fn()
+}))
 vi.mock('@/lib/workspace/activation/worktree-activation', () => ({
   activateAndRevealWorkspace: mocks.activateAndRevealWorkspace
 }))

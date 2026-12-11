@@ -7,7 +7,7 @@ const folderLogin = vi.hoisted(() => ({ current: null as ClaudeFolderLogin | nul
 
 vi.mock('./claude-account-folder', async (importOriginal) => ({
   ...(await importOriginal<typeof ClaudeAccountFolder>()),
-  readClaudeFolderLogin: () => folderLogin.current
+  readClaudeFolderLoginAsync: async () => folderLogin.current
 }))
 
 const { ClaudeAccountRegistration } = await import('./claude-account-registration')
