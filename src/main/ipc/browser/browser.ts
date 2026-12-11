@@ -36,6 +36,10 @@ import {
   registerBrowserPasswordsHandlers,
   type BrowserPasswordsSettingsSource
 } from './browser-passwords-ipc'
+import {
+  registerBrowserSignInImportHandlers,
+  type BrowserSignInImportSettingsSource
+} from './browser-sign-in-import-ipc'
 
 let agentBrowserBridgeRef: AgentBrowserBridge | null = null
 
@@ -52,7 +56,9 @@ export function setAgentBrowserBridgeRef(bridge: AgentBrowserBridge | null): voi
 }
 
 export function registerBrowserHandlers(
-  store: BrowserPasswordsSettingsSource & BrowserMemorySaverSettingsSource
+  store: BrowserPasswordsSettingsSource &
+    BrowserMemorySaverSettingsSource &
+    BrowserSignInImportSettingsSource
 ): void {
   resetLazyGrabModeState()
   ipcMain.removeHandler('browser:registerGuest')
@@ -289,4 +295,5 @@ export function registerBrowserHandlers(
 
   registerLazyBrowserExtensionIpcHandlers()
   registerBrowserPasswordsHandlers(store)
+  registerBrowserSignInImportHandlers(store)
 }

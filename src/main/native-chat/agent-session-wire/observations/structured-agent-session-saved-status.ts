@@ -28,11 +28,14 @@ import {
 } from '../../../../shared/agent-status/contracts/agent-status-field-normalization'
 
 import { isAgentChatPermissionMode } from '../../../../shared/agent-launch/permissions/agent-chat-permission-mode'
+import { isBotGroupMemberSession } from '../../../../shared/bots/bot-group'
+import { quietBotResultText } from '../../../../shared/bot-quiet-result'
 import { sliceAtCodeUnitLimit } from '../../../../shared/text/surrogate-safe-text-slice'
 
 export function savedStructuredAgentSessionStatus(
   record: AgentSessionConversationView,
-  markerAt?: number
+  markerAt?: number,
+  botSession = false
 ): AgentSessionStatusSummary {
   const turn = record.lastTurn
   const at = turn?.at ?? markerAt
@@ -42,6 +45,7 @@ export function savedStructuredAgentSessionStatus(
   const interactionMode = record.options?.interactionMode
   const providerSession = structuredAgentSessionProviderSessionMetadata(record)
   const launchDirectory = agentSessionPinnedLaunchDirectory(record)
+  const reply = turn?.reply && (botSession ? quietBotResultText(turn.reply).trim() : turn.reply)
   return {
     sessionId: record.sessionId,
     workspaceId: record.location.workspaceId,
@@ -49,7 +53,7 @@ export function savedStructuredAgentSessionStatus(
     status: turn || markerAt !== undefined ? 'idle' : null,
     latestPrompt: turn?.prompt ?? '',
     runtimePermission: null,
-    ...(turn?.reply ? { lastAssistantMessage: turn.reply } : {}),
+    ...(reply ? { lastAssistantMessage: reply } : {}),
     ...(outcome ? { turnOutcome: outcome } : {}),
     ...(at !== undefined ? { statusStartedAt: at } : {}),
     ...(turn?.turnStartedAt !== undefined ? { turnStartedAt: turn.turnStartedAt } : {}),
@@ -162,25 +166,34 @@ export type SavedStructuredStatusGroup = (
 ) => void
 
 export function createSavedStructuredStatusGroup(
-  isOpen: (id: string) => boolean,
+  readDeps: () => {
+    sessions: ReadonlyMap<string, unknown>
+    statusSink?: () => StructuredAgentSessionStatusSink | undefined
+    isBotHome?: (workspaceId: string) => boolean
+  },
   published: Map<string, StatusPublication>,
   sink: (
     summary: AgentSessionStatusSummary,
     location: AgentSessionExecutionLocation,
     publisher?: StructuredAgentSessionStatusPublisher
   ) => void,
-  broadcast: (event: AgentSessionStatusEvent) => void,
-  readSink: () => StructuredAgentSessionStatusSink | undefined
+  broadcast: (event: AgentSessionStatusEvent) => void
 ): SavedStructuredStatusGroup {
   const publish = (
     record: AgentSessionConversationView,
     markerAt?: number,
     publisher?: StructuredAgentSessionStatusPublisher
   ): void => {
-    if (isOpen(record.sessionId) || published.has(record.sessionId)) {
+    const deps = readDeps()
+    if (deps.sessions.has(record.sessionId) || published.has(record.sessionId)) {
       return
     }
-    const summary = savedStructuredAgentSessionStatus(record, markerAt)
+    const summary = savedStructuredAgentSessionStatus(
+      record,
+      markerAt,
+      deps.isBotHome?.(record.location.workspaceId) === true ||
+        isBotGroupMemberSession(record.sessionId)
+    )
     published.set(record.sessionId, { summary, firstInputSubmissionKey: null })
     if (summary.status !== null) {
       sink(summary, record.location, publisher)
@@ -188,13 +201,13 @@ export function createSavedStructuredStatusGroup(
     broadcast({ type: 'status', session: summary })
   }
   return (visit) => {
-    const sink = readSink()
+    const statusSink = readDeps().statusSink?.()
     const run = (publisher?: StructuredAgentSessionStatusPublisher): void =>
       visit((record, markerAt) => publish(record, markerAt, publisher))
-    if (sink?.withSavedStatusGroup) {
-      sink.withSavedStatusGroup(run)
+    if (statusSink?.withSavedStatusGroup) {
+      statusSink.withSavedStatusGroup(run)
     } else {
-      run(sink)
+      run(statusSink)
     }
   }
 }

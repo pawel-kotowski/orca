@@ -4,6 +4,7 @@
 // and the agent's own transcript stay.
 import { chatLaunchProfiles } from '../launch-profiles/chat-launch-profiles'
 import { chatScratchInheritance } from '../launch-profiles/chat-scratch-inheritance'
+import { dropMcpAppModelContext } from '../mcp-apps/mcp-app-model-context'
 import type { AgentSessionRecord } from '../../../shared/agent-session/lifecycle/agent-session-record'
 import { isOrcaSessionId } from '../../../shared/agent-session/identity/orca-session-address'
 import { isBotGroupMemberSession } from '../../../shared/bots/bot-group'
@@ -285,6 +286,7 @@ export async function deleteOrcaChat(
     chatScratchInheritance().delete(record.sessionId)
     // An agent the terminal host still keeps for it (or its kept output) goes with it.
     dropListedProviderRelay(record.sessionId)
+    dropMcpAppModelContext(record.sessionId)
   }
   // Remove Orca-owned per-chat files sequentially in the background to bound filesystem concurrency.
   void (async () => {

@@ -18,6 +18,8 @@ export const STRUCTURED_AGENT_SESSION_METHOD_TIMEOUT_MS: ReadonlyMap<string, num
   ['agentSession.terminalHandover', 195_000],
   // It sets up the account's folder first.
   ['agentSession.setClaudeAccount', 120_000],
+  // Claude may ask the person first; the host gives up on the call after five minutes.
+  ['agentSession.mcpAppCallTool', 310_000],
   ['agentSession.restartContinue', AGENT_SESSION_RESTART_CONTINUE_TIMEOUT_MS],
   // The host's own launch continuation runs the same starts before it answers.
   ['agentSession.restartLaunchSettled', AGENT_SESSION_RESTART_CONTINUE_TIMEOUT_MS]

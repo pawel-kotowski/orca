@@ -32,6 +32,7 @@ import { useAppStore } from '@/store'
 import { nativeChatSoleCallAsLine } from '../../../../../../shared/native-chat/settings/native-chat-appearance-settings'
 import { NativeChatBrowserRunPageButton } from './NativeChatBrowserPageButton'
 import { NativeChatImageAttachments } from '../../media/images/NativeChatImageAttachments'
+import { NativeChatMcpApps } from '../../mcp-apps/NativeChatMcpApps'
 import { nativeChatToolRunViewedImages } from '../../../../../../shared/native-chat/tools/native-chat-tool-viewed-images'
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
 
@@ -266,6 +267,7 @@ export function NativeChatToolRun({
         runtimeContext={runtimeContext}
         className="mb-0 mt-1"
       />
+      <NativeChatMcpApps blocks={headerBlocks} />
       <NativeChatExpandable open={open && showsHeader}>
         <NativeChatToolRunMemberList
           blocks={blocks}
