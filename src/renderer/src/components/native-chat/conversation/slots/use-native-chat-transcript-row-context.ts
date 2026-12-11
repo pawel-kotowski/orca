@@ -35,7 +35,6 @@ export function useNativeChatTranscriptRowContext({
   onToggleExpandedTurn,
   onOpenSubagent,
   onScrollMessageToTop,
-  readerAtEnd,
   onRevealDiff
 }: NativeChatTranscriptRowContextInput): NativeChatTranscriptRowContext {
   // Why: "Show every tool step" opens each run the same way an expand request does.
@@ -59,7 +58,6 @@ export function useNativeChatTranscriptRowContext({
       onToggleExpandedTurn,
       onOpenSubagent,
       onScrollMessageToTop,
-      readerAtEnd,
       onRevealDiff
     }),
     [
@@ -77,7 +75,6 @@ export function useNativeChatTranscriptRowContext({
       runtimeContext,
       structuredAttachments,
       onScrollMessageToTop,
-      readerAtEnd,
       taskListPredecessors,
       onOpenSubagent,
       onToggleExpandedTurn

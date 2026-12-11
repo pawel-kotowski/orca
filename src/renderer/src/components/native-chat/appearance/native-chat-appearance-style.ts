@@ -40,12 +40,12 @@ export const NATIVE_CHAT_APPEARANCE_ROOT_CLASS = 'native-chat-appearance bg-chat
  * A subagent sheet's header already tops its transcript, so it pads like the sheet's body.
  * Its `@container` lets wide markdown blocks size against the whole transcript.
  */
-export function nativeChatTranscriptOuterClass(railVisible: boolean, inSheet = false): string {
+export function nativeChatTranscriptOuterClass(inSheet = false): string {
   if (inSheet) {
     return '@container overflow-x-clip px-4 py-3'
   }
   // The end keeps room for the worker chip floating over it (0 without one).
-  return `@container native-chat-transcript-inset overflow-x-clip pt-10 pb-[calc(var(--spacing)*8+var(--native-chat-worker-chip-room,0px))] ${railVisible ? 'px-9' : 'px-3 sm:px-4'}`
+  return '@container native-chat-transcript-inset overflow-x-clip px-3 sm:px-4 pt-10 pb-[calc(var(--spacing)*8+var(--native-chat-worker-chip-room,0px))]'
 }
 export const NATIVE_CHAT_TRANSCRIPT_COLUMN_CLASS =
   'mx-auto flex w-full max-w-(--chat-content-max-width) flex-col gap-4 px-[5px]'

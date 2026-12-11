@@ -33,12 +33,7 @@ import {
   listAppRuntimeEnvironments,
   type ListRuntimeEnvironments
 } from './shell-editor-ssh-host'
-import {
-  isLocallyOwned,
-  localFileUriPath,
-  resolveOwnedPathTarget,
-  validateLocalPathTarget
-} from './shell-owned-path-target'
+import { localFileUriPath, resolveOwnedPathTarget } from './shell-owned-path-target'
 import { openUrlInChromeProfile, parseChromeProfileAccount } from '../../chrome/chrome-profile-link'
 import { inspectLinkedFile } from './linked-file-inspection'
 import { registerShellPathExistenceHandlers } from './shell-path-existence-handlers'
@@ -131,10 +126,8 @@ async function openWithSystemDefault(
   textInEditor: boolean,
   location?: RuntimeFileOpenPosition
 ): Promise<ShellOpenFileResult> {
-  if (!isLocallyOwned(ownerHostId)) {
-    return 'failed'
-  }
-  const target = await validateLocalPathTarget(pathValue, undefined, store)
+  // Why owned resolution: a WSL host's file opens in place through its `\\wsl.localhost` share (D5).
+  const target = await resolveOwnedPathTarget(pathValue, ownerHostId, store)
   if (!target.ok) {
     return 'failed'
   }

@@ -32,6 +32,7 @@ export function NativeChatStructuredPromptCard({
   promptResponse,
   collapse,
   stripTakesFocus = false,
+  awaitingAuthority = false,
   onCancel,
   shouldFocus,
   answerInputRef,
@@ -45,6 +46,8 @@ export function NativeChatStructuredPromptCard({
   collapse?: ReturnType<typeof useStructuredPromptCollapse>
   /** No message box shows below the fold (a subagent's view is open), so the strip takes focus. */
   stripTakesFocus?: boolean
+  /** True while history stands in for the host's first currentRequests answer: keep card mounted, disable actions. */
+  awaitingAuthority?: boolean
   declineReply?: NativeChatApprovalDeclineReply
   onCancel: () => void
   shouldFocus: boolean
@@ -73,8 +76,8 @@ export function NativeChatStructuredPromptCard({
   const stripStandsAlone = stripTakesFocus || !collapse
   const common = {
     memoryKey: promptKey,
-    isSubmitting: promptResponse.holds(prompt),
-    onCancel,
+    isSubmitting: awaitingAuthority || promptResponse.holds(prompt),
+    onCancel: awaitingAuthority ? () => {} : onCancel,
     onCollapse: fold.collapse,
     shouldFocus: shouldFocus && !collapsed
   }
@@ -89,8 +92,14 @@ export function NativeChatStructuredPromptCard({
       <NativeChatApprovalCard
         {...common}
         approval={approval}
-        onChoose={(optionId) => void promptResponse.respond(prompt, { kind: 'option', optionId })}
-        declineWords={declineWords}
+        onChoose={(optionId) =>
+          awaitingAuthority || void promptResponse.respond(prompt, { kind: 'option', optionId })
+        }
+        declineWords={
+          declineWords && awaitingAuthority
+            ? { ...declineWords, disabled: true, onSend: () => {} }
+            : declineWords
+        }
       />
     )
   } else {
@@ -101,7 +110,7 @@ export function NativeChatStructuredPromptCard({
       <NativeChatStructuredQuestionCard
         {...common}
         questions={questions}
-        onAnswer={(response) => void promptResponse.respond(prompt, response)}
+        onAnswer={(response) => awaitingAuthority || void promptResponse.respond(prompt, response)}
         // Detached while collapsed so a paste cannot edit the hidden draft.
         answerInputRef={collapsed ? undefined : answerInputRef}
         joinedAbove={joinsCard ? joined : null}

@@ -379,6 +379,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
                   promptResponse={promptResponse}
                   collapse={parity.promptCollapse}
                   stripTakesFocus={!composerShown}
+                  awaitingAuthority={controller.awaitingPromptAuthority}
                   declineReply={{ send: transport.send, sessionId: props.sessionId, agentLabel }}
                   onCancel={() => cancelStructuredPrompt(controller, prompt)}
                   shouldFocus={!promptsUnanswerable && props.isVisible && props.isFocusedGroup}

@@ -13,11 +13,15 @@ export const ORIGIN_REMOTE_URL = 'git@example.com:group/repo.git'
 export const ORIGIN_HEAD_COMPONENT = reviewHeadRemoteRefComponent('origin', ORIGIN_REMOTE_URL)
 import type { OrcaRuntimeService as OrcaRuntimeServiceConstructor } from '../orca-runtime'
 import { setWorktreeWatcherRemoval } from '../../workspaces/removal/worktree-watcher-removal'
-import { _resetWorktreeCatalogOwnerForTests } from '../../workspaces/catalog/repo-worktree-catalog-owner'
+import { retireObsoleteWorktreeCatalogs } from '../../workspaces/catalog/repo-worktree-catalog-owner'
+import { setWorktreeCatalogRouteResolver } from '../../workspaces/catalog/repo-worktree-catalog-route'
 
 // Each runtime case once had private scan caches; the process-wide catalog owner starts unobserved instead.
 beforeEach(() => {
-  _resetWorktreeCatalogOwnerForTests()
+  // No route is live, so every owner a previous runtime in this worker left behind retires.
+  setWorktreeCatalogRouteResolver(() => null)
+  retireObsoleteWorktreeCatalogs()
+  setWorktreeCatalogRouteResolver(null)
 })
 
 type TestMock = Mock

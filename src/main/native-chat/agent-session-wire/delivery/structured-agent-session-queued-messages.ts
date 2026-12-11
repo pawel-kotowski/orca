@@ -16,6 +16,7 @@ import { AgentSessionJournalError } from '../../agent-session-journal/writing/jo
 import type { AgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-record'
 import { QUEUED_MESSAGE_PAUSED_SEND_FAILED } from '../../../../shared/agent-session/requests/agent-session-queued-message-wire'
 import { structuredChatTerminalHold } from '../../../runtime/agent-session/ownership/structured-chat-terminal-holds'
+import { BotFailureError } from '../../../../shared/bots/bot-failure-copy'
 import { admitQueuedMessage } from './structured-agent-session-queued-mail'
 import type { AgentJournalMessageItem } from '../../../../shared/agent-session/journal/agent-session-journal-types'
 export { maybeQueueStructuredAgentSessionSend } from './structured-agent-session-send-admission'
@@ -147,11 +148,16 @@ export class StructuredAgentSessionQueuedMessageDrain {
       }
     )
     if (result.kind === 'needs-admission') {
-      // A card the guard refuses is held as a failed send.
-      await journal.queuedMessages.hold({
-        messageIds: [result.messageId],
-        reason: QUEUED_MESSAGE_PAUSED_SEND_FAILED
-      })
+      // A card whose turn ended for good returns as stopped; any other refusal is held as a failed send.
+      const turnEnded =
+        refused?.error instanceof BotFailureError &&
+        refused.error.data.botFailure.code === 'groupTurnInactive'
+      await (turnEnded
+        ? journal.queuedMessages.returnStopped([result.messageId])
+        : journal.queuedMessages.hold({
+            messageIds: [result.messageId],
+            reason: QUEUED_MESSAGE_PAUSED_SEND_FAILED
+          }))
       throw refused?.error ?? new Error('queued message was not admitted')
     }
     if (result.kind === 'claimed') {

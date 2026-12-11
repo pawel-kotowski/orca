@@ -9,7 +9,7 @@ import {
   CLAUDE_PROFILE_POINTER_ENV
 } from '../../../../shared/agent-accounts/claude/claude-profile-routing'
 import { withClaudeResumeFolder } from './claude-resume-folder-env'
-import { claudeResumeFolderFor } from './claude-profile-installed-router'
+import { claudeResumeFolderFor } from './claude-profile-terminal-env'
 import { CLAUDE_RESUME_CONFIG_DIR_ENV } from '../../../../shared/agent-launch/startup/claude-launch-account-env'
 
 // Local-only test: Orca's own resume after an Orca restart runs a session in the folder it last

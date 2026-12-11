@@ -13,11 +13,11 @@ import {
   ClaudeProfileRouter,
   type ClaudeProfileRouterSettings
 } from './profiles/routing/claude-profile-router'
+import { installClaudeProfileRouter } from './profiles/routing/claude-profile-installed-router'
 import {
   claudeSpawnSelectionTarget,
-  installClaudeProfileRouter,
   withClaudeProfileTerminalEnv
-} from './profiles/routing/claude-profile-installed-router'
+} from './profiles/routing/claude-profile-terminal-env'
 
 vi.mock('../startup/shell-environment/login-shell-environment', () => ({
   resolveLoginShellEnvironment: () => Promise.resolve({})

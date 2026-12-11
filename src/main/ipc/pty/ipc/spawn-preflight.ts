@@ -2,7 +2,7 @@ import {
   claudeResumeFolderFor,
   claudeSpawnSelectionTarget,
   withClaudeProfileTerminalEnv
-} from '../../../claude-accounts/profiles/routing/claude-profile-installed-router'
+} from '../../../claude-accounts/profiles/routing/claude-profile-terminal-env'
 import { mintPtySessionId } from '../../../daemon/sessions/pty-session-id'
 import { LocalPtyProvider } from '../../../providers/local-pty/local-pty-provider'
 import {
