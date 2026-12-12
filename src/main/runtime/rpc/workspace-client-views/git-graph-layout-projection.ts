@@ -14,11 +14,16 @@ export function readsGitGraph(capabilities?: readonly string[]): boolean {
   return capabilities?.includes(GIT_GRAPH_TAB_CAPABILITY) === true
 }
 
-export function projectGitGraphLayout(layout: PublishedWorkspaceLayout): PublishedWorkspaceLayout {
+export function projectGitGraphLayout(
+  layout: PublishedWorkspaceLayout,
+  // Local: chat-visual tabs are hidden from old clients beside git-graph.
+  hiddenKinds: ReadonlySet<PublishedWorkspaceLayout['tabs'][number]['kind']> = new Set([
+    'git-graph',
+    'chat-visual'
+  ])
+): PublishedWorkspaceLayout {
   const hidden = new Set(
-    layout.tabs
-      .filter((tab) => tab.kind === 'git-graph' || tab.kind === 'chat-visual')
-      .map((tab) => tab.id)
+    layout.tabs.filter((tab) => hiddenKinds.has(tab.kind)).map((tab) => tab.id)
   )
   if (!hidden.size) {
     return layout
@@ -39,9 +44,13 @@ export function projectGitGraphLayout(layout: PublishedWorkspaceLayout): Publish
 }
 
 // Re-diff whole projected layouts: a delta alone may omit the group a hidden tab made empty.
-export function createGitGraphFrameProjection() {
+export function createGitGraphFrameProjection(
+  hiddenKinds: ReadonlySet<PublishedWorkspaceLayout['tabs'][number]['kind']> = new Set([
+    'git-graph'
+  ])
+) {
   const presence = new WeakMap<PublishedLayoutRecords['tabs'], boolean>()
-  const hasGraph = (records: PublishedLayoutRecords | undefined): boolean => {
+  const hasHidden = (records: PublishedLayoutRecords | undefined): boolean => {
     if (!records) {
       return false
     }
@@ -49,7 +58,7 @@ export function createGitGraphFrameProjection() {
     if (cached !== undefined) {
       return cached
     }
-    const found = records.tabs.some((tab) => tab.kind === 'git-graph' || tab.kind === 'chat-visual')
+    const found = records.tabs.some((tab) => hiddenKinds.has(tab.kind))
     presence.set(records.tabs, found)
     return found
   }
@@ -68,12 +77,12 @@ export function createGitGraphFrameProjection() {
           ...frame,
           workspaces: frame.workspaces.map(({ key, layout }) => {
             layouts.set(key, splitPublishedLayout(layout))
-            return { key, layout: projectGitGraphLayout(layout) }
+            return { key, layout: projectGitGraphLayout(layout, hiddenKinds) }
           })
         }
       case 'workspace':
         layouts.set(frame.key, splitPublishedLayout(frame.layout))
-        return { ...frame, layout: projectGitGraphLayout(frame.layout) }
+        return { ...frame, layout: projectGitGraphLayout(frame.layout, hiddenKinds) }
       case 'records':
         return {
           ...frame,
@@ -88,14 +97,16 @@ export function createGitGraphFrameProjection() {
                 ? splitPublishedLayout(change.layout)
                 : applyPublishedLayoutRecordChanges(before!, change)
             layouts.set(change.key, after)
-            if (!hasGraph(before) && !hasGraph(after)) {
+            if (!hasHidden(before) && !hasHidden(after)) {
               return [change]
             }
-            const projected = projectGitGraphLayout(joinPublishedLayout(after))
+            const projected = projectGitGraphLayout(joinPublishedLayout(after), hiddenKinds)
             const diff = diffPublishedLayouts(
               change.key,
               before
-                ? indexPublishedLayout(projectGitGraphLayout(joinPublishedLayout(before)))
+                ? indexPublishedLayout(
+                    projectGitGraphLayout(joinPublishedLayout(before), hiddenKinds)
+                  )
                 : null,
               indexPublishedLayout(projected),
               projected

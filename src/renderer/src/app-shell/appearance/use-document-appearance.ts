@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react'
-import { useShallow } from 'zustand/react/shallow'
+import { useShallow } from '@/store/shallow'
 import { buildAppFontFamily } from '@/app-shell/appearance/app-font-family'
 import { applyCodeFontSmoothing } from '@/lib/editor/appearance/code-font-smoothing'
 import { applyMarkdownCodeFontFamily } from '@/lib/editor/appearance/markdown-code-font'
@@ -72,7 +72,10 @@ export function useDocumentAppearance(): void {
   // a background this build cannot paint; it must drop to no image, never reach CSS.
   const registeredBackground = pluginTheme?.background
   const pluginBackground = useMemo(
-    () => tolerantPluginThemeBackgroundRegistration.parse(registeredBackground),
+    () =>
+      registeredBackground === undefined
+        ? undefined
+        : tolerantPluginThemeBackgroundRegistration.parse(registeredBackground),
     [registeredBackground]
   )
   // Why per-theme aware: a plugin theme that ships its own background (e.g. Dusk Brown/Green)
@@ -93,7 +96,7 @@ export function useDocumentAppearance(): void {
 
   const sidebarTint = useAppStore(
     useShallow((s) =>
-      s.settings
+      s.settings?.leftSidebarAppearanceMode === 'tinted'
         ? {
             leftSidebarAppearanceMode: s.settings.leftSidebarAppearanceMode,
             leftSidebarTintColor: s.settings.leftSidebarTintColor,

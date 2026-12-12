@@ -1,3 +1,5 @@
+import { pathSpellingMatcher } from '../../../../../../shared/git/status/git-path-decoration'
+import { lazyWorktreeHostFoldsUnicodeSpellings } from '@/runtime/hosts/platform/worktree-host-folds-unicode-spellings'
 import {
   useDiffCommentView,
   useOwnedDiffCommentTarget
@@ -39,6 +41,7 @@ import {
   getMonacoMarkdownSelectionAnnotationTarget,
   type MonacoMarkdownSelectionAnnotationTarget
 } from './monaco-markdown-selection-annotation'
+import { appStoreActions } from '@/store/actions'
 
 export type MarkdownCommentPopoverState = Omit<
   MonacoMarkdownSelectionAnnotationTarget,
@@ -90,15 +93,19 @@ export function useMonacoMarkdownAnnotations(params: {
     worktreeId,
     noteSource
   )
-  const addDiffComment = useAppStore((s) => s.addDiffComment)
-  const deleteDiffComment = useAppStore((s) => s.deleteDiffComment)
-  const updateDiffComment = useAppStore((s) => s.updateDiffComment)
+  const addDiffComment = appStoreActions.addDiffComment
+  const deleteDiffComment = appStoreActions.deleteDiffComment
+  const updateDiffComment = appStoreActions.updateDiffComment
   const scrollToDiffCommentId = useAppStore((s) => s.scrollToDiffCommentId)
-  const setScrollToDiffCommentId = useAppStore((s) => s.setScrollToDiffCommentId)
+  const setScrollToDiffCommentId = appStoreActions.setScrollToDiffCommentId
 
   const markdownComments = useMemo<DecoratedDiffComment[]>(() => {
+    const matchesPath = pathSpellingMatcher(
+      relativePath,
+      lazyWorktreeHostFoldsUnicodeSpellings(worktreeId ?? null)
+    )
     const own = (allDiffComments ?? []).filter(
-      (c) => c.filePath === relativePath && (isMarkdown ? isMarkdownComment(c) : isCodeComment(c))
+      (c) => matchesPath(c.filePath) && (isMarkdown ? isMarkdownComment(c) : isCodeComment(c))
     )
     if (isMarkdown) {
       return own
@@ -115,7 +122,7 @@ export function useMonacoMarkdownAnnotations(params: {
           : null
       }
     })
-  }, [allDiffComments, content, isMarkdown, relativePath, t])
+  }, [allDiffComments, content, isMarkdown, relativePath, t, worktreeId])
 
   const [commentPopover, setCommentPopover, commentPopoverOwnerRef] =
     useOwnedDiffCommentTarget<MarkdownCommentPopoverState>(worktreeId, noteSource)

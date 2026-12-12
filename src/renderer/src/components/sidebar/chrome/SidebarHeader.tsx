@@ -15,6 +15,7 @@ import { Bell } from 'lucide-react'
 import { cn } from '@/lib/class-names'
 import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
 import { useLatchedOpen } from '@/app-shell/root-surfaces/use-latched-open'
+import { appStoreActions } from '@/store/actions'
 
 const LazyAgentsSidebarIntroPopoverContent = lazyWithRetry(
   () =>
@@ -54,7 +55,7 @@ const SidebarHeader = React.memo(function SidebarHeader({
   useTranslation()
   const sidebarBody = useAppStore((s) => s.sidebarBody ?? 'workspaces')
   const groupBy = useAppStore((s) => s.groupBy)
-  const updateSettings = useAppStore((s) => s.updateSettings)
+  const updateSettings = appStoreActions.updateSettings
   const agentsViewActive = sidebarBody === 'agents'
   // Why (local build): only the bell's ring reads these; the badge counts come from the Activity list.
   const counts = useAgentBucketCounts()
@@ -74,7 +75,7 @@ const SidebarHeader = React.memo(function SidebarHeader({
   const projectsCollapsed = useAppStore(
     (s) => collapsible && s.collapsedGroups.has(PROJECTS_SECTION_GROUP_KEY)
   )
-  const toggleCollapsedGroup = useAppStore((s) => s.toggleCollapsedGroup)
+  const toggleCollapsedGroup = appStoreActions.toggleCollapsedGroup
   const inboxShowing = activityInbox && agentsViewActive
   const sidebarTitle = inboxShowing
     ? t('appRail.activity', 'Activity')

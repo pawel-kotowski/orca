@@ -109,4 +109,5 @@ export type EditorTabView =
   | { mode: 'conflict-review'; conflictReview?: ConflictReviewState }
   | { mode: 'git-graph' }
   | { mode: 'chat-visual'; chatVisual?: ChatVisualTabIdentity }
+  | { mode: 'pull-request' }
   | { mode: 'check-details'; checkRunDetails?: OpenCheckRunDetailsState }

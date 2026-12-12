@@ -49,6 +49,7 @@ const TAB_ID_RULES: Record<TabContentType, 'terminal' | 'kept'> = {
   'check-details': 'kept',
   'git-graph': 'kept',
   'chat-visual': 'kept',
+  'pull-request': 'kept',
   'agent-session': 'kept',
   browser: 'kept',
   simulator: 'kept',

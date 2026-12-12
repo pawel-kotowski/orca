@@ -39,6 +39,7 @@ export function useNativeChatTranscriptRowContext({
 }: NativeChatTranscriptRowContextInput): NativeChatTranscriptRowContext {
   // Why: "Show every tool step" opens each run the same way an expand request does.
   const toolStepsOpen = useAppStore((state) => nativeChatToolStepsOpen(state.settings))
+  const actionablePromptIds = hostWork?.actionablePromptIds
   return useMemo<NativeChatTranscriptRowContext>(
     () => ({
       turnBot,
@@ -46,7 +47,7 @@ export function useNativeChatTranscriptRowContext({
       hostAgentName: agentHostName(agent),
       heldTextSession: sessionId ?? undefined,
       savesAsRepliesGrow: agent === 'claude' || agent === 'codex',
-      actionablePromptIds: hostWork?.actionablePromptIds,
+      actionablePromptIds,
       expandSignal: expandSignal || toolStepsOpen,
       revealedDiff,
       taskListPredecessors,
@@ -64,7 +65,7 @@ export function useNativeChatTranscriptRowContext({
       agent,
       sessionId,
       turnBot,
-      hostWork,
+      actionablePromptIds,
       expandSignal,
       toolStepsOpen,
       expandedTurnIds,

@@ -190,6 +190,9 @@ export function useNativeChatTranscriptSlots({
       ),
     [structureRows, turnKeys, liveTurnKey, working, unresolvedRowIds]
   )
+  // Only depend on live messages when the activity line actually discloses live reasoning, so prose streaming frames keep liveLine referentially stable.
+  const liveReasoningMessages =
+    draws && thinking && !stopping && retry === null && liveTurnHasRows ? messages : NO_ROWS
   const liveLine = useMemo(
     () =>
       nativeChatLiveLine({
@@ -200,13 +203,13 @@ export function useNativeChatTranscriptSlots({
         retry,
         waitingFor,
         delivering,
-        messages: liveTurnHasRows ? messages : NO_ROWS,
+        messages: liveReasoningMessages,
         inLiveWorkingTurn: (index) =>
           isNativeChatRowInLiveWorkingTurn(
             turnKeys[index],
             liveTurnKey,
             working,
-            unresolvedRowIds?.has(messages[index]!.id)
+            unresolvedRowIds?.has(liveReasoningMessages[index]!.id)
           )
       }),
     [
@@ -215,9 +218,8 @@ export function useNativeChatTranscriptSlots({
       waitingFor,
       delivering,
       draws,
-      liveTurnHasRows,
+      liveReasoningMessages,
       liveTurnKey,
-      messages,
       stopping,
       thinking,
       turnKeys,

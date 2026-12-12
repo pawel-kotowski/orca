@@ -62,6 +62,7 @@ import { NativeChatTerminalQueuedMessageList } from './queue/NativeChatTerminalQ
 import { NativeChatTerminalPromptSlotNotices } from './composer/controls/NativeChatTerminalPromptSlotNotices'
 import { NativeChatTerminalUsageLimitProvider } from './usage/terminal/NativeChatTerminalUsageLimitProvider'
 import { NativeChatDockStandaloneJoinedCardSlot } from './pane/dock/native-chat-dock-joined-card'
+import { appStoreActions } from '@/store/actions'
 
 export function NativeChatResolvedView({
   paneKey,
@@ -99,7 +100,7 @@ export function NativeChatResolvedView({
     session
   })
   const launchPrompt = useAppStore((s) => s.nativeChatLaunchPromptByTabId[terminalTabId] ?? null)
-  const clearNativeChatLaunchPrompt = useAppStore((s) => s.clearNativeChatLaunchPrompt)
+  const clearNativeChatLaunchPrompt = appStoreActions.clearNativeChatLaunchPrompt
   const paneLaunchPrompt = launchPrompt?.agent === agent ? launchPrompt : null
   // Adopt the TUI’s unsent launch context into the GUI composer.
   const launchDraftSignal = useNativeChatLaunchDraftSignal({ terminalTabId, agent, session })

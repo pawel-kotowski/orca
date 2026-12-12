@@ -4,6 +4,8 @@ import { getDiffCommentSource } from '@/lib/source-control/review/comments/diff-
 import { joinHostRelativeFilePath } from '@/lib/path'
 import { useAppStore } from '@/store'
 import { openChatVisualTab } from '@/components/native-chat/media/visuals/popout/open-chat-visual-tab'
+import { listedPathSpelling } from '../../../../../../shared/git/status/git-path-decoration'
+import { worktreeHostFoldsUnicodeSpellings } from '@/runtime/hosts/platform/worktree-host-folds-unicode-spellings'
 import type {
   GitBranchChangeEntry,
   GitBranchCompareSummary
@@ -139,7 +141,15 @@ export function useSourceControlNoteOpening({
         })
         return
       }
-      const matches = entries.filter((e) => e.path === filePath)
+      const isBranchReady = branchSummary?.status === 'ready'
+      const gitPath = listedPathSpelling(
+        filePath,
+        (path) =>
+          entries.some((e) => e.path === path) ||
+          (isBranchReady && branchEntries.some((e) => e.path === path)),
+        () => worktreeHostFoldsUnicodeSpellings(activeWorktreeId, worktreePath)
+      )
+      const matches = entries.filter((e) => e.path === gitPath)
       const uncommitted =
         matches.find((e) => e.area === 'unstaged') ??
         matches.find((e) => e.area === 'untracked') ??
@@ -151,8 +161,8 @@ export function useSourceControlNoteOpening({
         }
         return
       }
-      const branchEntry = branchEntries.find((e) => e.path === filePath)
-      if (branchEntry && branchSummary?.status === 'ready') {
+      const branchEntry = isBranchReady ? branchEntries.find((e) => e.path === gitPath) : undefined
+      if (branchEntry) {
         openCommittedDiff(branchEntry)
         if (commentId) {
           useAppStore.getState().setScrollToDiffCommentId(commentId)

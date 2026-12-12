@@ -3,6 +3,7 @@ import {
   GitCompareArrows,
   GitGraph,
   Presentation,
+  GitPullRequest,
   ListChecks,
   ShieldAlert,
   Smartphone,
@@ -18,15 +19,17 @@ export function getEditorFileTabModeIcon(
     ? GitGraph
     : file.mode === 'chat-visual'
       ? Presentation
-      : file.mode === 'conflict-review'
-        ? ShieldAlert
-        : file.mode === 'check-details'
-          ? ListChecks
-          : file.mode === 'diff'
-            ? GitCompareArrows
-            : file.mode === 'markdown-preview'
-              ? Eye
-              : file.language === 'simulator'
-                ? Smartphone
-                : null
+      : file.mode === 'pull-request'
+        ? GitPullRequest
+        : file.mode === 'conflict-review'
+          ? ShieldAlert
+          : file.mode === 'check-details'
+            ? ListChecks
+            : file.mode === 'diff'
+              ? GitCompareArrows
+              : file.mode === 'markdown-preview'
+                ? Eye
+                : file.language === 'simulator'
+                  ? Smartphone
+                  : null
 }

@@ -120,7 +120,8 @@ export function buildWorkspaceLayoutPaneCommands() {
       'conflict-review',
       'check-details',
       'git-graph',
-      'chat-visual'
+      'chat-visual',
+      'pull-request'
     ]),
     file: EditorFileRecord.optional(),
     view: EditorViewRecord.optional(),

@@ -102,6 +102,7 @@ export type OpenFile = {
     | 'check-details'
     | 'git-graph'
     | 'chat-visual'
+    | 'pull-request'
 }
 
 export type MarkdownViewMode = 'source' | 'rich' | 'preview'

@@ -22,7 +22,8 @@ const EDITOR_VIEW_MODES: ReadonlySet<unknown> = new Set<EditorTabView['mode']>([
   'conflict-review',
   'check-details',
   'git-graph',
-  'chat-visual'
+  'chat-visual',
+  'pull-request'
 ])
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
