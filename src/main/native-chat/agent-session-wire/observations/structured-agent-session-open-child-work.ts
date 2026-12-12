@@ -2,6 +2,7 @@
 
 import type { AgentChildWorkEvidence } from '../../../../shared/agent-status/child-work/agent-status-child-work-evidence'
 import { isLiveChildWork } from '../../../../shared/agent-status/child-work/agent-status-child-work-liveness'
+import type { AgentChildWorkKind } from '../../../../shared/agent-status/child-work/agent-status-child-work'
 
 const MAX_CLOSED_HISTORY_PER_SESSION = 1_024
 const MAX_PREVIOUS_RUNS_PER_CHILD = 256
@@ -14,6 +15,8 @@ type ChildLifetime = {
   previous: Set<string>
   token: ChildWorkLifetimeToken
   closed: 'idle' | 'terminal' | 'stopped' | null
+  /** Local: what the work is, as its newest live edge said (an account move reads it). */
+  kind?: AgentChildWorkKind
 }
 
 type SessionWork = {
@@ -34,7 +37,8 @@ export class StructuredAgentSessionOpenChildWork {
           edge.child.handle.id,
           edge.child.handle.runId,
           edge.restart === true,
-          isLiveChildWork(edge.child)
+          isLiveChildWork(edge.child),
+          edge.child.kind
         )
       } else if (edge.type === 'ended' || edge.type === 'removed') {
         this.end(sessionId, edge.handle.id, edge.handle.runId)
@@ -74,6 +78,12 @@ export class StructuredAgentSessionOpenChildWork {
     return (this.sessions.get(sessionId)?.open.size ?? 0) > 0
   }
 
+  /** Local: the kinds of the work still open, for an account move. */
+  openKinds(sessionId: string): AgentChildWorkKind[] {
+    const open = this.sessions.get(sessionId)?.open
+    return open ? [...open.values()].map((child) => child.kind ?? 'unknown') : []
+  }
+
   handles(sessionId: string): Iterable<string> | undefined {
     const open = this.sessions.get(sessionId)?.open
     return open && open.size > 0 ? open.keys() : undefined
@@ -84,7 +94,8 @@ export class StructuredAgentSessionOpenChildWork {
     handleId: string,
     run: string | undefined,
     restart: boolean,
-    active: boolean
+    active: boolean,
+    kind?: AgentChildWorkKind
   ): void {
     const session = this.sessions.get(sessionId) ?? {
       open: new Map<string, ChildLifetime>(),
@@ -119,6 +130,7 @@ export class StructuredAgentSessionOpenChildWork {
       }
     }
     child.closed = active ? null : 'idle'
+    child.kind = kind ?? child.kind
     if (active) {
       session.closed.delete(handleId)
       session.open.set(handleId, child)

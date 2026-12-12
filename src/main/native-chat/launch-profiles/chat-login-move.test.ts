@@ -18,18 +18,18 @@ const completion = (sessionId: string): AgentSessionTurnCompletionEvent => ({
   }
 })
 
-function deps(child: { phase: string } | null, workOpen = false, working = false) {
+function deps(child: { phase: string } | null, subagentOpen = false, working = false) {
   return {
     serialize: <T>(_id: string, run: () => Promise<T>) => run(),
     child: () => child,
-    childWorkOpen: () => workOpen,
+    childWorkHoldsMove: async () => subagentOpen,
     working: async () => working,
     stop: vi.fn(async () => {})
   }
 }
 
 describe('a chat moved to another login', () => {
-  it('stops between turns, open dispatch or not, and never in a turn or with background work', async () => {
+  it('stops between turns, open dispatch or not, and never in a turn or with a subagent that holds it', async () => {
     const idle = deps({ phase: 'running' })
     expect(await stopAgentBetweenTurns('s', idle)).toBe(true)
     expect(idle.stop).toHaveBeenCalledWith('s')
@@ -45,7 +45,7 @@ describe('a chat moved to another login', () => {
     expect(await stopAgentBetweenTurns('s', deps(null))).toBe(true)
   })
 
-  it('looks again after the turn ended under background work, until that work is done', async () => {
+  it('looks again after the turn ended under a subagent, until that subagent is done', async () => {
     let emit: ((event: AgentSessionTurnCompletionEvent) => void) | undefined
     const dispose = vi.fn()
     let backgroundWork = true

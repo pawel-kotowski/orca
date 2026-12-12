@@ -98,6 +98,7 @@ export function createStructuredAgentSessionConversationDelivery(input: {
     | 'publishRestored'
     | 'readChildWork'
     | 'childWorkOpen'
+    | 'childWorkHoldsAccountMove'
     | 'readStopping'
     | 'publishStatus'
     | 'publishStatusAndSettlement'
@@ -114,7 +115,8 @@ export function createStructuredAgentSessionConversationDelivery(input: {
     deps,
     sessions,
     readChildWork: input.clientDelivery.readChildWork,
-    childWorkOpen: input.clientDelivery.childWorkOpen
+    childWorkOpen: input.clientDelivery.childWorkOpen,
+    childWorkHoldsAccountMove: input.clientDelivery.childWorkHoldsAccountMove
   }
   const retainedWork = (sessionId: string, continuingId?: string) =>
     retainedStructuredAgentSessionWork(workSources, sessionId, continuingId)

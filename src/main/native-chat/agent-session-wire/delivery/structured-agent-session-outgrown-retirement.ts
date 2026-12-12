@@ -27,12 +27,15 @@ export function retainedStructuredAgentSessionWork(
   source: {
     deps: Pick<StructuredAgentSessionHostDeps, 'store' | 'adapter'>
     sessions: ReadonlyMap<string, StructuredAgentSessionHostSession>
-  } & Pick<StructuredAgentSessionClientDelivery, 'readChildWork' | 'childWorkOpen'>,
+  } & Pick<StructuredAgentSessionClientDelivery, 'readChildWork' | 'childWorkOpen'> &
+    Partial<Pick<StructuredAgentSessionClientDelivery, 'childWorkHoldsAccountMove'>>,
   id: string,
   continuingId?: string
 ): RetirementDeps['work'] {
   const { deps, sessions } = source
+  const holdsMove = source.childWorkHoldsAccountMove
   return {
+    ...(holdsMove ? { childWorkHoldsAccountMove: (spent: boolean) => holdsMove(id, spent) } : {}),
     currentWork: () =>
       readHostStructuredAgentSessionWork({ store: deps.store, sessions }, id, {
         kind: 'child-work'

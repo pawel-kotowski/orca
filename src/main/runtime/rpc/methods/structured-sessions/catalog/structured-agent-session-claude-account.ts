@@ -117,7 +117,7 @@ export const STRUCTURED_AGENT_SESSION_CLAUDE_ACCOUNT_METHODS = [
                 id
               )
             }),
-          owesWork: () => host.sessionOwesWork(sessionId)
+          owesWork: () => host.sessionOwesWorkForAccountMove(sessionId)
         }
       )
     }

@@ -86,6 +86,16 @@ export async function launchedUnderOtherAccount(
   return key !== null && key !== child.accountKey
 }
 
+/** Local: a move to another account reads open child work by `childWorkHoldsAccountMove`, so a
+ *  background shell or monitor (or anything, on a spent account) never keeps the old agent. */
+function accountMoveReads<T extends StructuredAgentSessionChildWorkReads>(
+  work: T,
+  spent: boolean
+): T {
+  const holds = work.childWorkHoldsAccountMove
+  return holds ? { ...work, childWorkOpen: () => holds(spent) } : work
+}
+
 /** The bot's tools changed since this child launched; a start reads them again. */
 async function launchedWithOtherTools(
   child: OutgrownChildReading['child'],
@@ -140,8 +150,9 @@ export async function retireOutgrownStructuredAgentSessionChild(
     const work = await accountSwitch.currentWorkOnce()
     // Uncertain or owed (a lead's wake-up for a finished background task included): keep it.
     // Child work and held sends change without a journal row, so the stop asks again at the end.
+    const moveReads = accountMoveReads(deps.work, false)
     const owes = (answer: JournalWorkAnswer<'child-work'>) =>
-      structuredAgentSessionChildHasOpenWork(deps.work, answer) ||
+      structuredAgentSessionChildHasOpenWork(moveReads, answer) ||
       owesWakeUp(answer.newestTurnCompletedAt, deps.work.childWork())
     if (!work || owes(work)) {
       return
@@ -188,8 +199,14 @@ export async function retireOutgrownStructuredAgentSessionChild(
   const unchanged = unchangedSince(session, child)
   const work = await deps.work.currentWork()
   const spentAccount = reason === 'usage-limit' || reason === 'signed-out'
+  // Local: a chat moving to another account, from a spent one or not, reads its open work as a move.
+  const moving =
+    reason === 'account' ||
+    (spentAccount &&
+      (await launchedUnderOtherAccount(child, deps.launchAccountHome, deps.launchAccountKey)))
+  const reads = moving ? accountMoveReads(deps.work, spentAccount) : deps.work
   const owes = () =>
-    structuredAgentSessionChildHasOpenWork(deps.work, work) ||
+    structuredAgentSessionChildHasOpenWork(reads, work) ||
     (!spentAccount && owesWakeUp(facts.newestTurnCompletedAt, deps.work.childWork()))
   if (owes()) {
     return

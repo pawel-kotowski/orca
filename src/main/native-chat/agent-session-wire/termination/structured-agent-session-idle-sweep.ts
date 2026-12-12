@@ -56,6 +56,9 @@ export type StructuredAgentSessionChildWorkReads = {
   /** Orchestration dispatch custody; omitted when only live child-process work blocks eviction. */
   hasOpenDispatch?: () => boolean
   providerHoldsDispatch: () => boolean
+  /** Local: in place of `childWorkOpen` when the chat moves to another account; background shells
+   *  and monitors do not keep its agent then, nor does anything when the old account is spent. */
+  childWorkHoldsAccountMove?: (spent: boolean) => boolean
 }
 
 /** Check turn, child, dispatch, held-send and prompt work without building a snapshot. */
@@ -248,21 +251,23 @@ export class StructuredAgentSessionIdleSweep {
     )
   }
 
-  async sessionOwesWork(sessionId: string): Promise<boolean> {
+  /** Local `childWorkOpen`: an account move passes the open work that holds it (see the reads). */
+  async sessionOwesWork(sessionId: string, childWorkOpen?: () => boolean): Promise<boolean> {
     const session = this.deps.sessions.get(sessionId)
-    return session !== undefined && (await this.owesWork(sessionId, session))
+    return session !== undefined && (await this.owesWork(sessionId, session, childWorkOpen))
   }
 
   /** Without a child, leftover turns/prompts are history and cannot retain the handle. */
   private async owesWork(
     sessionId: string,
-    session: StructuredAgentSessionHostSession
+    session: StructuredAgentSessionHostSession,
+    childWorkOpen: () => boolean = () => this.deps.childWorkOpen(sessionId)
   ): Promise<boolean> {
     return (
       (await this.queuedOrDelivering(sessionId, session)) ||
       structuredAgentSessionChildHasOpenWork(
         {
-          childWorkOpen: () => this.deps.childWorkOpen(sessionId),
+          childWorkOpen,
           hasOpenDispatch: () => this.deps.hasOpenDispatch(sessionId),
           providerHoldsDispatch: () => this.deps.providerHoldsDispatch(sessionId)
         },

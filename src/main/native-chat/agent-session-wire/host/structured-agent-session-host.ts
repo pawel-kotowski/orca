@@ -201,12 +201,13 @@ export class StructuredAgentSessionHost {
 
   /** Local: a move to another login (`orca chat login`) stops the agent now when its turn has ended,
    *  open dispatch or not (a worker between turns, or stopped at its usage limit); the next send
-   *  resumes it there. A turn or background work in flight keeps it. */
+   *  resumes it there. A turn, or a subagent on an account not spent, keeps it; background shells
+   *  and monitors stop with it. */
   stopAgentBetweenTurns = (id: string): Promise<boolean> =>
     stopAgentBetweenTurns(id, {
       serialize: this.serialize,
       child: (sessionId) => this.sessions.get(sessionId)?.child,
-      childWorkOpen: this.clientDelivery.childWorkOpen,
+      childWorkHoldsMove: this.childWorkHoldsAccountMove,
       working: async (sessionId) => (await this.currentWork(sessionId))?.working() === true,
       stop: (sessionId) => this.lifetime.stopAgent(sessionId, { cause: 'evict', resting: true })
     })
@@ -238,6 +239,20 @@ export class StructuredAgentSessionHost {
     })
 
   sessionOwesWork = (id: string) => this.lifetime.idleSweep.sessionOwesWork(id)
+
+  /** Local: open work that keeps the agent when the chat moves to another account; nothing does
+   *  once the agent stopped at its usage limit. */
+  private childWorkHoldsAccountMove = async (id: string): Promise<boolean> => {
+    const spent = (await this.clientDelivery.readUsageLimitCut(id).catch(() => null)) != null
+    return this.clientDelivery.childWorkHoldsAccountMove(id, spent)
+  }
+
+  /** Local: `sessionOwesWork` for an account move (the chat's switch): background shells and
+   *  monitors owe nothing then (see `childWorkHoldsAccountMove`). */
+  sessionOwesWorkForAccountMove = async (id: string): Promise<boolean> => {
+    const holds = await this.childWorkHoldsAccountMove(id)
+    return this.lifetime.idleSweep.sessionOwesWork(id, () => holds)
+  }
 
   /** Stop hidden children too, using one bounded host snapshot. */
   sleepWorkspace = createStructuredAgentSessionWorkspaceSleeper(() => this.collaborators())

@@ -4,14 +4,16 @@ import type { AgentSessionTurnCompletionEvent } from '../../../shared/agent-sess
 type BetweenTurnsChild = { phase: string; close?: unknown }
 
 /** Stop a chat's agent when its turn has ended, open dispatch or not (a worker between turns, or
- *  stopped at its usage limit); a turn, a start, background work or a subagent in flight keeps it.
- *  True when no agent runs on the old launch any more (also when none ran). */
+ *  stopped at its usage limit); a turn, a start or a subagent in flight keeps it. Background shells
+ *  and monitors do not: they stop with the agent (`childWorkHoldsAccountMove`). True when no agent
+ *  runs on the old launch any more (also when none ran). */
 export async function stopAgentBetweenTurns(
   sessionId: string,
   deps: {
     serialize: <T>(sessionId: string, run: () => Promise<T>) => Promise<T>
     child: (sessionId: string) => BetweenTurnsChild | null | undefined
-    childWorkOpen: (sessionId: string) => boolean
+    /** Open work that keeps the agent through a move: a subagent, unless the account is spent. */
+    childWorkHoldsMove: (sessionId: string) => Promise<boolean>
     working: (sessionId: string) => Promise<boolean>
     stop: (sessionId: string) => Promise<void>
   }
@@ -24,7 +26,7 @@ export async function stopAgentBetweenTurns(
     if (child.phase === 'starting') {
       return false
     }
-    if (deps.childWorkOpen(sessionId) || (await deps.working(sessionId))) {
+    if ((await deps.working(sessionId)) || (await deps.childWorkHoldsMove(sessionId))) {
       return false
     }
     await deps.stop(sessionId)
@@ -41,7 +43,7 @@ export type ChatLoginMoveHost = {
   }) => () => void
 }
 
-/** How often a move whose turn ended under background work looks again whether that work is done. */
+/** How often a move whose turn ended under a subagent looks again whether that subagent is done. */
 export const CHAT_LOGIN_MOVE_RETRY_MS = 5_000
 
 const waiting = new Map<string, () => void>()
@@ -51,8 +53,8 @@ function stopWaiting(sessionId: string): void {
   waiting.delete(sessionId)
 }
 
-/** The agent stops now when its turn has ended (`next_start`), else when that turn ends, background
- *  work included (`after_work`); either way its next message starts it on the new launch. */
+/** The agent stops now when its turn has ended (`next_start`), else when that turn and any subagent
+ *  it left running end (`after_work`); either way its next message starts it on the new launch. */
 export async function moveChatAgent(
   host: ChatLoginMoveHost,
   sessionId: string,
@@ -77,8 +79,8 @@ export async function moveChatAgent(
         return
       }
       attempt()
-      // Background work or a subagent that outlives the turn keeps the agent; look again until it
-      // ends (or a new turn starts, whose own end is heard here too).
+      // A subagent that outlives the turn keeps the agent; look again until it ends (or a new turn
+      // starts, whose own end is heard here too).
       retry ??= setInterval(attempt, retryMs)
       retry.unref?.()
     }

@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Why: an upstream file at its limit that the local build's patches push a few lines over; the ratchet does not run on local/orca-glass. */
 import type { LiveTextReaders } from '../../journal-ingress/structured-agent-session-event-sink'
 import type { UsageLimitDeliveryHooks } from '../../recovery/structured-agent-session-host-background'
 import { readForkMarker } from '../history/agent-session-fork-marker'
@@ -186,6 +187,9 @@ export class StructuredAgentSessionClientDelivery {
   readCommandDetail = (id: string, child: string) => this.statusFeed.readCommandDetail(id, child)
 
   childWorkOpen = (sessionId: string): boolean => this.statusFeed.childWorkOpen(sessionId)
+  /** Local: see `childWorkHoldsAccountMove`. */
+  childWorkHoldsAccountMove = (sessionId: string, spent: boolean): boolean =>
+    this.statusFeed.childWorkHoldsAccountMove(sessionId, spent)
 
   captureChildWorkStops = (id: string, handleIds: readonly string[]): CapturedChildWorkStops =>
     this.statusFeed.captureChildWorkStops(id, handleIds)

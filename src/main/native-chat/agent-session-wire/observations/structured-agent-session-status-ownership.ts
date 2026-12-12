@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Why: an upstream file at its limit that the local build's patches push a few lines over; the ratchet does not run on local/orca-glass. */
 import type {
   AgentSessionExecutionLocation,
   AgentSessionRecord
@@ -17,6 +18,7 @@ import {
   type ChildWorkLifetimeToken
 } from './structured-agent-session-open-child-work'
 import type { StructuredAgentSessionChildWorkProducer } from './structured-agent-session-subagent-rows'
+import { childWorkHoldsAccountMove } from './structured-agent-session-account-move-child-work-local'
 import type {
   StatusFeedSession,
   StructuredAgentSessionStatusFeedDeps
@@ -282,6 +284,11 @@ export class StructuredAgentSessionStatusOwnership {
 
   childWorkOpen(sessionId: string): boolean {
     return this.open.hasOpen(sessionId)
+  }
+
+  /** Local: open work that keeps the agent through an account move (see the rule's file). */
+  childWorkHoldsAccountMove(sessionId: string, spent: boolean): boolean {
+    return childWorkHoldsAccountMove(this.open.openKinds(sessionId), spent)
   }
 
   /** Includes provider work rejected by display storage. */
