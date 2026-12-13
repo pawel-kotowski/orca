@@ -2161,6 +2161,97 @@ body[data-modal-overlay-open]
   background-color: var(--shell-frame);
 }
 
+/* Local (glass build): with a window material or a theme background the frame is see-through, so the bits outside the
+   card's rounded corners showed the window behind them, between the card and the opaque sidebar, status bar and frame
+   band (Paweł, 2026-12-13: small holes in the chat's upper-left and bottom-left corners). Fill only those corner bits
+   with the colour of the chrome beside them; seams and translucent terminals stay see-through. */
+:root:is([data-window-material], [data-theme-background])
+  [data-shell-card]
+  [data-app-left-column]:has(+ [data-workspace-shell-content]:not([data-shell-card-inset-left])),
+:root:is([data-window-material], [data-theme-background])
+  .app-shell-frame[data-shell-card]
+  > :first-child:has(> * > [data-workspace-shell-content]:not([data-shell-card-right-connected])) {
+  position: relative;
+}
+
+/* Left: the sidebar's colour (a tinted sidebar passes its tint in --shell-card-left-fill). */
+:root:is([data-window-material], [data-theme-background])
+  [data-shell-card]
+  [data-app-left-column]:has(
+    + [data-workspace-shell-content]:not([data-shell-card-inset-left])
+  )::after {
+  --shell-corner-fill: var(--shell-card-left-fill, var(--worktree-sidebar));
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 100%;
+  width: var(--shell-card-radius);
+  pointer-events: none;
+  background:
+    radial-gradient(
+        circle at 100% 100%,
+        transparent calc(var(--shell-card-radius) - 1px),
+        var(--shell-corner-fill) calc(var(--shell-card-radius) - 0.5px)
+      )
+      top left / var(--shell-card-radius) var(--shell-card-radius) no-repeat,
+    radial-gradient(
+        circle at 100% 0,
+        transparent calc(var(--shell-card-radius) - 1px),
+        var(--shell-corner-fill) calc(var(--shell-card-radius) - 0.5px)
+      )
+      bottom left / var(--shell-card-radius) var(--shell-card-radius) no-repeat;
+}
+
+/* Right, with the right sidebar closed: the frame band's colour, painted under the card (which covers it inside the
+   rounded shape). */
+:root:is([data-window-material], [data-theme-background])
+  .app-shell-frame[data-shell-card]
+  > :first-child:has(
+    > * > [data-workspace-shell-content]:not([data-shell-card-right-connected])
+  )::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: var(--shell-card-radius);
+  pointer-events: none;
+  background:
+    radial-gradient(
+        circle at 0 100%,
+        transparent calc(var(--shell-card-radius) - 1px),
+        var(--shell-frame) calc(var(--shell-card-radius) - 0.5px)
+      )
+      top right / var(--shell-card-radius) var(--shell-card-radius) no-repeat,
+    radial-gradient(
+        circle at 0 0,
+        transparent calc(var(--shell-card-radius) - 1px),
+        var(--shell-frame) calc(var(--shell-card-radius) - 0.5px)
+      )
+      bottom right / var(--shell-card-radius) var(--shell-card-radius) no-repeat;
+}
+
+/* The rounded card starts below the 36px header row there. */
+:root:is([data-window-material], [data-theme-background])
+  [data-shell-card]
+  [data-app-left-column]:has(+ [data-workspace-shell-content][data-shell-card-below-header])::after,
+:root:is([data-window-material], [data-theme-background])
+  .app-shell-frame[data-shell-card]
+  > :first-child:has(> * > [data-workspace-shell-content][data-shell-card-below-header])::before {
+  top: var(--app-header-height);
+}
+
+/* Without the status bar the card ends a frame band above the window's bottom edge. */
+:root:is([data-window-material], [data-theme-background])
+  .app-shell-frame[data-shell-card][data-shell-card-no-status-bar]
+  [data-app-left-column]::after,
+:root:is([data-window-material], [data-theme-background])
+  .app-shell-frame[data-shell-card][data-shell-card-no-status-bar]
+  > :first-child::before {
+  bottom: var(--shell-card-inset);
+}
+
 /* A short divider sits between two unselected, unhovered tabs only. It is the left tab's ::after, because the active slot's
    ::before is the docked tab's backing; [data-active-tab-dock] marks the selected slot. */
 :where([data-shell-card] [data-tab-group-strip-id]) [data-tab-strip-slot] {

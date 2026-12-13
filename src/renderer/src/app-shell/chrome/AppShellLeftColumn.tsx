@@ -12,6 +12,16 @@ type LeftColumnLayout = Pick<
   | 'leftSidebarStyle'
 >
 
+/** Local: the open, tinted sidebar's colour for the corner fill beside the card (main.css, `--shell-card-left-fill`). */
+export function leftCornerFillStyle(layout: LeftColumnLayout): React.CSSProperties | undefined {
+  const tint = layout.sidebarOpen
+    ? (layout.leftSidebarStyle as Record<string, unknown> | undefined)?.['--worktree-sidebar']
+    : undefined
+  return typeof tint === 'string'
+    ? ({ '--shell-card-left-fill': tint } as React.CSSProperties)
+    : undefined
+}
+
 /**
  * The left titlebar, the optional app rail and the workspace list.
  * Why one keyed slot with the rail on: the list (its focus, local state, and dialogs such as Workspace details with an
@@ -81,6 +91,8 @@ export function AppShellLeftColumn({
         // Rail pages' ⌘F treats focus left here (rail, list, left titlebar) as page focus.
         data-app-left-column=""
         data-sidebar-tinted={layout.sidebarOpen && layout.leftSidebarStyle ? '' : undefined}
+        // Local: the tint fills the card's rounded left corners under a window material (main.css), not the rail.
+        style={leftCornerFillStyle(layout)}
         className={
           railOn
             ? 'relative flex min-h-0 shrink-0 flex-row'
