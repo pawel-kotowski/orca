@@ -1,7 +1,7 @@
 // Local (glass build): a bot's main project is saved, cleared, and kept through a load and save.
 import { describe, expect, it } from 'vitest'
 import { makeTestBot } from '../../main/bots/bot.test-fixture'
-import { normalizePersistedBots } from '../bot-types'
+import { partitionPersistedBots } from '../bot-types'
 import { applyBotUpdates } from '../rpc-contract/bots-params'
 import { BotUpdate } from '../rpc-contract/bots-lifecycle-params'
 
@@ -26,7 +26,7 @@ describe('bot main project', () => {
 
   it('survives a load and save of the saved bots', () => {
     const saved = JSON.parse(JSON.stringify([makeTestBot({ mainProject: 'repo-1' })]))
-    const [loaded] = normalizePersistedBots(saved)
+    const [loaded] = partitionPersistedBots(saved, []).bots
     expect(loaded?.mainProject).toBe('repo-1')
   })
 })

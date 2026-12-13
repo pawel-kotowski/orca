@@ -5,7 +5,6 @@ import type {
   codeToTokens as CodeToTokensFn
 } from '@pierre/highlights/core'
 import { BoundedMap } from '../../../../shared/collections/bounded-map'
-import { arkTsLexerInput, isArkTs } from './arkts'
 import { ensurePierreHighlightsLoaded } from './pierre-highlights-loader'
 import type { SyntaxColorScheme } from './syntax-color-scheme'
 import { selectedSyntaxThemeObject } from './syntax-terminal-themes'
@@ -179,12 +178,7 @@ function createSyntaxHighlighter(runtime: HighlightsRuntime, lang: string): Synt
         return plainResult(code, 'degraded')
       }
       const tokenizer =
-        state?.tokenizer ??
-        new runtime.LiveTokenizer({
-          lang: isArkTs(lang) ? 'typescript' : lang,
-          theme: resolved.theme,
-          code: ''
-        })
+        state?.tokenizer ?? new runtime.LiveTokenizer({ lang, theme: resolved.theme, code: '' })
       const committedLines = state?.committedLines ?? 0
       const lastLine = tokenizer.lineCount - 1
       const lastCol = tokenizer.getLineLength(lastLine)
@@ -193,7 +187,7 @@ function createSyntaxHighlighter(runtime: HighlightsRuntime, lang: string): Synt
           ? { line: 0, character: 0 }
           : { line: committedLines - 1, character: tokenizer.getLineLength(committedLines - 1) }
       // LiveTokenizer treats lone \r as a line break while splitLines splits on \r?\n; preserve 1:1 offsets.
-      const sanitizedCode = (isArkTs(lang) ? arkTsLexerInput(code) : code).replace(/\r(?!\n)/g, ' ')
+      const sanitizedCode = code.replace(/\r(?!\n)/g, ' ')
       const newText = committedLines === 0 ? sanitizedCode : `\n${sanitizedCode}`
       tokenizer.applyEdits([
         { range: { start, end: { line: lastLine, character: lastCol } }, newText }
@@ -241,7 +235,7 @@ async function loadLanguage(key: string, attempts: number): Promise<SyntaxLangua
   }
   try {
     const runtime = await loadRuntime()
-    if (!isArkTs(key) && !runtime.isSupportedLanguage(key)) {
+    if (!runtime.isSupportedLanguage(key)) {
       pendingLanguages.set(key, { status: 'unsupported' })
       return 'unsupported'
     }
@@ -263,7 +257,8 @@ async function loadLanguage(key: string, attempts: number): Promise<SyntaxLangua
 }
 
 function languageKey(language: string): string {
-  return language.trim().toLowerCase()
+  const key = language.trim().toLowerCase()
+  return key === 'ets' || key === 'arkts' ? 'typescript' : key
 }
 
 /** Load a language for synchronous loadedSyntaxHighlighter access; later calls retry failures up to the cap. */
