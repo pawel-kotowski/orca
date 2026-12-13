@@ -38,7 +38,11 @@ describe('shell card corner fill under a window material (local)', () => {
   })
 
   it('keeps the corner fill rules in main.css', () => {
+    // The formatter breaks long selectors across lines, so compare them with whitespace folded.
     const css = readFileSync(join(__dirname, '../../assets/main.css'), 'utf8')
+      .replace(/\(\s+/g, '(')
+      .replace(/\s+\)/g, ')')
+      .replace(/\s+/g, ' ')
     expect(css).toContain('--shell-card-left-fill')
     expect(css).toMatch(
       /\[data-app-left-column\]:has\(\+ \[data-workspace-shell-content\]:not\(\[data-shell-card-inset-left\]\)\)::after/
