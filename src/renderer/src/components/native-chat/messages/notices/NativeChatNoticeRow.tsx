@@ -1,4 +1,5 @@
 import { useContext } from 'react'
+import { hostCopyStatusRowText } from '@/lib/host-copy/host-copy-text'
 import { NativeChatGoalCheckNotice } from './NativeChatGoalCheckNotice'
 import { NativeChatInSubagentSheet } from '../../subagents/native-chat-subagent-sheet-context'
 import { BotTidyUpLine } from '@/components/bots/BotTidyUpLine'
@@ -269,7 +270,8 @@ export function NativeChatNoticeRow({
         { continueAvailable, remoteHost },
         sayNativeChatOrcaStopTranslated
       )
-    : nativeChatFailureNoticeText({
+    : (hostCopyStatusRowText(block, t) ??
+      nativeChatFailureNoticeText({
         text: block.text,
         failure,
         agentName,
@@ -278,7 +280,7 @@ export function NativeChatNoticeRow({
         remoteHost,
         wslDistro,
         t
-      })
+      }))
   const failureDetail = agentSessionFailureDetailText(failure)
   // The dock's card says the chat's current stop, and a past one leaves only Antigravity's sign-in
   // offer; a current notice the card is not saying (e.g. a /compact's) keeps its full row.

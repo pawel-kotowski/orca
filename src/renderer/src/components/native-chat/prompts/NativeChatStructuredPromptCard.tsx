@@ -9,6 +9,7 @@ import {
   chatApprovalFromJournal,
   type InteractivePromptCard
 } from '../../../../../shared/native-chat/input/native-chat-interactive-prompt'
+import { sayNativeChatApprovalTranslated } from './native-chat-interactive-prompt'
 import { NativeChatApprovalCard } from './NativeChatApprovalCard'
 import { NativeChatStructuredQuestionCard } from './NativeChatStructuredQuestionCard'
 import { NativeChatPromptStrip } from './NativeChatPromptCollapse'
@@ -86,7 +87,7 @@ export function NativeChatStructuredPromptCard({
   // An approval never fuses with a joined card; an open question card wears it on its top.
   let joinsCard = false
   if (prompt.body.kind === 'approval') {
-    const approval = chatApprovalFromJournal(prompt.body)
+    const approval = chatApprovalFromJournal(prompt.body, sayNativeChatApprovalTranslated)
     strip = { kind: 'approval', approval }
     card = (
       <NativeChatApprovalCard

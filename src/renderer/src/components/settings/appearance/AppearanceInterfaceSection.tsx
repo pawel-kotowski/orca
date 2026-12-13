@@ -24,6 +24,7 @@ import { getMenuBarIconEntries, getSystemTrayEntries } from './appearance-system
 import { SHOW_UI_LANGUAGE_SETTING } from '@/i18n/supported-languages'
 import { useTranslate } from '@/i18n/use-translate'
 import { matchesSettingsSearch, normalizeSettingsSearchQuery } from '../search/settings-search'
+import { getPluginIconThemeSearchEntry } from './appearance-theme-slot-search'
 import { AppearanceThemeControl, CodeEditorThemeSelect } from './themes/AppearanceThemeControl'
 import { AppearanceThemeSlotRows } from './themes/AppearanceThemeSlotRows'
 import { useIconThemePickerLabels } from './use-appearance-picker-labels'
@@ -83,6 +84,7 @@ export function AppearanceInterfaceSection({
   const menuBarIconEntry = getMenuBarIconEntries({ showMenuBarIcon: true })[0]
   const systemTrayEntry = getSystemTrayEntries({ showSystemTray: true })[0]
   const themeEntry = getThemeEntries()[0]
+  const pluginIconThemeEntry = getPluginIconThemeSearchEntry()
   const themeLabel = t('auto.components.settings.AppearancePane.932ff1fbff', 'Theme')
   const titlebarEntry = getTitlebarEntries()[0]
   const typographyEntry = getTypographyEntries()[0]
@@ -101,7 +103,7 @@ export function AppearanceInterfaceSection({
       <SearchableSetting
         title={themeLabel}
         description={themeEntry?.description}
-        keywords={themeEntry?.keywords ?? ['dark', 'light', 'system']}
+        keywords={themeEntry?.keywords}
         forceVisible={forceVisiblePrimary}
       >
         <SettingsRow
@@ -155,7 +157,7 @@ export function AppearanceInterfaceSection({
             'auto.components.settings.AppearanceInterfaceSection.pluginIconTheme.description',
             'File and folder icons from an enabled plugin.'
           )}
-          keywords={['plugin', 'icon', 'file', 'folder']}
+          keywords={pluginIconThemeEntry.keywords}
           forceVisible={forceVisiblePrimary}
         >
           <SettingsRow
@@ -231,7 +233,7 @@ export function AppearanceInterfaceSection({
       <SearchableSetting
         title={t('auto.components.settings.AppearancePane.657a7230a2', 'IDE font')}
         description={typographyEntry?.description}
-        keywords={typographyEntry?.keywords ?? ['font', 'typeface', 'typography']}
+        keywords={typographyEntry?.keywords}
         forceVisible={forceVisiblePrimary}
       >
         <SettingsRow
@@ -252,7 +254,7 @@ export function AppearanceInterfaceSection({
           <SearchableSetting
             title={t('auto.components.settings.AppearancePane.8063dd3b6b', 'Titlebar app name')}
             description={titlebarEntry?.description}
-            keywords={titlebarEntry?.keywords ?? ['titlebar', 'orca', 'app', 'name']}
+            keywords={titlebarEntry?.keywords}
           >
             <SettingsSwitchRow
               label={t('auto.components.settings.AppearancePane.8063dd3b6b', 'Titlebar app name')}
@@ -276,7 +278,7 @@ export function AppearanceInterfaceSection({
                 'Minimize to tray on close'
               )}
               description={systemTrayEntry?.description}
-              keywords={systemTrayEntry?.keywords ?? ['tray', 'minimize', 'close']}
+              keywords={systemTrayEntry?.keywords}
             >
               <SettingsSwitchRow
                 label={t(
@@ -300,7 +302,7 @@ export function AppearanceInterfaceSection({
             <SearchableSetting
               title={t('settings.appearance.menuBarIcon.026624e2ec', 'Show menu bar icon')}
               description={menuBarIconEntry?.description}
-              keywords={menuBarIconEntry?.keywords ?? ['menu bar', 'status item', 'activity']}
+              keywords={menuBarIconEntry?.keywords}
             >
               <SettingsSwitchRow
                 label={t('settings.appearance.menuBarIcon.026624e2ec', 'Show menu bar icon')}

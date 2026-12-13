@@ -2,7 +2,7 @@ import type { GlobalSettings } from '../../../../../../shared/settings/global-se
 import { useTranslate } from '@/i18n/use-translate'
 import { SettingsRow } from '../../form-controls/SettingsFormControls'
 import { SearchableSetting } from '../../section-layout/SearchableSetting'
-import { translateSearchKeyword } from '../../search/settings-search-keywords'
+import { getThemeSlotSearchEntries } from '../appearance-theme-slot-search'
 import { AppearanceThemeSlotSelect } from './AppearanceThemeControl'
 import { ThemeBackgroundImageSetting } from './ThemeBackgroundImageSetting'
 
@@ -17,6 +17,7 @@ export function AppearanceThemeSlotRows({
   forceVisible: boolean
 }): React.JSX.Element {
   const t = useTranslate()
+  const themeSlotEntries = getThemeSlotSearchEntries()
   const themeSlots = [
     {
       base: 'light' as const,
@@ -37,18 +38,7 @@ export function AppearanceThemeSlotRows({
             'auto.components.settings.AppearanceInterfaceSection.themeSlot.description',
             'App colors for this mode.'
           )}
-          keywords={[
-            'plugin',
-            'theme',
-            'terminal',
-            slot.base,
-            ...translateSearchKeyword(
-              'auto.components.settings.appearance.search.matchTerminal',
-              'match terminal',
-              undefined,
-              t
-            )
-          ]}
+          keywords={themeSlotEntries[slot.base].keywords}
           forceVisible={forceVisible}
         >
           <SettingsRow

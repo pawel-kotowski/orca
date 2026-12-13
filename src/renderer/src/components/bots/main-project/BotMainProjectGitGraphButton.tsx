@@ -27,8 +27,8 @@ export function BotMainProjectGitGraphButton({
     <Tooltip open={tip} onOpenChange={setTip}>
       <TooltipTrigger asChild>
         <Button
-          variant="ghost"
-          size="icon-sm"
+          variant="ghost-muted"
+          size="icon-xs"
           aria-label={label}
           data-bot-panel-git-graph=""
           onClick={() => {
@@ -36,7 +36,7 @@ export function BotMainProjectGitGraphButton({
             void openBotMainProjectGitGraph(bot)
           }}
         >
-          <GitGraph />
+          <GitGraph className="size-3.5" />
         </Button>
       </TooltipTrigger>
       <TooltipContent side="bottom" sideOffset={4}>

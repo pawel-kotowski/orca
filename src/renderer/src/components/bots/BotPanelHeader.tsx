@@ -229,7 +229,7 @@ export function BotPanelHeader({
             )}
           </div>
         </div>
-        <div className="ml-auto flex shrink-0 items-center gap-x-2.5 @max-[284px]:gap-x-1.5">
+        <div className="ml-auto flex shrink-0 items-center gap-1">
           {filter}
           {readOnly ? null : (
             <>
@@ -271,13 +271,13 @@ function BotPanelHeaderActions({
       <Tooltip>
         <TooltipTrigger asChild>
           <Button
-            variant="ghost"
-            size="icon-sm"
+            variant="ghost-muted"
+            size="icon-xs"
             aria-label={settingsLabel}
             data-bot-panel-gear=""
             onClick={openSettings}
           >
-            <Settings />
+            <Settings className="size-3.5" />
           </Button>
         </TooltipTrigger>
         <TooltipContent side="bottom" sideOffset={4}>
@@ -289,8 +289,8 @@ function BotPanelHeaderActions({
           <Tooltip>
             <TooltipTrigger asChild>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon-sm" aria-label={moreLabel}>
-                  <MoreHorizontal />
+                <Button variant="ghost-muted" size="icon-xs" aria-label={moreLabel}>
+                  <MoreHorizontal className="size-3.5" />
                 </Button>
               </DropdownMenuTrigger>
             </TooltipTrigger>

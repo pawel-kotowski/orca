@@ -63,6 +63,7 @@ export type StructuredAgentSessionConversationDelivery = {
   /** Settle edges affect status/steer holds without rows or renewed idle activity. */
   afterSettleEdge: (sessionId: string, journal: AgentSessionJournal) => void
   dispose: () => void
+  hasPendingWake: (id: string) => boolean
   /** After an account switch; see `retireStructuredAgentSessionChildOnOtherAccount`. */
   offAccount: (sessionId: string, committed: () => boolean) => Promise<void>
   adoptOpened: (
@@ -224,7 +225,8 @@ export function createStructuredAgentSessionConversationDelivery(input: {
         { deps, sessions, now: () => deps.now?.() ?? Date.now() },
         sessionId,
         fence,
-        submission
+        submission,
+        deps.bindWorkerRuntime?.(sessionId)
       )
   })
   const keptOpens = new StructuredAgentSessionKeptOpens({
@@ -254,7 +256,7 @@ export function createStructuredAgentSessionConversationDelivery(input: {
       loop.wake(sessionId)
     }
   }
-  const afterCommit = createHostDeliveryAfterCommit({
+  const commitWakes = createHostDeliveryAfterCommit({
     deps,
     sessions,
     serialize: input.serialize,
@@ -287,10 +289,10 @@ export function createStructuredAgentSessionConversationDelivery(input: {
       switchHooks.clearSession(sessionId)
       keptOpens.closed(sessionId)
     },
-    afterCommit,
+    ...commitWakes,
     afterSettleEdge: (sessionId, journal) => {
       input.clientDelivery.publishStatusAndSettlement(sessionId)
-      afterCommit(sessionId, journal)
+      commitWakes.afterCommit(sessionId, journal)
     },
     adoptOpened,
     offAccount: (sessionId, committed) =>

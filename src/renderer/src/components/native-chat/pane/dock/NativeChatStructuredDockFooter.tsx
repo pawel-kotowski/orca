@@ -40,6 +40,7 @@ export function NativeChatStructuredDockFooter({
   install: Parameters<typeof NativeChatInstallSlot>[0]['install'] & {
     unavailableHint?: string
   }
+  /** Local: names the agent on the queued cards, which sit in this footer. */
   agentLabel: string
   setupFailedInCard: boolean
   composerStopControls: Partial<ComposerProps>
@@ -67,13 +68,7 @@ export function NativeChatStructuredDockFooter({
       {botServerDown && hostOutage ? (
         <BotServerOutageCard key={hostOutage.environmentId} outage={hostOutage} />
       ) : null}
-      {composerShown && (
-        <NativeChatInstallSlot
-          install={install}
-          agentLabel={agentLabel}
-          inCard={setupFailedInCard}
-        />
-      )}
+      {composerShown && <NativeChatInstallSlot install={install} inCard={setupFailedInCard} />}
       {composerShown ? (
         <NativeChatComposer
           ref={composerRef}
