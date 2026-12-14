@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Why: an upstream file at its limit that the local build (local/orca-glass) pushes a few lines over; the ratchet does not run on this branch. */
 import { takeReplacedPaneOwner, type PaneSpawnOperation } from '../pane/pane-spawn-operation'
 import type { AdoptStablePaneArgs } from '../ipc/spawn-types'
 import { adoptedOutcome, type PtySpawnOutcome } from './spawn-outcome'
