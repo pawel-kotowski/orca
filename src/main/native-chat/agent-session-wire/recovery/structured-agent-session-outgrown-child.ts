@@ -255,9 +255,8 @@ export async function retireOutgrownStructuredAgentSessionChild(
   // Local: a chat moving to another account, from a spent one or not, reads its open work as a move
   // (a spent account's work never holds it; otherwise only subagents and other non-shell work do).
   const moving = reason === 'account' || switchedSpentAccount
-  const reads = moving
-    ? accountMoveReads(deps.work, spentAccount)
-    : { ...deps.work, childWorkOpen: childWorkBlocks }
+  const upstreamReads = { ...deps.work, childWorkOpen: childWorkBlocks }
+  const reads = moving ? accountMoveReads(upstreamReads, spentAccount) : upstreamReads
   const owes = () =>
     structuredAgentSessionChildHasOpenWork(reads, work) ||
     (!spentAccount &&
