@@ -163,10 +163,14 @@ async function openAndStage(
       .filter((tab) => tab.groupId === target.groupId)
       .map((tab) => tab.id)
   )
-  const fileId = before.openFile(
+  // Why await: an open that must first check the file's identity on disk settles later.
+  const fileId = await before.openFile(
     { ...file, mode: 'edit' },
     { targetGroupId: target.groupId, selection: showInFront ? 'focus' : 'none' }
   )
+  if (!fileId) {
+    return { ok: false, code: 'open_failed', message: `${file.relativePath} did not open` }
+  }
   const tab = await waitForAppState(
     (state) => findEntityTab(state, context.worktreeId, fileId, target.groupId),
     TAB_WAIT_MS

@@ -309,7 +309,8 @@ export class StructuredAgentSessionStatusFeed {
     }
   }
 
-  childWorkOpen = (sessionId: string): boolean => this.ownership.childWorkOpen(sessionId)
+  childWorkOpen = (sessionId: string, filter?: 'non-agent'): boolean =>
+    this.ownership.childWorkOpen(sessionId, filter)
   childWorkHoldsAccountMove = (sessionId: string, spent: boolean): boolean =>
     this.ownership.childWorkHoldsAccountMove(sessionId, spent)
 

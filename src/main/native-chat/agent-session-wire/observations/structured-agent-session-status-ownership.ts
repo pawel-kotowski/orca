@@ -282,8 +282,8 @@ export class StructuredAgentSessionStatusOwnership {
     }
   }
 
-  childWorkOpen(sessionId: string): boolean {
-    return this.open.hasOpen(sessionId)
+  childWorkOpen(sessionId: string, filter?: 'non-agent'): boolean {
+    return this.open.hasOpen(sessionId, filter)
   }
 
   /** Local: open work that keeps the agent through an account move (see the rule's file). */

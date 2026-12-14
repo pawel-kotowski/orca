@@ -22,12 +22,12 @@ import {
 const TAB_WAIT_MS = 5000
 
 /** Opens the file the way its kind wants; returns how to find the tab that shows it. */
-function openShownFile(
+async function openShownFile(
   file: ShowRequestFile,
   preview: boolean,
   targetGroupId: string | undefined,
   focus: boolean
-): (state: AppState) => { id: string; groupId: string } | null {
+): Promise<(state: AppState) => { id: string; groupId: string } | null> {
   const store = useAppStore.getState()
   const { worktreeId } = file
   if (preview && file.language === 'html') {
@@ -44,10 +44,14 @@ function openShownFile(
       }
     }
   }
-  const fileId = store.openFile(
+  // Why await: an open that must first check the file's identity on disk settles later.
+  const fileId = await store.openFile(
     { ...file, mode: 'edit' },
     { targetGroupId, selection: focus ? 'focus' : 'none' }
   )
+  if (!fileId) {
+    throw new Error(`${file.relativePath} did not open`)
+  }
   // Markdown, Mermaid, SVG and CSV render in their own tab's rich view; images need nothing.
   const viewLanguage = getEditorViewLanguage(file.filePath, file.language)
   if (preview && getMarkdownViewModes({ language: viewLanguage, mode: 'edit' }).includes('rich')) {
@@ -76,9 +80,9 @@ export const showFile: AgentShowHandler<'file'> = async (request, context) => {
   const before = new Set(
     (useAppStore.getState().unifiedTabsByWorktree[file.worktreeId] ?? []).map((t) => t.id)
   )
-  let findTab: ReturnType<typeof openShownFile>
+  let findTab: Awaited<ReturnType<typeof openShownFile>>
   try {
-    findTab = openShownFile(file, request.preview, targetGroupId, focus && !target.background)
+    findTab = await openShownFile(file, request.preview, targetGroupId, focus && !target.background)
   } catch (error) {
     return {
       ok: false,

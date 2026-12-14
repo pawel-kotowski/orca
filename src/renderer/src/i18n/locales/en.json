@@ -4906,10 +4906,7 @@
         "moreHosts_other": "{{count}} more hosts. Search by name to find one."
       },
       "CodexRestartChip": {
-        "a4c8e1b2f7": "Codex is still signed in as {{value0}}",
         "c72a5fb234": "Restart",
-        "d3e8a1f4b2": "Account switched",
-        "9375620cc3": "Restart this session to use {{value0}}. It stays on the previous account until you do.",
         "6133594b12": "Keep old account"
       },
       "FirstLaunchBanner": {
@@ -5972,7 +5969,9 @@
           "linearViewNotFound": "Saved Linear view was not found.",
           "linearViewRestoreFailed": "Failed to restore saved Linear view."
         },
-        "shownCount_one": "{{count}} shown"
+        "shownCount_one": "{{count}} shown",
+        "gitlabSearchIssues": "Search GitLab issues or #123",
+        "gitlabSearchMrs": "Search GitLab merge requests"
       },
       "Terminal": {
         "73768427cf": "Close",
@@ -16945,6 +16944,10 @@
               "pending": "Syncing…",
               "branch": "Sync Branch"
             },
+            "force_push": {
+              "pending": "Force pushing…",
+              "branch": "Force Push"
+            },
             "430f1a62d4": "Could not resolve the selected thread on the host.",
             "updateReactionFailed": "Failed to update reaction.",
             "gitlabMoreActions": "More MR actions",
@@ -17687,6 +17690,10 @@
                 "needs_sync": {
                   "title": "Branch needs to sync",
                   "body": "Sync this branch with its upstream before creating a {{reviewLabel}}."
+                },
+                "needs_force_push": {
+                  "title": "Branch needs force push",
+                  "body": "Review the diverged branches, then force push before creating a {{reviewLabel}}."
                 },
                 "auth_required": {
                   "title": "Connect {{provider}}",
@@ -19014,6 +19021,10 @@
         },
         "relayClockSkewMessage": {
           "message": "Your computer's clock is off by about {{seconds}} seconds. Turn on automatic time, then retry."
+        },
+        "MobilePairingLocalPathSwitch": {
+          "label": "Local path",
+          "relayOnly": "Relay only: pairing won’t open this computer to your Wi‑Fi or Tailscale network."
         },
         "DesktopPairingNotificationToast": {
           "dismiss": "Dismiss",
@@ -27574,6 +27585,7 @@
         "sync": "Sync stopped with merge conflicts. Resolve them in Source Control, then commit the merge.",
         "pull": "Pull stopped with merge conflicts. Resolve them in Source Control, then commit the merge."
       },
+      "syncRequiresReview": "Sync stopped. Review the diverged branches before pushing.",
       "syncRemoteMoved": "Sync failed — remote moved while syncing. Try again.",
       "forcePushRejected": "Force push rejected — remote changed since last fetch. Fetch first, then try again.",
       "pushRejected": "Push rejected — remote has changes. Pull first, then try again.",
@@ -27826,7 +27838,9 @@
       "openInSidebar": "Open in the sidebar",
       "openInSidebarCopy": "Type what you remember, or ask an agent: “find the session where we fixed the login timeout.”",
       "open": "Open",
-      "enableOnAll": "Enable everywhere"
+      "enableOnAll": "Enable everywhere",
+      "wslHostNotRunning": "Not running. Start it to change session search.",
+      "wslHostUnavailable": "Not available right now."
     },
     "dialog": {
       "select": "Select",
@@ -27896,7 +27910,27 @@
   },
   "terminal": {
     "codexRestart": {
-      "sharedWindowsHistory": "Orca can’t safely restart Codex with shared history on Windows. Try Restart again, or open a new Codex pane on the selected account."
+      "sharedWindowsHistory": "Orca can’t safely restart Codex with shared history on Windows. Try Restart again, or open a new Codex pane on the selected account.",
+      "title": "Codex account switched",
+      "keepOld": "Keep old",
+      "cancel": "Cancel",
+      "restarting": "Restarting…",
+      "restartAllCount": "Restart all ({{count}})",
+      "confirmTitle_one": "Restart {{count}} Codex session?",
+      "confirmTitle_other": "Restart {{count}} Codex sessions?",
+      "confirmWorkspaces_one": "{{count}} workspace",
+      "confirmWorkspaces_other": "{{count}} workspaces",
+      "confirmFreshSessions_one": "{{count}} starts a new chat",
+      "confirmFreshSessions_other": "{{count}} start a new chat",
+      "confirmBusySessions": "{{count}} busy",
+      "confirmActivityUnverified": "Activity unverified",
+      "confirmRunningTasksMayStop": "Running tasks may stop",
+      "bulkRestarting_one": "Restarting {{count}} Codex session on {{account}}.",
+      "bulkRestarting_other": "Restarting {{count}} Codex sessions on {{account}}.",
+      "bulkDeferredRemoteNote_one": "{{count}} remote session will restart when opened.",
+      "bulkDeferredRemoteNote_other": "{{count}} remote sessions will restart when opened.",
+      "bulkQueuedRemote_one": "Queued {{count}} remote Codex session to restart on {{account}} when opened.",
+      "bulkQueuedRemote_other": "Queued {{count}} remote Codex sessions to restart on {{account}} when opened."
     },
     "recentImages": {
       "pasted": "Pasted image",
@@ -29426,7 +29460,12 @@
       "copyCommand": "Copy {{command}}",
       "move": "Move to {{distro}} host…",
       "remove": "Remove from Orca…",
-      "refusal": "Projects in {{distro}} opened from Windows are offline. Move them to the {{distro}} host, or remove them from Orca."
+      "refusal": "Projects in {{distro}} opened from Windows are offline. Move them to the {{distro}} host, or remove them from Orca.",
+      "folderTurnOnWhy": "Orca no longer opens WSL folders from Windows. Turn on WSL hosts, then move these folder workspaces to the {{distro}} host to keep using them, or remove them from Orca. Your files stay where they are.",
+      "turnOnWhy": "Orca no longer opens WSL projects from Windows. Turn on WSL hosts, then move this project to the {{distro}} host to keep using it, or remove it from Orca. Your files stay where they are.",
+      "folderWsl1": "{{distro}} uses WSL 1, which can’t run an Orca host. Convert it with {{command}}, then move these folder workspaces to its host, or remove them from Orca.",
+      "folderPausedWhy": "Orca no longer opens WSL folders from Windows, and moves to WSL hosts are paused for now. You can remove these folder workspaces from Orca. Your files stay where they are.",
+      "pausedWhy": "Orca no longer opens WSL projects from Windows, and moves to WSL hosts are paused for now. You can remove this project from Orca. Your files stay where they are."
     },
     "undo": {
       "spawnFenced": "This project is moving back to this computer; its terminals start here."
@@ -32427,6 +32466,7 @@
       "importedBefore": "{{bot}} came from this bot",
       "update": "Update {{bot}}",
       "copyMessage": "Copy message",
+      "copyFailed": "Failed to copy message",
       "dropHint": "Drop it here, or",
       "chooseFolder": "choose a folder…",
       "replyPlaceholder": "Paste its reply, if it wrote one",
@@ -34200,6 +34240,7 @@
     "notices": {
       "couldNotFinish": "{{bot}} couldn't finish",
       "turnEnded": "\"{{automation}}\" ended before it finished.",
+      "notDelivered": "\"{{automation}}\" couldn't deliver its result.",
       "folderMissing": "\"{{automation}}\" couldn't start because the bot's folder is missing.",
       "sessionRefused": "\"{{automation}}\" couldn't start.",
       "askedYou": "{{bot}} asked you",
@@ -35345,6 +35386,8 @@
       "unavailableOnPage": "Not available on this page"
     },
     "usage": {
+      "blockedUntilReset": "Blocked until the {{window}} limit resets in {{duration}}",
+      "blockedUntilResetUnknown": "Blocked until the {{window}} limit resets",
       "cursorModelsPool": "Cursor Models"
     }
   },

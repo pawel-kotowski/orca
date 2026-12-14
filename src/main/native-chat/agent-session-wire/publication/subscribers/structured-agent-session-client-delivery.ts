@@ -187,7 +187,7 @@ export class StructuredAgentSessionClientDelivery {
 
   readCommandDetail = (id: string, child: string) => this.statusFeed.readCommandDetail(id, child)
 
-  childWorkOpen = (sessionId: string): boolean => this.statusFeed.childWorkOpen(sessionId)
+  childWorkOpen = (id: string, filter?: 'non-agent') => this.statusFeed.childWorkOpen(id, filter)
   /** Local: see `childWorkHoldsAccountMove`. */
   childWorkHoldsAccountMove = (sessionId: string, spent: boolean): boolean =>
     this.statusFeed.childWorkHoldsAccountMove(sessionId, spent)

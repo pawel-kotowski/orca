@@ -130,17 +130,16 @@ export async function activateBackendRuntime(
   await timed('worktree-removals', () => prepareWorktreeRemovalsForStore(profileStore))
   const observedPaneIdentities = new AgentStatusObservedPaneIdentities()
   const observedStatusCapture = new AgentStatusObservedPaneIdentityCapture(observedPaneIdentities)
-  uninstallObservedStatusIdentity = agentHookServer.subscribeEnrichedStatus((enriched) =>
-    observedStatusCapture.observe(enriched)
+  uninstallObservedStatusIdentity = agentHookServer.subscribeEnrichedStatus((e) =>
+    observedStatusCapture.observe(e)
   )
-  // Subscribe before hooks start so early turns are counted.
   const { startOrcadStats } = await import('../orcad/host-runtime/orcad-stats')
   const stats = startOrcadStats(runtimeUserDataPath, agentHookServer, registerCleanup, profileStore)
   await startOrcadAgentHookServer(agentHookServer, {
-    env: 'production',
+    env: host.agentHookEnv ?? 'production',
     userDataPath: runtimeUserDataPath,
+    endpointNamespace: host.agentHookEndpointNamespace,
     statusHooksEnabled: isAgentStatusHooksEnabled(profileStore.getSettings()),
-    // A candidate that is rejected is restored from a snapshot, so it must accept no agent's work until it commits.
     holdIngress: orcadCandidateUncommitted()
   })
 
@@ -234,11 +233,10 @@ export async function activateBackendRuntime(
   await repairOrcadDuplicatePtyPanes(profileStore, runtime)
 
   // Status changes must republish session.tabs to paired clients.
-  uninstallHookStatusRepublish = installHookStatusSessionTabsRepublish(
-    agentHookServer,
-    () => runtime
-  )
+  const getRuntime = () => runtime
+  uninstallHookStatusRepublish = installHookStatusSessionTabsRepublish(agentHookServer, getRuntime)
   registerCleanup(runtime.attachAgentStatusStore(agentHookServer))
+  host.installDesktopAgentStatusPublisher?.(runtime, agentHookServer, registerCleanup)
   // Local: Orca compacts idle terminal agents on orcad hosts too (Electron: desktop-core-local-followers).
   const { installIdleCompaction } =
     await import('../agent-hooks/idle-compaction/idle-compaction-install')

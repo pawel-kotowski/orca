@@ -1,8 +1,11 @@
 // Track provider-reported work even when display admission rejects its records.
 
-import type { AgentChildWorkEvidence } from '../../../../shared/agent-status/child-work/agent-status-child-work-evidence'
-import { isLiveChildWork } from '../../../../shared/agent-status/child-work/agent-status-child-work-liveness'
 import type { AgentChildWorkKind } from '../../../../shared/agent-status/child-work/agent-status-child-work'
+import type { AgentChildWorkEvidence } from '../../../../shared/agent-status/child-work/agent-status-child-work-evidence'
+import {
+  isAgentChildWorkKind,
+  isLiveChildWork
+} from '../../../../shared/agent-status/child-work/agent-status-child-work-liveness'
 
 const MAX_CLOSED_HISTORY_PER_SESSION = 1_024
 const MAX_PREVIOUS_RUNS_PER_CHILD = 256
@@ -15,8 +18,8 @@ type ChildLifetime = {
   previous: Set<string>
   token: ChildWorkLifetimeToken
   closed: 'idle' | 'terminal' | 'stopped' | null
-  /** Local: what the work is, as its newest live edge said (an account move reads it). */
-  kind?: AgentChildWorkKind
+  /** Local note: an account move reads the kind (openKinds). */
+  kind: AgentChildWorkKind
 }
 
 type SessionWork = {
@@ -74,14 +77,26 @@ export class StructuredAgentSessionOpenChildWork {
     this.sessions.delete(sessionId)
   }
 
-  hasOpen(sessionId: string): boolean {
-    return (this.sessions.get(sessionId)?.open.size ?? 0) > 0
+  hasOpen(sessionId: string, filter?: 'non-agent'): boolean {
+    const open = this.sessions.get(sessionId)?.open
+    if (!open || open.size === 0) {
+      return false
+    }
+    if (filter !== 'non-agent') {
+      return true
+    }
+    for (const child of open.values()) {
+      if (!isAgentChildWorkKind(child.kind)) {
+        return true
+      }
+    }
+    return false
   }
 
   /** Local: the kinds of the work still open, for an account move. */
   openKinds(sessionId: string): AgentChildWorkKind[] {
     const open = this.sessions.get(sessionId)?.open
-    return open ? [...open.values()].map((child) => child.kind ?? 'unknown') : []
+    return open ? [...open.values()].map((child) => child.kind) : []
   }
 
   handles(sessionId: string): Iterable<string> | undefined {
@@ -95,7 +110,7 @@ export class StructuredAgentSessionOpenChildWork {
     run: string | undefined,
     restart: boolean,
     active: boolean,
-    kind?: AgentChildWorkKind
+    kind: AgentChildWorkKind
   ): void {
     const session = this.sessions.get(sessionId) ?? {
       open: new Map<string, ChildLifetime>(),
@@ -104,7 +119,7 @@ export class StructuredAgentSessionOpenChildWork {
     this.sessions.set(sessionId, session)
     let child = session.open.get(handleId) ?? session.closed.get(handleId)
     if (!child) {
-      child = { run, previous: new Set(), token: newToken(), closed: null }
+      child = { run, previous: new Set(), token: newToken(), closed: null, kind }
     } else {
       if (run !== undefined && child.previous.has(run)) {
         return
@@ -128,9 +143,9 @@ export class StructuredAgentSessionOpenChildWork {
         // Runless producers cannot distinguish fresh starts from earlier runs.
         child.token = newToken()
       }
+      child.kind = kind
     }
     child.closed = active ? null : 'idle'
-    child.kind = kind ?? child.kind
     if (active) {
       session.closed.delete(handleId)
       session.open.set(handleId, child)

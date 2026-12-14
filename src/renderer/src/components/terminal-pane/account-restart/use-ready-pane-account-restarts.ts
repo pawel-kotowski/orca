@@ -5,6 +5,7 @@ import {
   onQueuedRestartPaneBound,
   selectReadyAccountRestartPtyIds
 } from './pane-account-restart-readiness'
+import { verifyCodexBulkRestartConsentAtClaim } from './codex-bulk-restart-claim'
 import type { TerminalPaneCloseController } from '../layout/close/use-terminal-pane-close-actions'
 import type { usePaneProcessRestart } from '../process-exit/use-pane-process-restart'
 import type { usePaneAccountRestartStartup } from './use-pane-account-restart-startup'
@@ -14,12 +15,13 @@ export function useReadyPaneAccountRestarts({
   managerRef,
   paneTransportsRef,
   tabId,
+  worktreeId,
   buildAccountRestartStartup,
   handleRestartPane,
   panePtyLayoutBindings
 }: Pick<
   TerminalPaneCloseController,
-  'consumePendingPaneAccountRestart' | 'managerRef' | 'paneTransportsRef' | 'tabId'
+  'consumePendingPaneAccountRestart' | 'managerRef' | 'paneTransportsRef' | 'tabId' | 'worktreeId'
 > & {
   buildAccountRestartStartup: ReturnType<
     typeof usePaneAccountRestartStartup
@@ -33,14 +35,33 @@ export function useReadyPaneAccountRestarts({
   )
   const runQueuedAccountRestarts = useCallback(() => {
     const manager = managerRef.current
-    const ready = selectReadyAccountRestartPtyIds(useAppStore.getState(), tabId)
+    const storeState = useAppStore.getState()
+    const ready = selectReadyAccountRestartPtyIds(storeState, tabId)
     if (!manager || ready.length === 0) {
       return
     }
+    const tab = storeState.tabsByWorktree[worktreeId]?.find((candidate) => candidate.id === tabId)
     for (const pane of manager.getPanes()) {
       const ptyId = paneTransportsRef.current.get(pane.id)?.getPtyId()
       if (!ptyId || !ready.includes(ptyId)) {
         continue
+      }
+      let focusOnRestart = true
+      const currentState = useAppStore.getState()
+      if (currentState.pendingPaneAccountRestarts[ptyId] === 'codex') {
+        const verification = verifyCodexBulkRestartConsentAtClaim(currentState, {
+          ptyId,
+          worktreeId,
+          tabId,
+          leafId: pane.leafId,
+          startupCwd: tab?.startupCwd ?? null,
+          shellOverride: tab?.shellOverride
+        })
+        if (!verification.allowed) {
+          currentState.reopenCodexRestartPrompt(ptyId)
+          continue
+        }
+        focusOnRestart = verification.focusOnRestart
       }
       const agent = consumePendingPaneAccountRestart(ptyId)
       const startup = agent ? buildAccountRestartStartup(agent, pane.leafId) : null
@@ -48,9 +69,9 @@ export function useReadyPaneAccountRestarts({
         continue
       }
       const { newSessionIfNoTranscript, ...resume } = startup
-      // Why: one Claude switch restarts many panes at once; none was the one the user clicked.
+      // Why: bulk/Claude switches restart many panes at once; only the clicked Codex pane steals focus.
       const restart = (chosen: typeof resume): void =>
-        handleRestartPane(pane.id, chosen, { focus: agent === 'codex' })
+        handleRestartPane(pane.id, chosen, { focus: agent === 'codex' && focusOnRestart })
       const pathExists = window.api?.shell?.pathExists
       if (!newSessionIfNoTranscript || !pathExists) {
         restart(resume)
@@ -70,7 +91,8 @@ export function useReadyPaneAccountRestarts({
     handleRestartPane,
     managerRef,
     paneTransportsRef,
-    tabId
+    tabId,
+    worktreeId
   ])
   useEffect(() => {
     runQueuedAccountRestarts()
