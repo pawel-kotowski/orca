@@ -16,7 +16,13 @@ import { useAgentPaneThreads } from './threads/use-agent-pane-threads'
 
 vi.mock('@/store', async () => {
   const { createTestStore } = await import('@/store/testing/app-store-test-fixture')
-  return { useAppStore: createTestStore() }
+  const store = createTestStore()
+  // The app store is chunked; the plain test store wakes a key-scoped listener on every write.
+  const subscribeKeys = (
+    _keys: readonly string[],
+    listener: Parameters<typeof store.subscribe>[0]
+  ) => store.subscribe(listener)
+  return { useAppStore: Object.assign(store, { subscribeKeys }) }
 })
 
 afterEach(() => {

@@ -18,7 +18,10 @@ vi.mock('@/store', () => ({ useAppStore: { getState: mocks.getState } }))
 vi.mock('@/lib/workspace/tabs/activate-tab-and-focus-pane', () => ({
   activateTabAndFocusPane: mocks.activateTabAndFocusPane
 }))
-vi.mock('@/lib/agent-session/structured-agent-session-tab-activation', () => ({
+vi.mock('@/lib/agent-session/structured-agent-session-tab-activation', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('@/lib/agent-session/structured-agent-session-tab-activation')
+  >()),
   activateStructuredAgentSessionTab: mocks.activateStructuredAgentSessionTab
 }))
 vi.mock('@/lib/agent-session/open/activate-ai-vault-structured-session', () => ({

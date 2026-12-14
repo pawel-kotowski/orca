@@ -6,6 +6,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { OrcaRuntimeService } from '../../orca-runtime'
 import type { AgentStatusIpcPayload } from '../../../../shared/agent-status/contracts/agent-status-ipc-payload'
 import { makePaneKey } from '../../../../shared/workspace-layout/stable-pane-id'
+import { committingSpawn } from '../../terminal/layout/bind-first-pane.test-fixture'
+import {
+  REPO,
+  setupLayoutOwnerRuntime,
+  WORKTREE_ID
+} from '../../terminal/layout/orca-runtime-layout-owner-start-fixture'
 
 vi.mock('electron', () => ({
   BrowserWindow: { fromId: vi.fn(() => null) },
@@ -16,7 +22,6 @@ vi.mock('electron', () => ({
 
 const LEAF_ID = '22222222-2222-4222-8222-222222222222'
 const TAB_ID = 'monitoring-tab'
-const WORKTREE_ID = 'wt-monitoring'
 const PANE_KEY = makePaneKey(TAB_ID, LEAF_ID)
 const PTY_ID = 'pty-monitoring'
 const T0 = 1_700_000_000_000
@@ -47,7 +52,10 @@ function monitoringStopRow(receivedAt: number): AgentStatusIpcPayload {
 }
 
 async function createRuntime(rows: AgentStatusIpcPayload[]): Promise<OrcaRuntimeService> {
-  const runtime = new OrcaRuntimeService(null, undefined, {
+  // Main owns the layout, so the runtime needs the fixture's in-memory session store.
+  const { store } = setupLayoutOwnerRuntime()
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the fixture's fake carries every store method a terminal create reaches.
+  const runtime = new OrcaRuntimeService(store as never, undefined, {
     getAgentStatusSnapshot: () => rows
   })
   const internals = runtime as unknown as {
@@ -55,13 +63,14 @@ async function createRuntime(rows: AgentStatusIpcPayload[]): Promise<OrcaRuntime
   }
   vi.spyOn(internals, 'resolveTerminalWorkspaceLaunchScope').mockResolvedValue({
     id: WORKTREE_ID,
-    path: '/repo/app',
+    path: REPO.path,
     connectionId: null,
-    repo: null,
+    repo: REPO,
     folderWorkspace: null
   })
   runtime.setPtyController({
-    spawn: vi.fn().mockResolvedValue({ id: PTY_ID }),
+    // Main owns the layout: a terminal reaches its pane only through the PTY host's binding commit.
+    spawn: committingSpawn(runtime, vi.fn().mockResolvedValue({ id: PTY_ID })),
     write: () => true,
     kill: () => true,
     getForegroundProcess: async () => null
