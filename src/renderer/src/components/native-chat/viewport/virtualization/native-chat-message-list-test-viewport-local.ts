@@ -14,7 +14,12 @@ export function installNativeChatMessageListTestViewport(): () => void {
     Object.defineProperty(HTMLElement.prototype, name, {
       configurable: true,
       get(this: HTMLElement): number {
-        if (this.hasAttribute('data-native-chat-scroll')) {
+        // The readable wrapper (#68004) is what the virtualizer measures once the scroller
+        // extends behind the dock.
+        if (
+          this.hasAttribute('data-native-chat-scroll') ||
+          this.hasAttribute('data-native-chat-viewport')
+        ) {
           return TEST_VIEWPORT_HEIGHT_PX
         }
         if (this.dataset.index !== undefined) {
