@@ -48,6 +48,7 @@ import {
   applyAcpChatLaunchProfileEnv,
   resolveAcpChatLaunchProfile
 } from './acp-chat-launch-profile-local'
+export type { AcpToolFreeStore } from '../session/acp-tool-free-run'
 export { acpProcessEnvironment } from './acp-launch-invocation'
 
 export type AcpStructuredLaunch = StructuredAgentCommand &

@@ -1,10 +1,7 @@
 import { runProcessSync } from '@orca/process-host'
 import { filterUserWslDistros, parseWslDistros } from './wsl-distro-list-output'
 import { wslDistroListRetryDelayMs } from './wsl-distro-retry'
-import {
-  _resetWslAvailabilityCacheForTests,
-  dropStaleWslAvailabilityFailure
-} from './wsl-availability'
+import { dropStaleWslAvailabilityFailure } from './wsl-availability'
 import {
   WSL_PROBE_TIMEOUT_MS,
   runWslExe,
@@ -15,16 +12,14 @@ import {
   isWslListOutputLost,
   listedOrRegisteredWslDistros,
   readRegisteredWslDistrosLater,
-  resetWslListOutputLost,
   runningWhenListedNone
 } from './wsl-registered-distro-fallback'
 import {
-  _resetRunningWslDistroCacheForTests,
   resolveRunningWslDistros,
   type RunningWslDistroReadOptions
 } from './wsl-running-distro-cache'
 import { getWslHomeAsync, wslHomeProbeArgs, wslHomeProbeCache } from './wsl-home-probe'
-import { clearWslHomeCache, getCachedWslHome, rememberWslHome } from './wsl-home-cache'
+import { getCachedWslHome, rememberWslHome } from './wsl-home-cache'
 import { toWindowsWslPath } from '../../../shared/file-access/wsl-paths'
 import { notifyWslDiscoveryChanged } from './wsl-discovery-change'
 import {
@@ -306,26 +301,6 @@ export function getWslHome(distro: string): string | null {
   } catch {
     return null
   }
-}
-
-// Retire pending probes with their cache so a reset cannot leak an old answer into the next test.
-function resetWslDistroListState(): void {
-  wslDistroCache = null
-  wslDistroListInFlight = null
-  wslDistroListRetryAfterMs = 0
-  wslDistroListEmptyStreak = 0
-  wslDistroProbeSequence = 0
-  wslDistroCacheSequence = 0
-  wslInstallationAbsent = false
-  resetWslListOutputLost()
-}
-
-export function _resetWslCachesForTests(): void {
-  clearWslHomeCache()
-  wslHomeProbeCache.clear()
-  resetWslDistroListState()
-  _resetRunningWslDistroCacheForTests()
-  _resetWslAvailabilityCacheForTests()
 }
 
 /** UNC home roots for distros that are running at discovery time. */

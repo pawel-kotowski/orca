@@ -55,7 +55,6 @@ import {
 import { setLocalPtyProvider } from '../provider/registry'
 import { _resetHiddenRendererPtyDeliveryGateForTest } from '../delivery/pty-hidden-delivery-gate'
 import { __resetShellStartupEnvCache } from '../../../pty/shell-startup/shell-startup-env'
-import { _resetWslCachesForTests } from '../../../wsl/discovery/distro-catalog'
 
 export type PtyIpcTestWebContents = {
   id: number
@@ -281,7 +280,6 @@ export function createPtyIpcSuiteEnvironment(): PtyIpcSuiteEnvironment {
 
   afterEach(() => {
     _resetLocalPtyProviderStateForTest()
-    _resetWslCachesForTests()
     vi.useRealTimers()
     setLocalPtyProvider(new LocalPtyProvider())
     envScope.restoreProcessEnv()

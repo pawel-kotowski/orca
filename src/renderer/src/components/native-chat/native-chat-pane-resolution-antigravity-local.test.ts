@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { NativeChatStatusReportMemory } from '../../../../shared/native-chat/input/session-options/native-chat-status-session-options'
 import type { NativeChatMessage } from '../../../../shared/native-chat/native-chat-types'
 import {
   isNativeChatSupportedAgent,
@@ -119,7 +120,7 @@ describe('Antigravity terminal-backed native chat resolution', () => {
   })
 
   it('derives model and effort from Antigravity transcript model slugs and deduplicates reports', () => {
-    const memory = new Map<string, { model: string; effort: string }>()
+    const memory: NativeChatStatusReportMemory = new Map()
     const first = takeAntigravityTerminalSessionReport(memory, 'pty-1', [], {
       transcriptModel: 'gemini-4-neon-high',
       sessionId: 'conv-1'

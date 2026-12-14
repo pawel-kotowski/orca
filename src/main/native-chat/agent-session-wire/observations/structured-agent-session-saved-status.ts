@@ -62,6 +62,9 @@ export function savedStructuredAgentSessionStatus(
     ...(providerSession ? { providerSession } : {}),
     ...(model ? { model } : {}),
     ...(isAgentSessionInteractionMode(interactionMode) ? { interactionMode } : {}),
+    ...(record.stagedTargetSelection
+      ? { stagedTargetSelection: record.stagedTargetSelection }
+      : {}),
     ...(isAgentChatPermissionMode(record.permissionMode)
       ? { permissionMode: record.permissionMode }
       : {}),

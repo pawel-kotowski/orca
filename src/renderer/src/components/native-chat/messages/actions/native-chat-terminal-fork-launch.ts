@@ -142,9 +142,11 @@ export async function launchNativeChatTerminalFork(
       const id = createNonSecureContextUuid()
       mode = 'new'
       session = { id, transcriptPath: siblingTranscriptPath(source.transcriptPath, id) }
-    } else if (
-      !(copy.reason === 'unsupported' && cut.kind === 'through-response' && cut.inLatestTurn)
-    ) {
+    } else if (!(
+      copy.reason === 'unsupported' &&
+      cut.kind === 'through-response' &&
+      cut.inLatestTurn
+    )) {
       return failed(copy.message)
     }
   } else if (cut.kind !== 'through-response' || !cut.inLatestTurn) {

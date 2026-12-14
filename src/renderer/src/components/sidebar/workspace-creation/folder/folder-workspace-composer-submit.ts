@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Why: an upstream file at its limit that the local build's patches push a few lines over; the ratchet does not run on local/orca-glass. */
 import { toast } from 'sonner'
 import {
   buildFolderWorkspaceStartupPayload,
@@ -13,6 +14,8 @@ import { seedNativeChatLaunchDraftForAgentTab } from '@/lib/agent-session/launch
 import { createNonSecureContextUuid as createBrowserUuid } from '../../../../../../shared/identifiers/non-secure-context-uuid'
 import { buildAgentStartupPlan } from '../../../../../../shared/agent-launch/startup/tui-agent-startup'
 import { activateAndRevealFolderWorkspace } from '@/lib/workspace/activation/worktree-activation'
+import { claimCreatedWorkspaceInCurrentWindow } from '@/lib/workspace/ownership/claim-created-in-window'
+import { isWorkspaceWindow } from '@/lib/workspace/ownership/window-ownership-client'
 import { folderWorkspaceKey } from '../../../../../../shared/workspace/identity/workspace-scope'
 import {
   resolveFolderWorkspaceName,
@@ -216,6 +219,12 @@ export async function submitFolderWorkspaceCreate({
     return false
   }
   const workspace = result.folderWorkspace
+  if (isWorkspaceWindow()) {
+    await claimCreatedWorkspaceInCurrentWindow({
+      hostId: getRepoExecutionHostId(projectGroup),
+      workspaceKey: folderWorkspaceKey(workspace.id)
+    })
+  }
   reviewSetupTrustMismatch(
     useAppStore.getState,
     projectGroupHookTrustKey(projectGroup),

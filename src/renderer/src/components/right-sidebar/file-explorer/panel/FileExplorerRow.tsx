@@ -17,6 +17,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { CLOSE_ALL_CONTEXT_MENUS_EVENT } from '@/lib/overlay-interaction/close-all-context-menus'
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
 import { createMultiSelectDragGhost } from '../mutations/file-explorer-multi-drag-image'
+import { isFileExplorerSecondaryClick } from '../selection/file-explorer-selection'
 import { FileExplorerRowContextMenu } from './file-explorer-row-context-menu'
 import { useTreeRowMark } from '@/agent-show/tree/use-tree-row-mark'
 import { TREE_MARK_PATH_ATTRIBUTE } from '@/agent-show/tree/tree-first-row-visible'
@@ -195,8 +196,16 @@ export function FileExplorerRow({
           onDragEnter={handleDragEnter}
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
-          onClick={(e) => onClick(e)}
-          onDoubleClick={onDoubleClick}
+          onClick={(e) => {
+            if (!menuOpen) {
+              onClick(e)
+            }
+          }}
+          onDoubleClick={(e) => {
+            if (!menuOpen && !isFileExplorerSecondaryClick(e)) {
+              onDoubleClick()
+            }
+          }}
         >
           {node.isDirectory ? (
             <>

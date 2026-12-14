@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getClaudeNewSessionArgv } from './agent-resume-argv'
+import { getClaudeNewSessionArgv } from './claude-new-session-argv'
 import { buildAgentResumeStartupPlan } from './tui-agent-resume-startup'
 
 const session = { key: 'session_id', id: 'b80eb533-52f4-4668-96d3-c5f3c17c4559' } as const

@@ -50,6 +50,7 @@ export const CLI_BOOLEAN_FLAGS = new Set([
   'me',
   'mobile',
   'mobile-pairing',
+  'new-window',
   'no-expand',
   'no-focus',
   'no-pairing',

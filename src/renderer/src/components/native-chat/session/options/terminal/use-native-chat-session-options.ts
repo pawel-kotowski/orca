@@ -179,6 +179,11 @@ export function useNativeChatSessionOptions(args: {
     if (!reportedModel) {
       return
     }
+    const currentModelDescriptor = surface.getSnapshot().find((row) => row.id === 'model')
+    const selectedModelId =
+      currentModelDescriptor?.kind.type === 'select'
+        ? (currentModelDescriptor.kind.currentValue ?? null)
+        : null
     // A new agent or session in the same terminal reports afresh, even the same model.
     const report = takeNativeChatStatusReport(
       appliedReportByPty,
@@ -189,7 +194,8 @@ export function useNativeChatSessionOptions(args: {
       {
         model: reportedModel,
         providerSession: { id: reportingSessionId, effort: reportedEffort }
-      }
+      },
+      selectedModelId
     )
     if (report) {
       surface.reportSessionOptions(report.values, report.forNewModel)

@@ -5,7 +5,7 @@ import { createContext, useCallback, useContext, useMemo, useState } from 'react
 import { useManagedAccountSignIn } from './native-chat-managed-account-sign-in'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
-import type { Translate } from '@/i18n/use-translate'
+import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store/index'
 import { useAppStoreWithHostStatuses } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import { runtimeHostStatusEntry } from '@/store/slices/runtime-status/views/runtime-status-owner'
@@ -30,7 +30,6 @@ import {
 } from './native-chat-host-command-terminal'
 import type { AgentCliUpdateView } from '@/components/agent-cli-update/use-agent-cli-update'
 import { useNativeChatCliUpdate } from './native-chat-cli-update'
-import { openAgentSettingsAction } from '@/components/settings/navigation/open-agent-settings'
 import { useStructuredClaudeAccount } from '../native-chat-structured-claude-account'
 import { nativeChatSignInAccountId } from './native-chat-sign-in-account-id'
 import { useNativeChatAgySignIn } from './native-chat-agy-sign-in'
@@ -43,13 +42,14 @@ import {
   activeSignInAccountLabel
 } from './native-chat-sign-in-account'
 import { useNativeChatTerminalSignIn } from './native-chat-terminal-sign-in'
+import { nativeChatSignInHostLabel } from '../pane/ownership/use-structured-agent-session-host-label'
 
 const SIGN_IN_FAILURE_KINDS: ReadonlySet<string> = new Set([
   'notSignedIn',
   'claudeAccountFolderMissing'
 ])
 
-function isNativeChatSignInFailureKind(
+export function isNativeChatSignInFailureKind(
   kind: string | undefined,
   signIn?: NativeChatSignIn | null
 ): boolean {
@@ -108,47 +108,14 @@ export type NativeChatHostSetup = {
   signInAccountLabel?: string
   /** True when this chat's latest automatic-switch note moved it to `signInAccountLabel`. */
   switchedToSignInAccount?: boolean
+  /** Host display name so a not-signed-in notice says which host's login was checked. */
+  hostLabel?: string
 }
 
 export const NativeChatHostSetupContext = createContext<NativeChatHostSetup | null>(null)
 
 export function useNativeChatHostSetupView(): NativeChatHostSetup | null {
   return useContext(NativeChatHostSetupContext)
-}
-
-/** The one action that fixes `kind` on the chat's host, shared by notices and transcript rows. */
-export function nativeChatSetupAction(
-  kind: string | undefined,
-  setup: NativeChatHostSetup | null | undefined,
-  t: Translate = translate
-): { label: string; primary: true; disabled: boolean; onClick: () => void } | undefined {
-  const signIn = setup?.signIn
-  if (signIn && !signIn.signedIn && isNativeChatSignInFailureKind(kind, signIn)) {
-    return {
-      label: signIn.signingIn
-        ? t('components.native-chat.claudeSignIn.signingIn', 'Signing in…')
-        : t('accounts.claude.signIn', 'Sign in'),
-      primary: true,
-      disabled: signIn.signingIn,
-      onClick: signIn.signIn
-    }
-  }
-  const install = setup?.install
-  if (install && kind === 'cliMissing') {
-    return {
-      label:
-        install.phase === 'install'
-          ? t('components.native-chat.install.cliInstall', 'Install')
-          : t('components.native-chat.install.cliRecheck', 'Check again'),
-      primary: true,
-      disabled: install.busy,
-      onClick: install.run
-    }
-  }
-  if (kind === 'agentCommandNotRunnable') {
-    return { ...openAgentSettingsAction(setup?.host, t), primary: true }
-  }
-  return undefined
 }
 
 type NativeChatHostSetupInput = {
@@ -308,7 +275,6 @@ function useNativeChatInstall(
 export function useNativeChatHostSetup(input: NativeChatHostSetupInput): NativeChatHostSetup {
   // Why local only: the hidden sign-in runs on this device, and local chats run on its host.
   // Codex only when the failure names its managed account, as mobile's notice does.
-  // Why local only: the hidden sign-in runs on this device, and local chats run on its host.
   const managedClaude =
     input.agent === 'claude' && input.target.kind === 'local' && input.account !== 'system'
   const { agent, tabId, sessionId, target, worktreeId } = input
@@ -340,7 +306,11 @@ export function useNativeChatHostSetup(input: NativeChatHostSetupInput): NativeC
       ? s.settings?.claudeManagedAccounts?.find((entry) => entry.id === accountId)?.email
       : undefined
   )
+  const t = useTranslate()
   const rawSignInAccountLabel = useAppStore((s) => activeSignInAccountLabel(s, input, accountId))
+  const hostLabel = useAppStore((s) =>
+    input.hasSignInNotice ? nativeChatSignInHostLabel(s, input.target, t) : null
+  )
   // One terminal for both, so a double press across them can't open two.
   const terminal = useNativeChatHostCommandTerminal(input)
   const signIn = useNativeChatSignIn(input, terminal, accountId, accountEmail)
@@ -363,7 +333,8 @@ export function useNativeChatHostSetup(input: NativeChatHostSetupInput): NativeC
       host: input.target,
       unresolvedFailureRows,
       ...(signInAccountLabel ? { signInAccountLabel } : {}),
-      ...(switchedToSignInAccount ? { switchedToSignInAccount } : {})
+      ...(switchedToSignInAccount ? { switchedToSignInAccount } : {}),
+      ...(hostLabel ? { hostLabel } : {})
     }),
     [
       signIn,
@@ -372,7 +343,8 @@ export function useNativeChatHostSetup(input: NativeChatHostSetupInput): NativeC
       input.target,
       unresolvedFailureRows,
       signInAccountLabel,
-      switchedToSignInAccount
+      switchedToSignInAccount,
+      hostLabel
     ]
   )
 }

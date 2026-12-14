@@ -6,7 +6,7 @@ import { spawnMock } from './pty/testing-local/pty-ipc-mock-registry'
 import { posixOnlyIt } from './pty/testing-local/pty-ipc-test-constants'
 import { setupPtyIpcSuite } from './pty/testing-local/pty-ipc-test-harness'
 import { POSIX_SHELL_STARTUP_COMMAND_ENV } from '../pty/shell-startup/posix-shell-startup-command'
-import { registerPtyHandlers } from './pty/register-handlers'
+import { registerPtyHandlers } from './pty/testing-local/register-pty-handlers-local'
 import { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { AgentSessionRecordStore } from '../runtime/agent-session/records/agent-session-record-store'
 

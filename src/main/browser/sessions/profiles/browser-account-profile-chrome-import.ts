@@ -12,7 +12,6 @@ import {
   detectInstalledBrowsers,
   selectBrowserProfile
 } from '../../../browser/cookies/sources/browser-cookie-detection'
-import { importCookiesFromBrowser } from '../../../browser/cookies/browser-cookie-import'
 import { browserSessionRegistry } from './browser-session-registry'
 
 /** The Chrome account a profile's owner stands for: the subscription by email and short name, or the Mac owner. */
@@ -52,6 +51,10 @@ export async function importAccountChromeCookies(
     if (!browser) {
       return profile
     }
+    // Lazy, as upstream's importers are: a static import puts the cookie readers (and the LZ4
+    // block they share with the daemon) in main's startup closure and over a worker's size limit.
+    const { importCookiesFromBrowser } =
+      await import('../../../browser/cookies/browser-cookie-import')
     const result = await importCookiesFromBrowser(browser, profile.partition)
     if (!result.ok) {
       return profile

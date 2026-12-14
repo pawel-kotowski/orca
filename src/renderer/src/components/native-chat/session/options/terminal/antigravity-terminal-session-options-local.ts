@@ -42,12 +42,20 @@ export function takeAntigravityTerminalSessionReport(
     effort: JSON.stringify(['antigravity', sessionId, effort ?? null])
   }
   const applied = memory.get(scopeKey)
-  const modelIsNew = applied?.model !== facts.model
+  const modelIsNew = applied?.rawModel !== facts.model
   const effortIsNew = applied?.effort !== facts.effort
   if (!modelIsNew && !effortIsNew) {
     return null
   }
-  setBoundedScopeCacheEntry(memory, scopeKey, facts)
+  // Same memory entry shape as upstream's status report, so both readers of a pane agree.
+  setBoundedScopeCacheEntry(memory, scopeKey, {
+    agent: 'antigravity',
+    rawModel: facts.model,
+    resolvedModel: model,
+    effort: facts.effort,
+    effortApplied: true,
+    sessionId
+  })
   const known = effort !== undefined ? { effort } : undefined
   const fresh = effortIsNew ? known : undefined
   if (modelIsNew) {

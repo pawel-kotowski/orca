@@ -5,7 +5,6 @@ import {
   announceSessionWrites
 } from '../../terminal/layout/profile-session-store.test-fixture'
 
-import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../../../shared/workspace-layout/layout-owner-switch'
 import { createHash } from 'node:crypto'
 import { HeadlessEmulator } from '../../../daemon/emulation/headless-emulator'
 import { OrcaRuntimeService } from '../../orca-runtime'
@@ -363,6 +362,7 @@ const store = {
       ...store.getAllWorktreeMeta()[TEST_WORKTREE_ID],
       ...meta
     }) as never,
+  setWorktreeMetaBatch: () => [],
   removeWorktreeMeta: () => {},
   getSparsePresets: () => [],
   saveSparsePreset: (preset: unknown) => preset as never,
@@ -617,9 +617,7 @@ function makeWorkspaceSessionWithHeadlessTerminal(
 
 // Main-owned layout writes notify shared-store listeners; clear them between tests.
 beforeEach(() => {
-  if (ORCA_LAYOUT_OWNER_IS_MAIN) {
-    announceSessionWrites(store)
-  }
+  announceSessionWrites(store)
 })
 afterEach(() => forgetInstalledPaneSession(store))
 

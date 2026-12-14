@@ -1,4 +1,5 @@
-import { getAgentForkArgv, getAgentResumeArgv, getClaudeNewSessionArgv } from './agent-resume-argv'
+import { getAgentForkArgv, getAgentResumeArgv } from './agent-resume-argv'
+import { getClaudeNewSessionArgv } from './claude-new-session-argv'
 import type {
   AgentProviderSessionMetadata,
   ResumableTuiAgent

@@ -163,6 +163,48 @@ describe('parseResumeInvocations for Claude and CodeBuddy --fork-session and --s
   })
 })
 
+describe('parseResumeInvocations through package runners', () => {
+  it.each([
+    ['npm exec -- claude --resume sess-1', 'claude', 'sess-1'],
+    ['npm x -- claude --resume sess-1', 'claude', 'sess-1'],
+    ['pnpm exec claude --resume sess-1', 'claude', 'sess-1'],
+    ['yarn exec copilot --resume sess-1', 'copilot', 'sess-1'],
+    ['yarn dlx kimi --session sess-1', 'kimi', 'sess-1'],
+    ['bun x copilot --resume sess-1', 'copilot', 'sess-1'],
+    ['pnpx claude --resume sess-1', 'claude', 'sess-1'],
+    ['npx --package @anthropic-ai/claude-code claude --resume sess-1', 'claude', 'sess-1'],
+    ['npm exec --package @anthropic-ai/claude-code -- claude --resume sess-1', 'claude', 'sess-1'],
+    ['npx -p @anthropic-ai/claude-code claude --resume sess-1', 'claude', 'sess-1'],
+    ['bunx --package @anthropic-ai/claude-code claude --resume sess-1', 'claude', 'sess-1'],
+    ['yarn dlx -p @moonshot-ai/kimi-cli kimi --session sess-1', 'kimi', 'sess-1'],
+    ['pnx claude --resume sess-1', 'claude', 'sess-1']
+  ] as const)('matches %s to provider %s', (command, provider, target) => {
+    expect(targets(command)).toEqual([{ provider, target }])
+  })
+})
+
+describe('parseResumeInvocations through process wrappers', () => {
+  it.each([
+    ['timeout 30 claude --resume sess-1', 'claude', 'sess-1'],
+    ['timeout -s KILL 30 claude --resume sess-1', 'claude', 'sess-1'],
+    ['timeout --kill-after=5 30 claude --resume sess-1', 'claude', 'sess-1'],
+    ['timeout 30 npm exec -- claude --resume sess-1', 'claude', 'sess-1'],
+    ['nice -n 10 claude --resume sess-1', 'claude', 'sess-1'],
+    ['nice claude --resume sess-1', 'claude', 'sess-1'],
+    ['setsid -f claude --resume sess-1', 'claude', 'sess-1'],
+    ['setsid claude --resume sess-1', 'claude', 'sess-1'],
+    ['time -f %e claude --resume sess-1', 'claude', 'sess-1'],
+    ['exec -a agent claude --resume sess-1', 'claude', 'sess-1']
+  ] as const)('matches %s to provider %s', (command, provider, target) => {
+    expect(targets(command)).toEqual([{ provider, target }])
+  })
+
+  it('does not skip past the wrapped program', () => {
+    expect(targets('timeout 30 echo claude --resume sess-1')).toEqual([])
+    expect(targets('nice -n 10 echo claude --resume sess-1')).toEqual([])
+  })
+})
+
 describe('parseResumeInvocations CLI command aliases', () => {
   it.each([
     ['dsh-tui --backend=dsh --resume sess-1', 'dsh', 'sess-1'],
