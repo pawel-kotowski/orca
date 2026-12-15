@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, type ReactNode, type RefObject } from 'react'
 import { translate } from '@/i18n/i18n'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { NATIVE_CHAT_USAGE_LIMIT_CONTINUE_MESSAGE } from '../../../../../../shared/native-chat/transcript/continuation/native-chat-usage-limit-cut'
 import { latestNativeChatTerminalUsageLimitCut } from '../../../../../../shared/native-chat/native-chat-terminal-usage-limit-cut'
 import type { NativeChatMessage } from '../../../../../../shared/native-chat/native-chat-types'
@@ -68,6 +69,7 @@ export function NativeChatTerminalUsageLimitProvider({
 }): React.JSX.Element {
   const cut = useMemo(() => latestNativeChatTerminalUsageLimitCut(messages), [messages])
   const cutId = cut?.turnItemId ?? null
+  const model = useAppStoreKey('agentStatusByPaneKey', (statuses) => statuses.get(paneKey)?.model)
   const offered = cut !== null && !isWorking ? cut : null
   // A failed Continue belongs to its cut: once the cut is gone, so is the error.
   useEffect(() => {
@@ -155,6 +157,7 @@ export function NativeChatTerminalUsageLimitProvider({
         <NativeChatUsageLimitDock
           messages={messages}
           agentName={structuredAgentLabel(agent as AgentType)}
+          model={model}
           joinTo={joinTo}
           scopeKey={paneKey}
         >

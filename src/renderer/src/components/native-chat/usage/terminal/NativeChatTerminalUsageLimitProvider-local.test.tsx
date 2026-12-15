@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { TranslationScopeProvider } from '@/i18n/translation-scope-provider'
 import { useAppStore } from '@/store'
+import { acceptedAgentStatuses } from '@/store/slices/agent-status/status-ownership/accepted-agent-statuses'
 import { MessageRow } from '@/components/native-chat/messages/rows/NativeChatMessageRow'
 import { agentSessionFailureWords } from '../../../../../../shared/agent-session/failures/agent-session-failure-words'
 import { agentSessionFailureFact } from '../../../../../../shared/agent-session/failures/agent-session-failure'
@@ -22,9 +23,12 @@ import {
 const PANE = 'tab-1:3f1c2a4e-1111-4222-8333-944455556666'
 const START = new Date(2026, 10, 12, 18).getTime()
 
-function limitMessage(resetsAt: number): NativeChatMessage {
+function limitMessage(
+  resetsAt: number,
+  window: 'session' | 'weeklyModel' = 'session'
+): NativeChatMessage {
   const row = agentSessionFailureWords(
-    agentSessionFailureFact('usageLimitReached', { usageLimit: { window: 'session', resetsAt } }),
+    agentSessionFailureFact('usageLimitReached', { usageLimit: { window, resetsAt } }),
     { agentName: 'Claude', provider: 'claude', surface: 'row' }
   )
   return {
@@ -103,6 +107,7 @@ describe('a terminal chat stopped by its usage limit', () => {
     vi.useRealTimers()
     terminalContinueError.set(PANE, undefined)
     terminalAutoContinueSettled.set(PANE, undefined)
+    useAppStore.setState({ agentStatusByPaneKey: acceptedAgentStatuses() })
   })
 
   it('types the continue message through the composer once the limit reset', () => {
@@ -129,6 +134,28 @@ describe('a terminal chat stopped by its usage limit', () => {
       kind: 'error',
       text: "Couldn't continue this chat. Try again, or send a message."
     })
+  })
+
+  it("names the chat's own model when that model's limit is the one hit", () => {
+    useAppStore.setState({
+      agentStatusByPaneKey: acceptedAgentStatuses([
+        [
+          PANE,
+          {
+            paneKey: PANE,
+            agentType: 'claude',
+            model: 'claude-opus-5-5',
+            state: 'done',
+            prompt: '',
+            updatedAt: START,
+            stateStartedAt: START,
+            stateHistory: []
+          }
+        ]
+      ])
+    })
+    renderChat(limitMessage(START + 60 * 60_000, 'weeklyModel'), () => true)
+    expect(screen.getByText('Opus limit hit')).toBeInTheDocument()
   })
 
   it('points at the setting while continuing at the reset is off', () => {
