@@ -96,6 +96,9 @@ export async function executePtySpawn(
       if (args.signal?.aborted) {
         throw new Error('client_disconnected')
       }
+      if (!facts.attachOnlyView && ctx.spawnOptions.attachOnly !== true) {
+        ctx.validateCodexResumeDispatch?.()
+      }
       facts.beforeProviderSpawn?.()
       chatHandover?.admit({ ptyId: expectedPtyId ?? null, paneKey: facts.paneKey })
     }
@@ -163,6 +166,7 @@ export async function executePtySpawn(
         // The claim has unwound; the refused shell must never become its agent owner.
         await chooseFresh(error.admission)
         suppressSavedResumeLaunch(args, ctx.spawnOptions)
+        ctx.validateCodexResumeDispatch = undefined
         facts.suppressRefusedLaunch?.()
         delete args.agentSessionEnsure
         delete ctx.spawnOptions.agentSessionEnsure

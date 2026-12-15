@@ -59,6 +59,7 @@ export type PtySpawnOperationState = Pick<
   spawnTiming?: PtySpawnTiming
   /** Local: the held chat this start is for (spawn-chat-handover). */
   chatHandover?: StructuredChatTerminalSpawn | null
+  validateCodexResumeDispatch?: () => void
 }
 
 export type PtySpawnExecutionFacts = {

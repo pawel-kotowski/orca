@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Why: upstream's file sits at the limit; the local delivery wiring adds a few lines. */
 // Open conversations with queued sends always need delivery; opening also wakes leftover recovery.
 
 import { syncStructuredSessionLocationFromStore } from '../host/structured-agent-session-host-tabs'

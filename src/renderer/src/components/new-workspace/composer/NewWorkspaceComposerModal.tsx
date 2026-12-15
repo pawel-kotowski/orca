@@ -18,6 +18,7 @@ import {
   useManageProjectsSettingsAction
 } from '@/components/new-workspace/type-ahead/manage-settings-navigation'
 import { useAppStore } from '@/store/index'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import {
   AgentSettingsDialog,
   DirectWorkItemSetupDialog,
@@ -62,8 +63,8 @@ import { useComposerAntigravityAccount } from '@/components/new-workspace/use-co
 import { appStoreActions } from '@/store/actions'
 
 export default function NewWorkspaceComposerModal(): React.JSX.Element | null {
-  const visible = useAppStore((s) => s.activeModal === 'new-workspace-composer')
-  const modalData = useAppStore((s) => s.modalData as ComposerModalData | undefined)
+  const visible = useAppStoreKey('activeModal', (s) => s === 'new-workspace-composer')
+  const modalData: ComposerModalData | undefined = useAppStoreKey('modalData')
 
   if (!visible) {
     return null
@@ -131,7 +132,7 @@ function QuickTabBody({
   isSubmissionCancelled: () => boolean
 }): React.JSX.Element {
   const t = useTranslate()
-  const settings = useAppStore((s) => s.settings)
+  const settings = useAppStoreKey('settings')
   const {
     cardProps,
     composerRef,

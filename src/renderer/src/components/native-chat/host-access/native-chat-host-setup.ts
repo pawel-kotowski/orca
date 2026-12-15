@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store/index'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useAppStoreWithHostStatuses } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import { runtimeHostStatusEntry } from '@/store/slices/runtime-status/views/runtime-status-owner'
 import { getRendererAppPlatform } from '@/app-shell/platform/renderer-app-platform'
@@ -184,9 +185,9 @@ function useNativeChatSignIn(
     signInFailureRows
   )
   // Why local only: a remote host's Command setting lives in that host's settings.
-  const commandOverride = useAppStore((s) =>
+  const commandOverride = useAppStoreKey('settings', (settings) =>
     input.target.kind === 'local' && isTuiAgent(input.agent)
-      ? s.settings?.agentCmdOverrides?.[input.agent]
+      ? settings?.agentCmdOverrides?.[input.agent]
       : undefined
   )
   const signInOptions = {

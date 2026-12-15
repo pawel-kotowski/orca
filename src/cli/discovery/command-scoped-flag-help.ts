@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Why: upstream's file sits at the limit; the local commands' flag help adds a few lines. */
 import { COMPUTER_WAIT_DEFAULT_TIMEOUT_MS } from '../../shared/computer/computer-wait-timeout'
 
 // File focus differs from terminal create's shared --focus help.

@@ -1,12 +1,13 @@
 import { useShallow } from '@/store/shallow'
-import { useAppStore } from '../../../../store/index'
+import { useAppStoreEntry, useAppStoreFields } from '@/store/use-app-store-keys'
 import { findTabAgentEntry } from './native-chat-tab-agent-entry'
 
 export function useNativeChatStatusEntry(
   terminalTabId: string,
   preferredPaneKey: string | undefined
 ) {
-  const entry = useAppStore(
+  const entry = useAppStoreFields(
+    ['agentStatusByPaneKey'],
     useShallow((state) =>
       preferredPaneKey
         ? state.agentStatusByPaneKey.get(preferredPaneKey)
@@ -15,6 +16,6 @@ export function useNativeChatStatusEntry(
   )
   const paneKey = preferredPaneKey ?? entry?.paneKey ?? `${terminalTabId}:`
   // Why: an idle agent restored at startup has its session here, not in live status.
-  const sleepingSession = useAppStore((state) => state.sleepingAgentSessionsByPaneKey[paneKey])
+  const sleepingSession = useAppStoreEntry('sleepingAgentSessionsByPaneKey', paneKey)
   return { entry, paneKey, sleepingSession }
 }

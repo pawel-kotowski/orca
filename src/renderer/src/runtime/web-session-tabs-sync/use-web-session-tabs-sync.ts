@@ -6,6 +6,7 @@ import {
 import { useRuntimeHostStatusSelector } from '../../store/slices/runtime-status/views/use-runtime-status-view'
 import { useAppStore } from '../../store'
 import { installPendingAgentTabViewDefault } from '@/lib/remote-agent-tab-default-view'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useRuntimeSessionMirrorEnvironmentKeys } from './subscriptions/use-runtime-session-mirror-environment-key'
 import { sessionTabsFreshnessKey } from './state'
 import { clearWebSessionTabsTrackingForEnvironment } from './tracking/tracking-lifecycle'
@@ -51,8 +52,8 @@ export function useWebSessionTabsSync(): void {
   > | null>(null)
   const worktreeSubscriptionsRef = useRef<WarmWorktreeSessionSubscriptions | null>(null)
 
-  const activeWorktreeId = useAppStore((state) => state.activeWorktreeId)
-  const workspaceSessionReady = useAppStore((state) => state.workspaceSessionReady)
+  const activeWorktreeId = useAppStoreKey('activeWorktreeId')
+  const workspaceSessionReady = useAppStoreKey('workspaceSessionReady')
   const { environmentKey: runtimeSessionMirrorEnvironmentKey, resubscribeSignal } =
     useRuntimeSessionMirrorEnvironmentKeys()
   const activeWorktreeRuntimeEnvironmentId = useAppStore((state) =>

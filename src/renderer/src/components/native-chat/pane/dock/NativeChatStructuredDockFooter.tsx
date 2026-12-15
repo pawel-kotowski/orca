@@ -5,7 +5,6 @@ import { NativeChatComposer } from '../../composer/NativeChatComposer'
 import type { NativeChatComposerHandle } from '../../composer/native-chat-composer-types'
 import { NativeChatInstallSlot } from '../../host-access/NativeChatInstallSlot'
 import type { NativeChatStructuredViewProps } from '../../native-chat-view-types'
-import { NativeChatQueuedMessageList } from '../../queue/NativeChatQueuedMessageList'
 import { NativeChatDockStandaloneJoinedCardSlot } from './native-chat-dock-joined-card'
 
 type ComposerProps = Parameters<typeof NativeChatComposer>[0]
@@ -20,7 +19,6 @@ export function NativeChatStructuredDockFooter({
   botServerDown,
   hostOutage,
   install,
-  agentLabel,
   setupFailedInCard,
   composerStopControls,
   steerHead,
@@ -28,7 +26,6 @@ export function NativeChatStructuredDockFooter({
   notices,
   messages,
   recallCommands,
-  queued,
   belowQueue
 }: {
   pane: Omit<NativeChatStructuredViewProps, 'mode'>
@@ -40,8 +37,6 @@ export function NativeChatStructuredDockFooter({
   install: Parameters<typeof NativeChatInstallSlot>[0]['install'] & {
     unavailableHint?: string
   }
-  /** Local: names the agent on the queued cards, which sit in this footer. */
-  agentLabel: string
   setupFailedInCard: boolean
   composerStopControls: Partial<ComposerProps>
   steerHead: ComposerProps['steerHead']
@@ -50,19 +45,11 @@ export function NativeChatStructuredDockFooter({
   messages: NonNullable<ComposerProps['recallSource']>['messages']
   /** Local: slash commands this chat sent, which Up recalls beside its messages. */
   recallCommands?: NonNullable<ComposerProps['recallSource']>['commands']
-  queued: Omit<Parameters<typeof NativeChatQueuedMessageList>[0], 'agentName' | 'editAttachTo'>
-  /** Local: what sits between the queued cards and the message box (the running-work lines). */
+  /** Local: what sits between the tray (queue, goal) and the message box (the running-work lines). */
   belowQueue?: ReactNode
 }): React.JSX.Element {
   return (
     <>
-      <NativeChatQueuedMessageList
-        {...queued}
-        agentName={agentLabel}
-        editAttachTo={
-          transport ? { terminalTabId: pane.tabId, agent: pane.agent, transport } : undefined
-        }
-      />
       {belowQueue}
       <NativeChatDockStandaloneJoinedCardSlot />
       {botServerDown && hostOutage ? (

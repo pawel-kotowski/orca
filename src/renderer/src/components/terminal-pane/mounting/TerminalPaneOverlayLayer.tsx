@@ -2,7 +2,7 @@ import { memo, useCallback, useMemo } from 'react'
 import { useShallow } from '@/store/shallow'
 import type { Tab, TabGroup } from '../../../../../shared/workspace-layout/tab-groups/tab-types'
 import type { TerminalTab } from '../../../../../shared/workspace-layout/terminal-tab-types'
-import { useAppStore } from '../../../store/index'
+import { useAppStoreFields } from '@/store/use-app-store-keys'
 import {
   findActivityTerminalPortal,
   type ActivityTerminalPortalTarget
@@ -64,7 +64,8 @@ const TerminalPaneOverlayLayer = memo(function TerminalPaneOverlayLayer({
   /** Activation-deferred or startup-held tabs; they have no pane, so parked watchers observe them at once. */
   activationDeferredMountTabIds?: ReadonlySet<string> | null
 }): React.JSX.Element | null {
-  const { terminalTabs, unifiedTabs, groups, activeGroupId } = useAppStore(
+  const { terminalTabs, unifiedTabs, groups, activeGroupId } = useAppStoreFields(
+    ['tabsByWorktree', 'unifiedTabsByWorktree', 'groupsByWorktree', 'activeGroupIdByWorktree'],
     useShallow((state) => {
       const terminalTabs = state.tabsByWorktree[worktreeId]
       if (!terminalTabs?.length) {

@@ -2,7 +2,7 @@ import React, { Suspense, useId } from 'react'
 import { toggleActivityView } from '@/lib/activity-workbench-visibility'
 import { useTranslation } from 'react-i18next'
 import { ActivityCardPartsBarToggle, SidebarNavToggle } from '../sidebar-nav-visibility'
-import { useAppStore } from '@/store/index'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAgentBucketCounts } from '@/components/dashboard/bucket-counts/useAgentBucketCounts'
 import { SidebarHeaderActions } from './sidebar-header-actions'
@@ -66,18 +66,22 @@ const SidebarHeader = React.memo(function SidebarHeader({
   // Subscribe this memoized header to locale changes before using translate().
   useTranslation()
   const scopedWindow = projectScoped || windowScoped
-  const sidebarBody = useAppStore((s) =>
-    scopedWindow ? 'workspaces' : (s.sidebarBody ?? 'workspaces')
+  const sidebarBody = useAppStoreKey('sidebarBody', (sidebarBody) =>
+    scopedWindow ? 'workspaces' : (sidebarBody ?? 'workspaces')
   )
-  const groupBy = useAppStore((s) => s.groupBy)
+  const groupBy = useAppStoreKey('groupBy')
   const updateSettings = appStoreActions.updateSettings
   const agentsViewActive = sidebarBody === 'agents'
   // Why (local build): only the bell's ring reads these; the badge counts come from the Activity list.
   const counts = useAgentBucketCounts()
   const activityBadgeId = useId()
-  const agentsSidebarIntroShown = useAppStore((s) => s.settings?.agentsSidebarIntroShown === true)
-  const migratedFromExperimental = useAppStore(
-    (s) => s.settings?.agentsSidebarMigratedFromExperimental === true
+  const agentsSidebarIntroShown = useAppStoreKey(
+    'settings',
+    (settings) => settings?.agentsSidebarIntroShown === true
+  )
+  const migratedFromExperimental = useAppStoreKey(
+    'settings',
+    (settings) => settings?.agentsSidebarMigratedFromExperimental === true
   )
   const introTitleId = useId()
   const introDescriptionId = useId()
@@ -88,8 +92,9 @@ const SidebarHeader = React.memo(function SidebarHeader({
   const acknowledgeIntro = React.useCallback(() => {
     void updateSettings?.({ agentsSidebarIntroShown: true })
   }, [updateSettings])
-  const projectsCollapsed = useAppStore(
-    (s) => collapsible && s.collapsedGroups.has(PROJECTS_SECTION_GROUP_KEY)
+  const projectsCollapsed = useAppStoreKey(
+    'collapsedGroups',
+    (collapsedGroups) => collapsible && collapsedGroups.has(PROJECTS_SECTION_GROUP_KEY)
   )
   const toggleCollapsedGroup = appStoreActions.toggleCollapsedGroup
   const inboxShowing = !scopedWindow && activityInbox && agentsViewActive

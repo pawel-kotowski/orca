@@ -17,19 +17,15 @@ const LOCAL: RuntimeClientTarget = { kind: 'local' }
 type Props = {
   terminalTabId: string
   paneKey: string
-  messages: readonly NativeChatMessage[]
   isVisible: boolean
-  isWorking: boolean
-  canSend: boolean
-  composerRef: RefObject<NativeChatComposerHandle | null>
   /** The chat's own prompt card holds the box: the composer's strips step aside, as structured chats'. */
   promptShown: boolean
 }
 
 /**
  * What a structured chat shows on its message box, for a terminal-backed one: its Orca workers'
- * open permission prompts (answered through Orca, never typed into the worker), the goal Claude's
- * `/goal` set, and a temporary worker's lifetime with Keep open.
+ * open permission prompts (answered through Orca, never typed into the worker) and a temporary
+ * worker's lifetime with Keep open. Its goal sits in the tray (NativeChatTerminalGoalStrip).
  */
 export function NativeChatTerminalComposerStrips(props: Props): React.JSX.Element {
   const { terminalTabId, paneKey, isVisible } = props
@@ -40,24 +36,29 @@ export function NativeChatTerminalComposerStrips(props: Props): React.JSX.Elemen
       {/* Workers' open prompts stay pinned here, above this chat's own prompt. */}
       <NativeChatWorkerApprovalStack approvals={approvals} target={LOCAL} isVisible={isVisible} />
       {props.promptShown ? null : (
-        <>
-          <NativeChatTerminalGoalStrip {...props} />
-          <NativeChatTerminalWorkerLifetimeStrip {...{ terminalTabId, paneKey, isVisible }} />
-        </>
+        <NativeChatTerminalWorkerLifetimeStrip {...{ terminalTabId, paneKey, isVisible }} />
       )}
     </>
   )
 }
 
-/** Claude's own goal, read-only: only its `/goal` changes it, so Clear types `/goal clear`. */
-function NativeChatTerminalGoalStrip({
+/** Claude's own goal, a row of the composer's tray. Read-only: only its `/goal` changes it, so
+ *  Clear types `/goal clear`. */
+export function NativeChatTerminalGoalStrip({
   paneKey,
   messages,
   isVisible,
   isWorking,
   canSend,
   composerRef
-}: Props): React.JSX.Element | null {
+}: {
+  paneKey: string
+  messages: readonly NativeChatMessage[]
+  isVisible: boolean
+  isWorking: boolean
+  canSend: boolean
+  composerRef: RefObject<NativeChatComposerHandle | null>
+}): React.JSX.Element | null {
   const t = useTranslate()
   const goal = useMemo(() => terminalChatThreadGoal(messages), [messages])
   const turnStartedAt = useAppStore(

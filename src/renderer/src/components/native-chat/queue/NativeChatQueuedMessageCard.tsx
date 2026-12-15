@@ -102,6 +102,7 @@ export function NativeChatQueuedMessageCard({
   agentWorking,
   steerInterrupts = false,
   steerHeld = false,
+  hideSwitchBadge = false,
   pending = null,
   onSteer,
   onDelete,
@@ -130,6 +131,8 @@ export function NativeChatQueuedMessageCard({
   steerInterrupts?: boolean
   /** The chat reads Stopping: the card waits for the stop (`NativeChatQueuedMessageList`). */
   steerHeld?: boolean
+  /** Hide the "Switches to <agent>" badge before any turn has started. */
+  hideSwitchBadge?: boolean
   /** Disable the card during its own action or Clear all; spin only the pressed action. */
   pending?: QueuedMessagesPendingAction | null
   onSteer: () => void
@@ -293,7 +296,7 @@ export function NativeChatQueuedMessageCard({
               ) : null}
               {caption}
             </p>
-          ) : card.switchesTo ? (
+          ) : card.switchesTo && !hideSwitchBadge ? (
             <p className="flex items-center gap-1 truncate text-xs text-muted-foreground">
               {isTuiAgent(card.switchesTo) ? (
                 <span aria-hidden className="inline-flex shrink-0">

@@ -1,6 +1,7 @@
 import { deliverLocalMessage } from '../external-conversations/local-connector-admission'
 // Bridges TelegramRouter events to ExternalConversationSeam, live status, inline buttons & outbox.
 import type { Bot } from '../../shared/bot-types'
+import type { ConnectorAsker } from '../../shared/connectors/connector-cloud-contract'
 import type { ConnectorReplyJournal } from '../connector-cloud/connector-reply-outbox'
 import type {
   ConversationEvent,
@@ -24,7 +25,7 @@ import {
   type PendingTelegramPrompt
 } from './telegram-bridge-delivery'
 import { TelegramTurnSlots } from './telegram-bridge-slots'
-import { prepareInboundTelegramText, type SaveTelegramFile } from './telegram-media'
+import { prepareInboundTelegramText } from './telegram-media'
 import {
   drainTelegramOutboxForBot,
   handleTelegramTurnEndReply,
@@ -34,8 +35,6 @@ import type { TelegramStateStore } from './telegram-state-store'
 
 export { telegramReplyAccount }
 
-const noFileStore: SaveTelegramFile = () => Promise.reject(new Error('no attachment store'))
-
 export type TelegramBridgeDeps = {
   seam: () => ExternalConversationSeam | null
   host: () => ExternalConversationHost
@@ -44,8 +43,6 @@ export type TelegramBridgeDeps = {
   listConnectedBotIds: () => string[]
   getBotForTelegramId: (id: string) => Bot | null
   replyJournal?: () => ConnectorReplyJournal | null
-  /** Where a received file is saved for the turn; without one, files are named as not attached. */
-  saveFile?: SaveTelegramFile
   now?: () => number
   statusThrottleMs?: number
 }
@@ -122,13 +119,13 @@ export class TelegramBridge {
     }
     const { chatId, telegramBotId } = routed.target
     const noticeKey = `n:${chatId}:${routed.message.message_id}`
-    const text = await prepareInboundTelegramText(
+    const { text, images } = await prepareInboundTelegramText(
       client,
       routed.message,
       routed.target,
-      [routed.contextBlock, routed.text],
+      [routed.text],
       () => this.deps.stateStore.claimMessage(telegramBotId, noticeKey, this.now()),
-      this.deps.saveFile ?? noFileStore
+      { agent: routed.bot.agent, ensureChat: () => this.deps.host().chat?.ensure() }
     )
     if (!text) {
       return
@@ -147,13 +144,13 @@ export class TelegramBridge {
       kind: routed.isDm ? ('direct_message' as const) : ('group_message' as const),
       id: message.chat.title ?? `@${routed.botRef.botUsername}`
     }
-    const asker = {
+    const asker: ConnectorAsker = {
       userId: routed.senderId,
       name: routed.senderName,
       role: routed.role,
       place,
       text,
-      context: []
+      context: routed.context
     }
     const reply = { account: telegramReplyAccount(target.telegramBotId) }
     const host = this.deps.host()
@@ -168,7 +165,8 @@ export class TelegramBridge {
           target: { kind: 'bot', botId: routed.bot.id },
           prompt: text,
           asker,
-          reply
+          reply,
+          ...(images.length > 0 ? { images } : {})
         },
         routed.isNewThread
       )

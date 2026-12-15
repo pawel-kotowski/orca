@@ -9,6 +9,7 @@ import { LineageGuides } from '@/components/sidebar/worktree-list/rows/lineage-g
 import { buildLineageRowProjection } from '@/components/sidebar/worktree-list/listing/lineage-row-projection'
 import { useAppStore } from '@/store'
 import { useActivityHidesWorkbench } from '@/lib/activity-workbench-visibility'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { formatWindowLabel } from '@/lib/workspace/ownership/window-label'
 import {
   getSidebarWorkspaceMarkerWindowKey,
@@ -69,10 +70,13 @@ export function AttachedWorktreeCards({
   const openWorktreeId = useAppStore((s) =>
     tabsHidden && s.sidebarBody === 'agents' ? null : selectSidebarCycleOrigin(s)
   )
-  const openHostId = useAppStore((s) => s.activeWorkspaceExecutionHostId ?? null)
-  const repos = useAppStore((s) => s.repos)
+  const openHostId = useAppStoreKey(
+    'activeWorkspaceExecutionHostId',
+    (activeWorkspaceExecutionHostId) => activeWorkspaceExecutionHostId ?? null
+  )
+  const repos = useAppStoreKey('repos')
   const ownershipIndex = useWindowOwnershipIndex()
-  const collapsedGroups = useAppStore((s) => s.collapsedGroups)
+  const collapsedGroups = useAppStoreKey('collapsedGroups')
   const toggleCollapsedGroup = appStoreActions.toggleCollapsedGroup
   const stableRoots = useSameItems(roots)
   const { lanes, childLaneIds, byId } = useMemo(() => {

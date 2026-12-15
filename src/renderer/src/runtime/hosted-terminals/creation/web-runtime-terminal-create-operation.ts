@@ -45,6 +45,7 @@ import {
 } from './web-runtime-terminal-identity'
 import {
   activateFrameDrawnCreatedTerminal,
+  captureFrameDrawnTerminalSelection,
   settleWebRuntimeTerminalPlacement
 } from '../placement/web-runtime-terminal-placement-settlement'
 import { buildPlainCreateTerminalParams } from './web-runtime-plain-terminal-create-params'
@@ -89,6 +90,10 @@ export async function createWebRuntimeSessionTerminalResult(
   if (args.selectWorktree !== false) {
     workspaceSelectionRollback = selectWebRuntimeSessionWorktree(args.worktreeId, environmentId)
   }
+  const selection =
+    (args.targetGroupId || args.afterTabId) && args.activate !== false
+      ? captureFrameDrawnTerminalSelection(environmentId, args.worktreeId)
+      : undefined
   let hostCreated = false
   let createdTabId: string | undefined
   let createdLeafId: string | undefined
@@ -272,7 +277,8 @@ export async function createWebRuntimeSessionTerminalResult(
         {
           groupId: args.targetGroupId,
           afterTabId: args.afterTabId,
-          activate: args.activate !== false
+          activate: args.activate !== false,
+          selection
         }
       )
     }

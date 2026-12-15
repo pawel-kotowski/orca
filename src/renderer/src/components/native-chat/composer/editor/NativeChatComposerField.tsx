@@ -247,7 +247,10 @@ export function NativeChatComposerField({
   return (
     <div
       data-composer-field={launch ? undefined : ''}
-      className={cn(!launch && 'relative @container/composer-field shrink-0')}
+      className={cn(
+        !launch && 'relative @container/composer-field shrink-0',
+        docked && 'bg-chat-pane'
+      )}
     >
       {/* Why: collapsed hides the box visually but keeps the editor mounted and focusable, so
           the draft and IME survive and any focus that lands in it (typing redirected from the
@@ -264,10 +267,7 @@ export function NativeChatComposerField({
           data-native-chat-composer-column
           // Why: the compact box is already one line; the reading-back shrink skips it.
           data-native-chat-composer-compact={compact ? 'true' : undefined}
-          className={cn(
-            'relative w-full',
-            docked && 'pointer-events-auto mx-auto max-w-(--chat-content-max-width)'
-          )}
+          className={cn('relative w-full', docked && 'mx-auto max-w-(--chat-content-max-width)')}
         >
           {launch ? null : <NativeChatComposerToggleButton collapsed={collapsed} />}
           <NativeChatComposerMenus
@@ -312,7 +312,7 @@ export function NativeChatComposerField({
               compact && 'flex flex-wrap items-center gap-x-1',
               launch
                 ? 'border-foreground/10 bg-background dark:bg-foreground/[0.04]'
-                : 'border-chat-composer-border bg-chat-canvas bg-[linear-gradient(var(--chat-composer-surface),var(--chat-composer-surface))]',
+                : 'border-chat-composer-border bg-chat-composer-surface',
               // Contain caret-blink repaint to the composer; keep 4px slack around overhanging attachment buttons, while menus use portals.
               '[contain:paint]',
               glowing && 'native-chat-composer-glow'
