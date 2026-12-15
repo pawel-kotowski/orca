@@ -14,10 +14,11 @@ export function performReveal(
   clearTransientRevealHighlight: () => void,
   revealDecorationRef: React.RefObject<editor.IEditorDecorationsCollection | null>,
   revealHighlightTimerRef: React.RefObject<ReturnType<typeof setTimeout> | null>,
-  extent: EditorRevealExtent = {}
+  extent: EditorRevealExtent = {},
+  canFocus?: () => boolean
 ): void {
   const focus = (): void => {
-    if (extent.focus !== false) {
+    if (extent.focus !== false && canFocus?.() !== false) {
       ed.focus()
     }
   }

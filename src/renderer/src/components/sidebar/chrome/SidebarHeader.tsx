@@ -1,6 +1,5 @@
 import React, { Suspense, useId } from 'react'
 import { toggleActivityView } from '@/lib/activity-workbench-visibility'
-import { useTranslation } from 'react-i18next'
 import { ActivityCardPartsBarToggle, SidebarNavToggle } from '../sidebar-nav-visibility'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useTranslate } from '@/i18n/use-translate'
@@ -63,8 +62,6 @@ const SidebarHeader = React.memo(function SidebarHeader({
   windowScoped = false
 }: SidebarHeaderProps) {
   const t = useTranslate()
-  // Subscribe this memoized header to locale changes before using translate().
-  useTranslation()
   const scopedWindow = projectScoped || windowScoped
   const sidebarBody = useAppStoreKey('sidebarBody', (sidebarBody) =>
     scopedWindow ? 'workspaces' : (sidebarBody ?? 'workspaces')

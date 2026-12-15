@@ -9,6 +9,7 @@ export type JournalSendAdmission = {
   input: JournalSubmissionInput
   fromPerson: boolean
   fromAgent: boolean
+  steerIntoTurnItemId?: string
   deliveryMode: 'queue' | 'steer'
   queueOnly?: true
   /** Local: the chat is open in a terminal, so the message waits as a card. */

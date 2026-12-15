@@ -151,7 +151,7 @@ export function FileExplorerRow({
           data-selected={isSelected ? 'true' : undefined}
           {...(agentMark.marked ? { [TREE_MARK_PATH_ATTRIBUTE]: node.path } : {})}
           className={cn(
-            'flex w-full items-center gap-1 rounded-sm px-2 py-1 text-left text-xs transition-colors',
+            'flex h-[26px] w-full items-center gap-1 rounded-sm px-2 py-1 text-left text-xs transition-colors',
             !isSelected && 'hover:bg-accent hover:text-foreground',
             isSelected && 'text-accent-foreground',
             isFlashing && 'bg-amber-400/20 ring-1 ring-inset ring-amber-400/70',

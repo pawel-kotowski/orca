@@ -1,5 +1,4 @@
 import { useContext, useMemo } from 'react'
-import { useTranslation } from 'react-i18next'
 import { NativeChatExpandable } from '../../messages/disclosure/NativeChatExpandable'
 import { useNativeChatDisclosure } from '../../messages/disclosure/native-chat-disclosure-store'
 import { NativeChatTranscriptScrollContext } from '../../viewport/scroll/native-chat-transcript-scroll-context'
@@ -91,8 +90,6 @@ export function NativeChatToolRun({
   runtimeContext?: RuntimeFileOperationArgs | null
 }): React.JSX.Element | null {
   const t = useTranslate()
-  // This row owns the language subscription for its tool, diff, and task labels.
-  useTranslation()
   const spacing = followsProse ? 'mt-2' : undefined
   // Rows drawn among the calls keep the run's header: a lone call with asides is not just its line.
   const asideCount = useMemo(

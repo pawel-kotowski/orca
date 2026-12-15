@@ -44,6 +44,7 @@ import {
 export type StructuredSendAdmissionParams = {
   envelope: { clientOperationId: string; expectedRuntimeFence?: number | null }
   body: AgentJournalMessageItem
+  steerIntoTurnItemId?: string
   delivery?: 'queue-if-active'
   queuedImageCards?: boolean
   options?: Readonly<Record<string, string>>
@@ -66,6 +67,7 @@ export type StructuredSendAdmissionParams = {
 
 export type StructuredSendHostParams = Pick<
   StructuredSendAdmissionParams,
+  | 'steerIntoTurnItemId'
   | 'expectedContinuationLaunch'
   | 'expectedEpoch'
   | 'admitting'
@@ -199,6 +201,7 @@ export async function admitStructuredAgentSessionSend(
           targetAgent: targetSelection?.agent,
           currentAgent: record?.provider
         }),
+        ...(params.steerIntoTurnItemId ? { steerIntoTurnItemId: params.steerIntoTurnItemId } : {}),
         ...(switchOwesWork ? { owesWork: true as const } : {}),
         ...(queueOnly ? { queueOnly: true } : {}),
         ...(params.atRest ? { atRest: true as const } : {}),

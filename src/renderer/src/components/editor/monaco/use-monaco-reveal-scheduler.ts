@@ -13,7 +13,8 @@ export type MonacoRevealScheduler = {
     matchLength: number,
     onApplied?: () => void,
     canApply?: () => boolean,
-    extent?: EditorRevealExtent
+    extent?: EditorRevealExtent,
+    canFocus?: () => boolean
   ) => void
 }
 
@@ -52,7 +53,8 @@ export function useMonacoRevealScheduler(): MonacoRevealScheduler {
       matchLength: number,
       onApplied?: () => void,
       canApply?: () => boolean,
-      extent?: EditorRevealExtent
+      extent?: EditorRevealExtent,
+      canFocus?: () => boolean
     ) => {
       cancelScheduledReveal()
       let waitFrames = 0
@@ -82,7 +84,8 @@ export function useMonacoRevealScheduler(): MonacoRevealScheduler {
               clearTransientRevealHighlight,
               revealDecorationRef,
               revealHighlightTimerRef,
-              extent
+              extent,
+              canFocus
             )
             onApplied?.()
           })

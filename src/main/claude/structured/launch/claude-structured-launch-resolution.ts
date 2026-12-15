@@ -221,7 +221,9 @@ export function claudeStructuredLaunchPart(
             ...withClaudeArtifactChoice(base, sources.overlay, deps.artifactTool?.() ?? false),
             ...chatProfile.expandChatProfileEnv(profile.env, base),
             // The turn translator relies on Claude's authoritative idle frame when no result arrives.
-            [CLAUDE_SESSION_STATE_EVENTS_ENV]: '1'
+            [CLAUDE_SESSION_STATE_EVENTS_ENV]: '1',
+            CLAUDE_CODE_ENABLE_BG_SHELL_PRESSURE_REAP:
+              base.CLAUDE_CODE_ENABLE_BG_SHELL_PRESSURE_REAP ?? '1'
           },
           visuals?.visuals ?? null
         ),

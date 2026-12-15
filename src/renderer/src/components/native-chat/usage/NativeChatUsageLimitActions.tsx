@@ -28,6 +28,9 @@ import type { NativeChatOrcaStopView } from '@/components/native-chat/messages/n
 import { resolveNativeChatSessionContext } from '@/components/native-chat/pane/routing/native-chat-session-context'
 import type { AgentSessionOptionsResult } from '../../../../../shared/agent-session/options/protocol/agent-session-options-result'
 import type { NativeChatMessage } from '../../../../../shared/native-chat/native-chat-types'
+import type { SessionOptionDescriptor } from '../../../../../shared/native-chat/input/native-chat-session-options'
+import { selectedNativeChatChoice } from '../../../../../shared/native-chat/input/session-options/native-chat-session-option-labels'
+import { usageLimitModelFamily } from '../../../../../shared/agent-session/failures/agent-session-usage-limit'
 import type { NativeChatStructuredViewProps } from '@/components/native-chat/native-chat-view-types'
 import type { NativeChatFileLinkContext } from '@/components/native-chat/links/actions/native-chat-file-link-context'
 import { structuredAgentLabel } from '@/lib/agent-session/launch/structured-agent-session-launch-label'
@@ -46,6 +49,13 @@ import {
 
 export { UsageLimitActionsContext, useNativeChatUsageLimitActions, type UsageLimitActions }
 
+/** The model the chat runs: its id when that names a family, else the picker's label for it. */
+function chatModel(options: readonly SessionOptionDescriptor[] | undefined): string | undefined {
+  const descriptor = options?.find((option) => option.id === 'model')
+  const choice = descriptor && selectedNativeChatChoice(descriptor)
+  return choice ? (usageLimitModelFamily(choice.value) ? choice.value : choice.label) : undefined
+}
+
 export function NativeChatUsageLimitActionsProvider({
   pane,
   directory,
@@ -63,6 +73,8 @@ export function NativeChatUsageLimitActionsProvider({
     canSwitchAntigravityAccount?: boolean | undefined
     epoch?: string | null
     messages: readonly NativeChatMessage[]
+    /** The chat's session options, whose model names a per-model limit. */
+    optionSnapshot?: readonly SessionOptionDescriptor[]
   }
   dock: {
     shown: boolean
@@ -345,6 +357,7 @@ export function NativeChatUsageLimitActionsProvider({
           <NativeChatUsageLimitDock
             messages={messages}
             agentName={structuredAgentLabel(pane.agent)}
+            model={chatModel(recovery.optionSnapshot)}
             joinTo={joinTo}
             scopeKey={scopeKey}
             focusController={focusController}
