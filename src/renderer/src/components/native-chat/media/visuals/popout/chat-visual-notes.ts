@@ -4,7 +4,7 @@ import { deriveNotesSendAgentTargets } from '@/lib/agent-session/messaging/notes
 import type { AgentMessageTarget } from '@/lib/agent-session/messaging/agent-message-target'
 import type { DiffCommentOwner } from '@/store/slices/diff-comments/diff-comment-owner'
 import type { DiffComment } from '../../../../../../../shared/file-review/diff-comment-types'
-import { formatDiffComments } from '../../../../../../../shared/file-review/diff-comments-format'
+import { formatDiffCommentsWithThreads } from '../../../../../../../shared/file-review/diff-comments-thread-format'
 import type { NativeChatVisualNotePin } from '../../../../../../../shared/native-chat/visuals/native-chat-visual-note-bridge'
 import { TERMINAL_CHATS_VISUAL_SESSION_ID } from '../../../../../../../shared/native-chat/visuals/native-chat-visual-directive'
 import type { ChatVisualTabIdentity } from '../../../../../../../shared/native-chat/visuals/chat-visual-tab-identity'
@@ -50,7 +50,7 @@ export function visualNotesPrompt(
 ): string {
   const name = identity.title ? `"${identity.title}" (${path})` : path
   const count = notes.length === 1 ? '1 comment' : `${notes.length} comments`
-  return `I left ${count} on the visual ${name}. Each names the part of the page it is on.\n\n${formatDiffComments(notes)}`
+  return `I left ${count} on the visual ${name}. Each names the part of the page it is on.\n\n${formatDiffCommentsWithThreads(notes)}`
 }
 
 /** The chat the visual came from, as a send target: a structured chat by session, a terminal chat by its pane. */

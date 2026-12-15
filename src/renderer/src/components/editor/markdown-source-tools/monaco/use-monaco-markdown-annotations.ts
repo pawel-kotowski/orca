@@ -24,7 +24,7 @@ import {
   isCodeComment,
   isMarkdownComment
 } from '@/lib/source-control/review/comments/diff-comment-compat'
-import { formatDiffComments } from '../../../../../../shared/file-review/diff-comments-format'
+import { formatDiffCommentsWithThreads } from '../../../../../../shared/file-review/diff-comments-thread-format'
 import { anchorCodeNote, codeNoteLinesText } from '@/lib/editor/code-notes/code-note-anchor'
 import type { DecoratedDiffComment } from '../../../diff-comments/decorated-diff-comment'
 import {
@@ -155,7 +155,7 @@ export function useMonacoMarkdownAnnotations(params: {
     (comment: DiffComment) =>
       isMarkdown
         ? formatMarkdownReviewNotes([comment as MarkdownReviewNote], content)
-        : formatDiffComments([comment]),
+        : formatDiffCommentsWithThreads([comment]),
     [content, isMarkdown]
   )
 

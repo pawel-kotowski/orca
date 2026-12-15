@@ -3,9 +3,9 @@ import type { DiffCommentOwner } from '@/store/slices/diff-comments/diff-comment
 import type { RefObject } from 'react'
 import type { Root } from 'react-dom/client'
 import {
-  formatDiffComments,
+  formatDiffCommentsWithThreads,
   isThreadedDiffComment
-} from '../../../../shared/file-review/diff-comments-format'
+} from '../../../../shared/file-review/diff-comments-thread-format'
 import { useAppStore } from '@/store'
 import { NoteThread } from './NoteThread'
 import { TooltipProvider } from '@/components/ui/tooltip'
@@ -53,7 +53,9 @@ function getSingleCommentSendScopes(
       ),
       notes: comment.sentAt ? [] : [comment],
       formatPrompt: () =>
-        formatCommentPrompt ? formatCommentPrompt(comment) : formatDiffComments([comment])
+        formatCommentPrompt
+          ? formatCommentPrompt(comment)
+          : formatDiffCommentsWithThreads([comment])
     }
   ]
 }

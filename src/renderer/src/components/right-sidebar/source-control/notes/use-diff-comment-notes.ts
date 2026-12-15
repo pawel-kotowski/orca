@@ -4,7 +4,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
-import { formatDiffComments } from '../../../../../../shared/file-review/diff-comments-format'
+import { formatDiffCommentsWithThreads } from '../../../../../../shared/file-review/diff-comments-thread-format'
 import { describeClipboardWriteFailure } from '@/lib/clipboard/clipboard-write-failure'
 import { useVisibleWorktreeDiffComments } from '../../../diff-comments/use-visible-worktree-diff-comments'
 import {
@@ -45,7 +45,7 @@ export function useSourceControlDiffCommentNotes({
     [activeWorktreeId, diffCommentsForActive]
   )
   const diffCommentsPrompt = useMemo(
-    () => formatDiffComments(diffCommentsForActive),
+    () => formatDiffCommentsWithThreads(diffCommentsForActive),
     [diffCommentsForActive]
   )
   const [diffCommentsExpanded, setDiffCommentsExpanded] = useState(false)

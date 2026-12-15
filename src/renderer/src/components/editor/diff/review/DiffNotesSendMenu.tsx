@@ -5,7 +5,7 @@ import { useAppStateValue } from '@/store/retained-views/app-state-view'
 import type { DiffCommentOwner } from '@/store/slices/diff-comments/diff-comment-owner'
 import React, { useCallback, useMemo } from 'react'
 import type { DiffComment } from '../../../../../../shared/file-review/diff-comment-types'
-import { formatDiffComments } from '../../../../../../shared/file-review/diff-comments-format'
+import { formatDiffCommentsWithThreads } from '../../../../../../shared/file-review/diff-comments-thread-format'
 import { NotesSendMenu, type NotesSendMenuScope } from '../../review-note-delivery/NotesSendMenu'
 import type { SendNotesButtonSize } from '../../review-note-delivery/SendNotesButton'
 import {
@@ -83,7 +83,7 @@ export function DiffNotesSendMenu({
       id: 'all',
       label: t('auto.components.editor.DiffNotesSendMenu.8b87612461', 'All unsent notes'),
       notes: unsentNotes,
-      formatPrompt: formatDiffComments
+      formatPrompt: formatDiffCommentsWithThreads
     }
     if (!canSendFileScope) {
       return [allNotesScope]
@@ -93,7 +93,7 @@ export function DiffNotesSendMenu({
         id: 'file',
         label: t('auto.components.editor.DiffNotesSendMenu.f1aa04b5cf', 'This file'),
         notes: unsentFileNotes,
-        formatPrompt: formatDiffComments
+        formatPrompt: formatDiffCommentsWithThreads
       },
       allNotesScope
     ]
@@ -105,7 +105,7 @@ export function DiffNotesSendMenu({
   const menuFooter =
     batch && owner ? (
       <NotesMenuCopyClearItems
-        onCopy={() => void copyNotesText(formatDiffComments(requestedNotes))}
+        onCopy={() => void copyNotesText(formatDiffCommentsWithThreads(requestedNotes))}
         onClear={() =>
           (requestClear ?? clearConfirm.requestClear)(
             diffNotesClearRequest(owner, requestedNotes, canSendFileScope ? filePath : undefined)

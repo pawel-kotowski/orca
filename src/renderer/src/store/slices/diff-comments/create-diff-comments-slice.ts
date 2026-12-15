@@ -26,7 +26,7 @@ import {
   showSentNotesStillListedToast
 } from './sent-notes-still-listed-toast'
 import { readOwnedDiffComments, type DiffCommentOwner } from './diff-comment-owner'
-import { isThreadedDiffComment } from '../../../../../shared/file-review/diff-comments-format'
+import { isThreadedDiffComment } from '../../../../../shared/file-review/diff-comments-thread-format'
 import { createDiffCommentThreadActions } from './diff-comment-thread-actions'
 
 export type DiffCommentsSlice = {

@@ -6,7 +6,7 @@ import {
   withDiffCommentResolved
 } from './diff-comment-thread'
 import { applyDiffCommentWrite } from './diff-comment-mutation'
-import { formatDiffComments } from './diff-comments-format'
+import { formatDiffCommentsWithThreads } from './diff-comments-thread-format'
 
 const note = (id: string, extra: Partial<DiffComment> = {}): DiffComment => ({
   id,
@@ -76,7 +76,7 @@ describe('note threads', () => {
       },
       replies: [{ id: 'r', author: 'agent', body: 'It backs off "twice"', createdAt: 3 }]
     })
-    expect(formatDiffComments([visual])).toBe(
+    expect(formatDiffCommentsWithThreads([visual])).toBe(
       [
         'Note: cccc3333',
         'Visual: /s/chat-scratch/f/flow.html',
