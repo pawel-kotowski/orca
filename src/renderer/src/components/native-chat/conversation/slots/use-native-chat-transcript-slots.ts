@@ -69,7 +69,6 @@ export function useNativeChatTranscriptSlots({
   slots: NativeChatTranscriptSlot[]
   forkPoint: NativeChatSideChatForkPoint | null
   liveLine: NativeChatLiveLine | null
-  hasLiveTurnStatus: boolean
   botChat: boolean
   unfoldedForFind: boolean
 } {
@@ -294,7 +293,7 @@ export function useNativeChatTranscriptSlots({
     ]
   )
   const [streamedTranscript] = useState(createNativeChatStreamedTranscript)
-  const { slots, forkPoint, quietTurnKeys, hasLiveTurnStatus } = useMemo(
+  const { slots, forkPoint, quietTurnKeys } = useMemo(
     () => streamedTranscript(buildInput, saved, messages),
     [streamedTranscript, buildInput, saved, messages]
   )
@@ -314,7 +313,6 @@ export function useNativeChatTranscriptSlots({
     slots: shownSlots,
     forkPoint,
     liveLine,
-    hasLiveTurnStatus,
     botChat,
     unfoldedForFind
   }
