@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Why: an upstream file at its limit that the local build (local/orca-glass) pushes a few lines over; the ratchet does not run on this branch. */
 import { chatLaunchProfileFor } from '../../../native-chat/launch-profiles/chat-launch-profiles'
 import { isNativeLocalLocation } from '../../../../shared/execution-host/execution-host'
 import type { StructuredAgentId } from '../../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'

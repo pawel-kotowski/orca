@@ -75,7 +75,12 @@ export function ThreadAgentStateIndicator({
             large ? 'size-5' : 'size-4'
           )}
         >
-          <AgentStateDot state={state} size={large ? 'lg' : 'md'} title={null} unread={thread.unread} />
+          <AgentStateDot
+            state={state}
+            size={large ? 'lg' : 'md'}
+            title={null}
+            unread={thread.unread}
+          />
         </span>
       </TooltipTrigger>
       <TooltipContent side="top" sideOffset={4}>

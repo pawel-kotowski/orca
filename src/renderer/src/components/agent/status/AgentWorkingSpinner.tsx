@@ -38,9 +38,7 @@ export const AgentWorkingSpinner = React.memo(function AgentWorkingSpinner({
       aria-hidden="true"
       onAnimationStart={handleSpinnerAnimationStart}
       data-agent-spinner=""
-      style={
-        size !== undefined && preset === undefined ? { width: size, height: size } : undefined
-      }
+      style={size !== undefined && preset === undefined ? { width: size, height: size } : undefined}
       className={
         className === undefined ? (preset ?? BASE_CLASS) : cn(preset ?? BASE_CLASS, className)
       }
