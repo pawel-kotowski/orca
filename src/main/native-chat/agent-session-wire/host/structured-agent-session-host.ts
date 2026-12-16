@@ -138,7 +138,7 @@ export class StructuredAgentSessionHost {
       open: (sessionId) => this.conversationDelivery.open(sessionId),
       // In-flight starts count as execution before a child is indexed.
       deliveryActive: (id) => this.runtimeState.hasDeliveryWork(id),
-      closeStatus: (sessionId, options) => this.clientDelivery.closeSession(sessionId, options),
+      closeStatus: usageLimit.closeStatus(() => this.usageLimitContinue, this.clientDelivery),
       childWorkOpen: this.clientDelivery.childWorkOpen,
       viewed: (sessionId) => this.clientDelivery.subscribers.subscriberCount(sessionId) > 0
     })
@@ -405,7 +405,7 @@ export class StructuredAgentSessionHost {
   readStatusSummary = this.clientDelivery.readStatusSummary
   /** The usage-limit continue as the journal stands now, ahead of the next status publish. */
   readUsageLimitContinue = async (id: string) =>
-    this.usageLimitContinue.readState(id, await this.clientDelivery.readUsageLimitCut(id))
+    this.usageLimitContinue.readState(id, await this.clientDelivery.readUsageLimitCut(id, true))
   readUsageLimitCut = this.clientDelivery.readUsageLimitCut
   publishedWork = this.clientDelivery.readPublishedWork
 

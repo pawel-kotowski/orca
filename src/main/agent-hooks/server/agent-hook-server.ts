@@ -356,6 +356,10 @@ export class AgentHookServer extends AgentHookServerLifecycle {
         }
       : null
   }
+
+  getHydratedLaunchTokenHashForPaneKey(paneKey: string): string | undefined {
+    return this.hydratedLaunchTokenHashByPaneKey.get(this.resolvePaneKeyAlias(paneKey))
+  }
 }
 
 export const agentHookServer = new AgentHookServer()

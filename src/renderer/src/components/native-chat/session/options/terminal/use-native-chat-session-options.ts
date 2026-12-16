@@ -77,7 +77,7 @@ export function useNativeChatSessionOptions(args: {
   const { hookEffort, start: claudeStart } = useClaudeTerminalSessionStart(
     agent === 'claude' ? paneKey : undefined
   )
-  const status = useAgentStatus(paneKey)
+  const status = useAgentStatus(targetPtyId ? paneKey : null)
   const reportedModel = status?.model
   const reportingSessionId = status?.providerSession?.id
   const reportedEffort = status?.providerSession?.effort

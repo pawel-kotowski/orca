@@ -18,6 +18,8 @@ import { unframeHeldTurnAnswer } from './native-chat-turn-answer-frame'
 import { createNativeChatStreamedTranscript } from './native-chat-transcript-streamed-slots'
 import type { NativeChatMessage } from '../../../../../../shared/native-chat/native-chat-types'
 import { useNativeChatWorkers } from '../../native-chat-workers-context'
+import { useBotForChat } from '@/components/bots/bot-workspace'
+import { useResolvedAskMessageIds } from '../../bot-items/bot-item-live-read'
 import { useBotRequestFoldedMail } from '../../bot-request-folded-mail'
 import { NativeChatToolRunWindowContext } from '../../tools/runs/native-chat-tool-run-window-context'
 import {
@@ -143,6 +145,7 @@ export function useNativeChatTranscriptSlots({
   )
   const workers = useNativeChatWorkers()
   const botChat = useNativeChatInBotChat()
+  const chatBot = useBotForChat(botChat ? visualOwner : null)
   const botAnswers = useContext(NativeChatBotAnswerContext) || botChat
   const { findActive } = useContext(NativeChatToolRunWindowContext)
   const unfoldedForFind = useDeferredValue(botChat && findActive, false)
@@ -180,6 +183,7 @@ export function useNativeChatTranscriptSlots({
   // Which rows are in the live turn is structure: found once per save, not per streamed frame.
   const structureRows = structureMessages?.length === messages.length ? structureMessages : messages
   const foldedRequestMail = useBotRequestFoldedMail(botChat ? structureRows : undefined)
+  const resolvedAskMessageIds = useResolvedAskMessageIds(botChat, chatBot, structureRows)
   const liveTurnHasRows = useMemo(
     () =>
       structureRows.some((message, index) =>
@@ -258,6 +262,7 @@ export function useNativeChatTranscriptSlots({
       unfoldBotUpdates: unfoldedForFind,
       inSubagentSheet,
       foldedRequestMail,
+      resolvedAskMessageIds,
       timedRows: botChat ? timedRows : undefined
     }),
     [
@@ -266,6 +271,7 @@ export function useNativeChatTranscriptSlots({
       unfoldedForFind,
       inSubagentSheet,
       foldedRequestMail,
+      resolvedAskMessageIds,
       timedRows,
       leavingTurnKeys,
       usageLimitNoticeDraws,

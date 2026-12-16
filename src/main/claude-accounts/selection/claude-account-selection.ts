@@ -93,49 +93,51 @@ export class ClaudeAccountSelection {
     (outcome) => this.selectionApplied(outcome)
   )
 
-  list(): ClaudeRateLimitAccountsState {
-    this.pruneSelection()
+  list(mode?: 'folders'): ClaudeRateLimitAccountsState {
+    if (!mode) {
+      this.pruneSelection()
+    }
     const settings = this.store.getSettings()
     const selection = normalizeClaudeRuntimeSelection(settings)
     const accounts = settings.claudeManagedAccounts
       .map((account): ClaudeManagedAccountSummary => {
         try {
-          return this.summarize(account)
+          return this.summarize(account, mode)
         } catch (error) {
           console.warn('[claude-accounts] Could not read account folder:', error)
           return { ...this.savedSummary(account), needsSignIn: true }
         }
       })
       .sort((a, b) => b.updatedAt - a.updatedAt)
-    const userConfigDir = this.runtimeAuth.router.userConfigDir()
-    // Throttle parsing of the large, frequently rewritten personal state file.
-    // Throttled like the rest; read with no managed accounts too, for systemLoginEmail.
-    const login = readClaudeFolderLogin(claudeStateFile(userConfigDir), 5_000)
-    const systemDefault = accounts.length > 0 ? login : null
+    const { router } = this.runtimeAuth
+    const userConfigDir = router.userConfigDir()
+    // Local: read with no managed accounts too, for systemLoginEmail.
+    const login = mode ? null : readClaudeFolderLogin(claudeStateFile(userConfigDir), 5_000)
+    const systemDefault = accounts.length ? login : null
     return {
       accounts,
       activeAccountId: selection.host,
       activeAccountIdsByRuntime: selection,
-      ...(accounts.length > 0
-        ? { systemDefaultHome: this.runtimeAuth.router.systemDefaultHome() }
-        : {}),
-      ...(systemDefault ? { systemDefaultEmail: systemDefault.email } : {}),
-      ...(login?.email ? { systemLoginEmail: login.email } : {}),
-      ...(systemDefault?.organizationUuid
-        ? { systemDefaultOrganizationUuid: systemDefault.organizationUuid }
-        : {}),
-      ...(systemDefault && this.runtimeAuth.router.copiedLoginIntoSystemDefault()
-        ? { systemDefaultMayBeCopied: true }
-        : {})
+      ...(accounts.length && { systemDefaultHome: router.systemDefaultHome() }),
+      ...(systemDefault && { systemDefaultEmail: systemDefault.email }),
+      ...(login?.email && { systemLoginEmail: login.email }),
+      ...(systemDefault?.organizationUuid && {
+        systemDefaultOrganizationUuid: systemDefault.organizationUuid
+      }),
+      ...(systemDefault &&
+        router.copiedLoginIntoSystemDefault() && { systemDefaultMayBeCopied: true })
     }
   }
 
-  private summarize(account: ClaudeManagedAccount): ClaudeManagedAccountSummary {
+  private summarize(account: ClaudeManagedAccount, mode?: 'folders'): ClaudeManagedAccountSummary {
     let summary = this.savedSummary(account)
     if (account.managedAuthRuntime === 'wsl') {
       return savedWslClaudeAccountHome(account) ? summary : { ...summary, needsSignIn: true }
     }
     const home = this.runtimeAuth.router.accountHome(account.id)
+    if (mode === 'folders') {
+      return { ...summary, home }
+    }
     const login = readClaudeFolderLogin(claudeStateFile(home))
     if (login) {
       const settings = this.store.getSettings()

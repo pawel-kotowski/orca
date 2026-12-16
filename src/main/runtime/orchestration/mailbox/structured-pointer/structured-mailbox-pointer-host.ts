@@ -1,11 +1,7 @@
 /* eslint-disable max-lines -- Why: an upstream file at its limit that the local build's patches push a few lines over; the ratchet does not run on local/orca-glass. */
 import { structuredChatTerminalHold } from '../../../agent-session/ownership/structured-chat-terminal-holds'
 import { structuredAgentSessionSendBlock } from '../../../../native-chat/agent-session-wire/operations/structured-agent-session-send-preparation'
-import {
-  canResumeEvictedIdleChat,
-  restoredMailNeedsRunningAgent,
-  wakeStructuredMailQueue
-} from './restored-mail-admission'
+import { mailStartBlock, wakeStructuredMailQueue } from './restored-mail-admission'
 import type {
   ChatMailAdmitFacts,
   UsageLimitContinueOff
@@ -28,6 +24,7 @@ import {
   sendAgentTurn,
   type StructuredSessionTurnOutcome
 } from '../../turn-delivery/send-agent-turn'
+import { startRefusalIsFinal } from '../../../../../shared/agent-session/requests/structured-agent-session-dispatch-rejection'
 import { subscribeForRedrive } from './structured-session-journal-redrive'
 import { observeMailSend, waitingMailCard } from './structured-mail-card-reads'
 import type { JournalPublication } from '../../../../native-chat/agent-session-wire/host/structured-agent-session-conversations'
@@ -142,6 +139,18 @@ export function createStructuredMailboxPointerHost(
     // Local: a chat open in a terminal takes no mail; it is handed over once the chat is back.
     mailHeld: (sessionId) =>
       structuredChatTerminalHold(sessionId) !== null || owner?.mailHeld(sessionId) === true,
+    agentReady(sessionId) {
+      const host = getStructuredAgentSessionHost()
+      return !!host && host.agentRunning(sessionId) && !host.reads.agentStarting(sessionId)
+    },
+    chatGone(sessionId) {
+      const host = getStructuredAgentSessionHost()
+      return (
+        !!host &&
+        !host.agentRunning(sessionId) &&
+        mailStartBlock(host, sessionId) === 'launchFolderMissing'
+      )
+    },
     async observeMail(attempt) {
       const host = getStructuredAgentSessionHost()
       try {
@@ -282,13 +291,11 @@ export function createStructuredMailboxPointerHost(
             beforeRun: () => {
               const running =
                 host.agentRunning(input.sessionId) && !host.reads.agentStarting(input.sessionId)
-              if (
-                input.mailboxHandle &&
-                restoredMailNeedsRunningAgent(input.mailboxHandle) &&
-                !running &&
-                !canResumeEvictedIdleChat(host, input.sessionId, input.mailboxHandle)
-              ) {
-                throw new StructuredMailNoRunningAgentError()
+              const block = running
+                ? null
+                : mailStartBlock(host, input.sessionId, input.mailboxHandle)
+              if (block) {
+                throw new StructuredMailNoRunningAgentError(block === 'launchFolderMissing')
               }
               if (!input.stillOwed()) {
                 throw new StructuredMailObsoleteError()
@@ -303,7 +310,7 @@ export function createStructuredMailboxPointerHost(
           return { kind: 'obsolete' }
         }
         if (error instanceof StructuredMailNoRunningAgentError) {
-          return { kind: 'refused' }
+          return error.final ? { kind: 'refused', final: true } : { kind: 'refused' }
         }
         throw error
       }
@@ -311,7 +318,9 @@ export function createStructuredMailboxPointerHost(
         case 'refused':
           return outcome.refusal.code === AGENT_SESSION_NOT_ATTACHED.code
             ? { kind: 'unattached' }
-            : { kind: 'refused' }
+            : startRefusalIsFinal(outcome.refusal)
+              ? { kind: 'refused', final: true }
+              : { kind: 'refused' }
         case 'queued':
           return { kind: 'queued' }
         case 'sent':
@@ -322,4 +331,8 @@ export function createStructuredMailboxPointerHost(
 }
 
 class StructuredMailObsoleteError extends Error {}
-class StructuredMailNoRunningAgentError extends Error {}
+class StructuredMailNoRunningAgentError extends Error {
+  constructor(readonly final: boolean) {
+    super()
+  }
+}

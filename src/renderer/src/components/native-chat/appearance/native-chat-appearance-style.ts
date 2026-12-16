@@ -65,7 +65,7 @@ export function nativeChatTranscriptOuterClass(inSheet = false): string {
   // The end keeps room for the worker chip floating over it (0 without one).
   return inSheet
     ? '@container overflow-x-clip px-4 py-3'
-    : '@container native-chat-transcript-inset overflow-x-clip px-3 sm:px-4 pt-10 pb-[calc(var(--spacing)*8+var(--native-chat-worker-chip-room,0px))]'
+    : '@container native-chat-transcript-inset overflow-x-clip pt-10 pb-[calc(var(--spacing)*8+var(--native-chat-worker-chip-room,0px))]'
 }
 export const NATIVE_CHAT_TRANSCRIPT_COLUMN_CLASS =
   'mx-auto flex w-full max-w-(--chat-content-max-width) flex-col gap-4 px-[5px]'
@@ -316,7 +316,7 @@ export function nativeChatAppearanceStyle(
     '--chat-line-height': `${lineHeightPx}px`,
     '--chat-prose-line-height': `${proseLineHeightPx}px`,
     '--chat-code-font-size': `${codeFontSize}px`,
-    '--chat-content-max-width': width === 'full' ? 'none' : width === 'wide' ? '60rem' : '46rem',
+    '--chat-content-max-width': width === 'full' ? '100%' : width === 'wide' ? '60rem' : '46rem',
     // Inline code sits in a sentence, so it scales with the message text: at the default sizes it is
     // 12/14 of the words around it, and the code size setting moves it from there. Dividing by the
     // message size instead pinned it to the code size (Paweł, 2026-11-13: "backticked doesnt get

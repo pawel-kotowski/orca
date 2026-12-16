@@ -125,7 +125,7 @@ export function ActivityWorkerRow({
       }`}
     >
       <span className="inline-flex size-3.5 shrink-0 items-center justify-center">
-        <AgentStateDot state={activityThreadStatusId(worker)} size="sm" />
+        <AgentStateDot state={activityThreadStatusId(worker)} size="sm" unread={worker.unread} />
       </span>
       <span
         className={`min-w-0 shrink-0 truncate font-medium text-foreground/90 ${compact ? 'max-w-[60%]' : 'max-w-[45%]'}`}
