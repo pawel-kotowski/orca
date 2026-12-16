@@ -74,6 +74,11 @@ export const WORKSPACE_LAYOUT_METHODS = [
           emit({ type: 'end' })
           return
         }
+        await remote.partitions?.ready()
+        if (signal?.aborted) {
+          emit({ type: 'end' })
+          return
+        }
         let refusedCode: string | null = null
         await new Promise<void>((resolve) => {
           const subscriptionId = `layout-remote-${++layoutSubscriptionSeq}`

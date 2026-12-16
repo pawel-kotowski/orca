@@ -195,6 +195,7 @@ export function stubTerminalCreateEnvironment(mocks: WebRuntimeSessionMocks): vo
     terminalLayoutsByTabId: {},
     activeTabIdByWorktree: {},
     activeGroupIdByWorktree: {},
+    groupsByWorktree: {},
     browserPagesByWorkspace: {},
     remoteBrowserPageHandlesByPageId: {},
     createBrowserTab: mocks.createBrowserTab,

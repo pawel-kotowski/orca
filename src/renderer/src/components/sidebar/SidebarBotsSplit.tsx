@@ -181,6 +181,7 @@ export function SidebarBotsSplit({
         collapsed ? 'min-h-8 pb-0' : 'min-h-12 pb-2',
         projectsFirst ? 'mt-auto scroll-mt-1 border-t' : 'scroll-mb-1 border-b',
         '[[data-sidebar-content-viewport]>&]:-mr-1 [[data-sidebar-content-viewport]>&]:pr-1',
+        'has-[>:where([role=status]:not(:empty))]:min-h-22',
         'has-[[data-bot-sidebar-search=single-row]]:min-h-34 has-[[data-bot-sidebar-search=multiple-rows]]:min-h-47',
         fillsSidebar ? 'flex-1' : 'max-h-[40%]'
       )}
