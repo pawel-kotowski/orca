@@ -47,7 +47,7 @@ export function isDollarAmount(body: string): boolean {
  *  A bare `%` is a TeX comment that would hide the rest, so only `\%` passes. */
 function isFinishedExpression(body: string): boolean {
   if (
-    !/[\p{L}\p{M}\p{N}\p{Pe}!%|°…∞.]$/u.test(body) ||
+    !/[\p{L}\p{M}\p{N}\p{Pe}!%|\u00b0\u2026\u221e.]$/u.test(body) ||
     body.replace(/\\[\s\S]/g, '').includes('%')
   ) {
     return false
