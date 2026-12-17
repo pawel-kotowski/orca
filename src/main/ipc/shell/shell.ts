@@ -37,7 +37,6 @@ import {
   type ListRuntimeEnvironments
 } from './shell-editor-ssh-host'
 import { localFileUriPath, resolveOwnedPathTarget } from './shell-owned-path-target'
-import { openUrlInChromeProfile, parseChromeProfileAccount } from '../../chrome/chrome-profile-link'
 import { inspectLinkedFile } from './linked-file-inspection'
 import { registerShellPathExistenceHandlers } from './shell-path-existence-handlers'
 import { registerShellUncConfirmationHandler } from './shell-unc-confirmation-handler'
@@ -196,9 +195,14 @@ export function registerShellHandlers(
     }
 
     // Why: a chat's link opens in the Chrome profile of its subscription's owner when one matches.
-    const account = parseChromeProfileAccount(chromeAccount)
-    if (account && (await openUrlInChromeProfile(parsed.toString(), account))) {
-      return
+    // Loaded on demand: the browser chunk shares this module and must stay out of startup chunks.
+    if (chromeAccount) {
+      const { openUrlInChromeProfile, parseChromeProfileAccount } =
+        await import('../../chrome/chrome-profile-link')
+      const account = parseChromeProfileAccount(chromeAccount)
+      if (account && (await openUrlInChromeProfile(parsed.toString(), account))) {
+        return
+      }
     }
     return shell.openExternal(parsed.toString())
   })
