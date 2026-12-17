@@ -20,6 +20,7 @@ import type { NativeChatStructuredComposerTransport } from '@/components/native-
 import { openNativeChatSessionHistory } from './native-chat-session-history-open'
 
 const FORK_DRAFT = /^\/fork(?:\s+([\s\S]*))?$/i
+const FORK_DRAFT_MATCH = /^\s*\/fork(?:\s|$)/i
 const MCP_DRAFT = /^\/mcp\s*$/i
 
 /** Orca’s /resume, /usage and /fork rows in this app’s words. */
@@ -191,7 +192,7 @@ export function useNativeChatResumeCommand(args: {
         (structured && usage !== undefined && /^\/usage\s*$/i.test(draft)) ||
         // Before goal mode too, so `/mcp` never becomes an objective.
         (structured && mcp !== undefined && MCP_DRAFT.test(draft)) ||
-        (structured && fork !== undefined && FORK_DRAFT.test(draft.trim()))),
+        (structured && fork !== undefined && FORK_DRAFT_MATCH.test(draft))),
     [agent, fork, isPickedSkill, mcp, structured, usage]
   )
   const consume = useCallback(

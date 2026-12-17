@@ -11,6 +11,7 @@ import { decodeOmpChatTranscriptLine } from './transcript-line-decoders-omp'
 
 export type NativeChatLineDecoder = (line: string, fallbackId: string) => NativeChatMessage | null
 
+// Keep worker-transcript-capability's agent set in step with these decoders.
 export function nativeChatLineDecoderForAgent(agent: AgentType): NativeChatLineDecoder | null {
   const transcriptAgent = resolveNativeChatTranscriptAgent(agent)
   if (transcriptAgent === 'claude') {

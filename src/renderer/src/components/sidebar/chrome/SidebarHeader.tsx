@@ -133,15 +133,17 @@ const SidebarHeader = React.memo(function SidebarHeader({
       flushTop={flushTop}
       fold={fold}
       tourTarget={groupBy === 'repo' && !inboxShowing ? 'projects-collapse-all' : undefined}
-      // WorktreeList portals the collapse-all toggle here; it owns the rendered project rows.
+      // Removing the portal target also dismisses the collapse-all tour when folded.
       titleAccessory={
         <>
           <SidebarNavToggle />
           {agentsViewActive ? <ActivityCardPartsBarToggle /> : null}
-          <div
-            ref={projectsCollapseTarget}
-            className="relative flex shrink-0 items-center empty:hidden"
-          />
+          {projectsCollapsed ? null : (
+            <div
+              ref={projectsCollapseTarget}
+              className="relative flex shrink-0 items-center empty:hidden"
+            />
+          )}
         </>
       }
       summary={
@@ -173,13 +175,9 @@ const SidebarHeader = React.memo(function SidebarHeader({
                       <PopoverAnchor asChild>
                         <Button
                           type="button"
-                          variant="ghost-muted"
+                          variant={agentsViewActive ? 'muted-field-icon' : 'ghost-muted'}
                           size="icon-xs"
-                          className={cn(
-                            'relative',
-                            agentsViewActive &&
-                              'bg-foreground/10 text-foreground hover:bg-foreground/15 dark:hover:bg-foreground/15'
-                          )}
+                          className="relative"
                           onPointerEnter={preloadSidebarActivityList}
                           onFocus={preloadSidebarActivityList}
                           aria-label={activityLabel}

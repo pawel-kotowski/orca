@@ -32,7 +32,6 @@ import {
 } from '../../provider-relay/app-provider-relays'
 import { providerRelayPlacedRun } from '../../provider-relay/provider-relay-placed-records'
 import { codexPooledRunFromRecord } from '../../codex/app-server/shared-servers/codex-shared-server-kept-runs'
-import { sharedCodexServerPool } from '../../codex/app-server/shared-servers/codex-shared-server-pool'
 import { holdClosedStructuredAgentSessionSends } from '../agent-session-wire/delivery/structured-agent-session-queued-pause'
 import { unsettledQueuedMessages } from '../agent-session-wire/delivery/structured-agent-session-queued-stop'
 
@@ -187,7 +186,8 @@ async function stopChat(
       const current = host.deps.store.getRecord(sessionId) ?? record
       const pooledRun = codexPooledRunFromRecord(current)
       if (pooledRun) {
-        const stopped = await sharedCodexServerPool().stopKeptChat({
+        const pool = await import('../../codex/app-server/shared-servers/codex-shared-server-pool')
+        const stopped = await pool.sharedCodexServerPool().stopKeptChat({
           sessionId,
           run: pooledRun,
           rootThreadIds: codexRootThreadIds(current)
