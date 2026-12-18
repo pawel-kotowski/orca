@@ -1,9 +1,17 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { useAppStore } from '@/store'
-import NativeChatView from '../native-chat/NativeChatView'
+import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useAppStoreFields } from '@/store/use-app-store-keys'
+import { lazyWithPreload } from '@/app-shell/startup/lazy-with-retry'
 import { parsePaneKey } from '../../../../shared/workspace-layout/stable-pane-id'
 import { ActivityChatPreviewFrame, CROSSFADE_MS } from './activity-thread-chat-preview'
 import type { AgentPaneThread } from './threads/activity-thread-types'
+
+// Why lazy: a static import put all of native chat in the renderer's first-paint bundle.
+const NativeChatView = lazyWithPreload(() => import('../native-chat/NativeChatView'))
+
+/** Resolves once the chat view's code has loaded; a shown preview then draws it at once. */
+export function loadActivityChatView(): Promise<unknown> {
+  return NativeChatView.load()
+}
 
 /** What the shared chat window shows: a card's chat and what its controls do. */
 export type ActivityChatPreviewTarget = {
@@ -26,6 +34,7 @@ function notifyTarget(): void {
 
 /** Show a card's chat in the shared window (it replaces the one shown). */
 export function showActivityChatPreview(target: ActivityChatPreviewTarget): void {
+  NativeChatView.preload()
   currentTarget = target
   notifyTarget()
 }
@@ -219,7 +228,8 @@ function ActivityChatPreviewLayer({
   const layerRef = useRef<HTMLDivElement>(null)
   const leafId = parsePaneKey(thread.paneKey)?.leafId ?? null
   // Why: the composer sends to the pane's live PTY, which the card finds in the tab's layout.
-  const ptyId = useAppStore(
+  const ptyId = useAppStoreFields(
+    ['terminalLayoutsByTabId', 'ptyIdsByTabId'],
     (state) =>
       (leafId
         ? state.terminalLayoutsByTabId[thread.tab.id]?.ptyIdsByLeafId?.[leafId]
@@ -254,17 +264,19 @@ function ActivityChatPreviewLayer({
       data-activity-chat-layer={state}
       aria-hidden={shown ? undefined : true}
     >
-      <NativeChatView
-        terminalTabId={thread.tab.id}
-        paneKey={thread.paneKey}
-        isVisible
-        isFocusedGroup={shown}
-        targetPtyId={ptyId}
-        launchAgent={thread.tab.launchAgent ?? null}
-        resolvedAgent={null}
-        ownsTabWideLaunchDraft={false}
-        onSwitchToTerminal={target.onShowTerminal}
-      />
+      <Suspense fallback={null}>
+        <NativeChatView
+          terminalTabId={thread.tab.id}
+          paneKey={thread.paneKey}
+          isVisible
+          isFocusedGroup={shown}
+          targetPtyId={ptyId}
+          launchAgent={thread.tab.launchAgent ?? null}
+          resolvedAgent={null}
+          ownsTabWideLaunchDraft={false}
+          onSwitchToTerminal={target.onShowTerminal}
+        />
+      </Suspense>
     </div>
   )
 }

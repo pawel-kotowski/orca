@@ -2,7 +2,7 @@
 
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // Each chat stands in as one message row, drawn when the test says so.
 const drawn = new Set<string>()
@@ -10,14 +10,17 @@ vi.mock('../native-chat/NativeChatView', () => ({
   default: ({ paneKey }: { paneKey: string }) =>
     drawn.has(paneKey) ? <div data-native-chat-message-id="m" data-pane={paneKey} /> : null
 }))
-vi.mock('@/store', () => {
+vi.mock('@/store/use-app-store-keys', () => {
   const state = { terminalLayoutsByTabId: {}, ptyIdsByTabId: {} }
-  return { useAppStore: (select: (s: typeof state) => unknown) => select(state) }
+  return {
+    useAppStoreFields: (_keys: unknown, select: (s: typeof state) => unknown) => select(state)
+  }
 })
 
 import {
   ActivityChatPreviewHost,
   hideActivityChatPreview,
+  loadActivityChatView,
   showActivityChatPreview
 } from './activity-chat-preview-host'
 import type { AgentPaneThread } from './threads/activity-thread-types'
@@ -51,6 +54,11 @@ describe('ActivityChatPreviewHost', () => {
       vi.advanceTimersByTime(ms)
     })
   }
+
+  // The chat view loads lazily; load it first so each preview draws in the same act.
+  beforeAll(async () => {
+    await loadActivityChatView()
+  })
 
   beforeEach(() => {
     vi.useFakeTimers({
