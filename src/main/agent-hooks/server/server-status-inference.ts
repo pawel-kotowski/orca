@@ -9,10 +9,15 @@ import {
   type AgentInterruptInferenceRequest
 } from '../../../shared/agent-status/lifecycle/agent-interrupt-intent'
 import { isAskUserQuestionTool } from '../../../shared/agent-status/lifecycle/agent-question-answered-intent'
+import {
+  claudeSoleAwaitedPermissionCall,
+  type ClaudeToolCall
+} from '../../../shared/agent-hook-listener/claude-tool-request-identity'
+import { isClaudePluginToolUseId } from '../../../shared/agent-hook-listener/providers/claude/lifecycle/claude-tool-events'
 import { AGENT_STATUS_STALE_AFTER_MS } from '../../../shared/agent-status/contracts/agent-status-freshness'
 import type { AgentType } from '../../../shared/agent-status/contracts/agent-status-types'
 import { carriedChildAndReachOutFields } from '../../../shared/agent-status/contracts/agent-reach-out'
-import type { EnrichedAgentHookEventPayload } from './server-types'
+import { isServerRow, type EnrichedAgentHookEventPayload } from './server-types'
 import { equivalentInterruptAgentType, isValidPaneKey } from './server-status-identity'
 
 import { foldMainAgentWithRowChildWork } from '../../../shared/agent-hook-listener/state/agent-hook-row-child-work-fold'
@@ -38,12 +43,7 @@ export abstract class AgentHookServerStatusInference extends AgentHookServerQues
       return row?.connectionId ? undefined : row
     },
     (row) => {
-      if (
-        !('receivedAt' in row) ||
-        typeof row.receivedAt !== 'number' ||
-        !('stateStartedAt' in row) ||
-        typeof row.stateStartedAt !== 'number'
-      ) {
+      if (!isServerRow(row)) {
         return
       }
       this.applyInterruptInference(
@@ -57,8 +57,33 @@ export abstract class AgentHookServerStatusInference extends AgentHookServerQues
         },
         true
       )
+    },
+    {
+      awaitedCall: (row) => this.claudeLeadPermissionCall(row.paneKey)?.toolUseId,
+      approved: (row) => {
+        if (!isServerRow(row)) {
+          return
+        }
+        this.inferQuestionAnswered({
+          paneKey: row.paneKey,
+          baselineUpdatedAt: row.receivedAt,
+          baselineStateStartedAt: row.stateStartedAt,
+          baselinePrompt: row.payload.prompt,
+          baselineAgentType: 'claude',
+          claudePermissionApproval: true
+        })
+      }
     }
   )
+
+  /** The lead's own permission call awaiting the user alone; a plugin's can outlive the lead's turn. */
+  private claudeLeadPermissionCall(paneKey: string): ClaudeToolCall | null {
+    const call = claudeSoleAwaitedPermissionCall(this.state, paneKey)
+    // A sibling subagent's hook can restate the lead's wait, so ownership comes from the call.
+    return call && call.toolAgentId === undefined && !isClaudePluginToolUseId(call.toolUseId)
+      ? call
+      : null
+  }
 
   observeClaudeTerminalEvidence(paneKey: string, evidence: ClaudeTerminalEvidence): void {
     if (evidence.kind === 'input') {

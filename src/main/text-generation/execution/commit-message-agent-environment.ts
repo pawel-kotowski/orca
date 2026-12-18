@@ -1,5 +1,5 @@
 import type { ClaudeRuntimeAuthPreparation } from '../../claude-accounts/runtime-auth/runtime-auth-types'
-import { applyClaudeEnvPatch } from '../../claude-accounts/runtime-auth/environment'
+import { applyClaudeLaunchPreparation } from '../../claude-accounts/runtime-auth/environment'
 import { withoutRejectedClaudeApiKey } from '../claude-rejected-api-key'
 import { readShellStartupEnvVar } from '../../pty/shell-startup/shell-startup-env'
 import { parseWslUncPath } from '../../../shared/file-access/wsl-paths'
@@ -163,9 +163,9 @@ export async function prepareLocalCommitMessageAgentEnv(
 
     if (agentId === 'claude' && resolvers.prepareForClaudeLaunch) {
       const preparation = await resolvers.prepareForClaudeLaunch(target)
-      const env = withoutRejectedClaudeApiKey(
-        applyClaudeEnvPatch({ ...base }, preparation.envPatch)
-      )
+      const launchEnv = { ...base }
+      applyClaudeLaunchPreparation(launchEnv, preparation)
+      const env = withoutRejectedClaudeApiKey(launchEnv)
       return { ok: true, env }
     }
   } catch (error) {

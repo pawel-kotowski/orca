@@ -124,7 +124,9 @@ export type AgentSessionLease = {
   deathEvidence: AgentSessionDeathEvidence | null
 }
 
-export type AgentSessionBotContextKeys = NonNullable<AgentSessionRecord['botContextKeys']>
+export type AgentSessionBotContextKeys = Partial<
+  Record<'soul' | 'memory' | 'recentChats' | 'idleItems' | 'personTurns', string>
+>
 export type AgentSessionRecord = AgentSessionProviderSwitchFields & {
   schemaVersion: typeof AGENT_SESSION_RECORD_SCHEMA_VERSION
   sessionId: string
@@ -178,8 +180,8 @@ export type AgentSessionRecord = AgentSessionProviderSwitchFields & {
   instructionsKey?: string
   /** Its conversation went on in this chat; read through `isAgentSessionHandover`. */
   handedOverTo?: { sessionId: string; at: number }
-  /** Keys of home files, recent-chats digest, and idle-item notes this provider context holds. */
-  botContextKeys?: { soul?: string; memory?: string; recentChats?: string; idleItems?: string }
+  /** Keys of home files, recent-chats digest, idle-item notes, and person-turn count this provider context holds. */
+  botContextKeys?: AgentSessionBotContextKeys
   lease: AgentSessionLease
   createdAt: number
   updatedAt: number

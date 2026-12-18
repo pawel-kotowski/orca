@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Why: an upstream file at its limit that the local build's patches push a few lines over; the ratchet does not run on local/orca-glass. */
 import { registerAgentCliConsent } from '../runtime/host-runtime-capabilities'
 import { randomUUID } from 'node:crypto'
 import { readdir } from 'node:fs/promises'
@@ -27,6 +28,7 @@ import {
   initializeMainProcessRuntime,
   configureRuntimeServices
 } from '../startup/runtime-startup/main-process-runtime-service'
+import { loadStoredBotGroups } from '../bots/bot-group-runtime-registry'
 import { desktopAutomationService, loadBotSubsystemsForProfile } from './bot-subsystems-demand'
 import { createRendererShutdownCheckpointService } from './renderer-shutdown-checkpoint-service'
 import { setupMainProcessPlugins } from '../startup/plugin-startup/lazy-main-process-plugins'
@@ -243,6 +245,7 @@ export async function composeDesktopCore(
     awaitLocalPtyProviderStartup: deps.awaitLocalPtyProviderStartup,
     registerCleanup: deps.registerCleanup
   })
+  await loadStoredBotGroups(runtime)
   if (!native.isServeMode()) {
     // Converted only by the desktop quit.
     runtime.allowOrchestrationDbConversion()
@@ -279,10 +282,8 @@ export async function composeDesktopCore(
   await setupMainProcessPlugins(core, store)
   startBrowserAutomation(core, runtime, native, paths.userData)
   deps.registerCleanup(installLocalHostFollowers(runtime, () => core.runtime ?? null))
-  let releaseProviderMaintenance: () => void = () => {}
-  const providerMaintenanceReady = new Promise<void>((resolve) => {
-    releaseProviderMaintenance = resolve
-  })
+  const { promise: providerMaintenanceReady, resolve: releaseProviderMaintenance } =
+    Promise.withResolvers<void>()
   registerDeferredDesktopCoreServices(
     core,
     runtime,

@@ -38,13 +38,18 @@ export type ResumeSpawnArgs = {
   env?: Record<string, string>
 }
 
+type AdmissionStore = Pick<
+  AgentSessionRecordStore,
+  'listConversations' | 'getVisibleSessionTabIndex'
+>
+
 type AdmissionRuntime = {
   getAgentProviderSessionRows?(): AgentStatusIpcPayload[]
   readSavedResumeSource?(
     worktreeId: string,
     paneKey: string
   ): Promise<SleepingAgentSessionRecord | undefined>
-  openAgentSessionRecordStore(): Promise<AgentSessionRecordStore>
+  openAgentSessionRecordStore(): Promise<AdmissionStore>
 }
 
 /** `chat-home`: an automatic restore of a conversation an open chat continues; `chat-writing`:
@@ -127,11 +132,7 @@ async function judgeResumes(
     [providerSession.id, providerSession.transcriptPath].flatMap((id) =>
       id?.trim() ? [terminalConversationKey(agent, id)] : []
     )
-  const admitted = (): ResumeSpawnAdmission => ({
-    verdict: 'admitted',
-    refused: resumes[0]
-  })
-  let store: AgentSessionRecordStore
+  let store: AdmissionStore
   try {
     store = await runtime.openAgentSessionRecordStore()
   } catch (error) {
@@ -155,7 +156,7 @@ async function judgeResumes(
     if (conversationHeldForTerminal(refused.providerSession.id)) {
       return { verdict: home ? 'chat-home' : 'unverifiable', refused }
     }
-    if (holders.some((holding) => agentSessionLeasePossiblyWriting(holding.ownerObservation))) {
+    if (holders.some(agentSessionLeasePossiblyWriting)) {
       return { verdict: 'chat-writing', refused }
     }
     if (holders.length > 0 && (!tabs || !tabs.present)) {
@@ -165,7 +166,7 @@ async function judgeResumes(
       return { verdict: 'chat-home', refused }
     }
   }
-  return admitted()
+  return { verdict: 'admitted', refused: resumes[0] }
 }
 
 /** A refused resume becomes the pane's plain shell: nothing of the agent launch is left to run,

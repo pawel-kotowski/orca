@@ -102,7 +102,7 @@ export const structuredIdleCompactionTarget = (
   },
   readFacts: async (agent, chat, transcriptPath, since) => {
     const reads = await getStructuredAgentSessionHost()?.journalReads(chat.sessionId)
-    const usage = reads ? await reads.contextUsage() : null
+    const usage = reads ? ((await reads.optionsContext(true)).contextUsage ?? null) : null
     const tokens = usage ? contextTokensOfUsage(usage) : null
     const transcript = transcriptPath
       ? await readIdleCompactionSessionFacts(agent, transcriptPath, since).catch(() => null)

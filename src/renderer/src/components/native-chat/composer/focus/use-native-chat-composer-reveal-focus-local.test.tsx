@@ -53,6 +53,7 @@ function Harness({ collapsed }: { collapsed: boolean }): React.JSX.Element {
     composerReady: true,
     scheduleFrame: (callback) => {
       frames.push(callback)
+      return () => {}
     }
   })
   return createElement(

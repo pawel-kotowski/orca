@@ -32,6 +32,7 @@ export function useTabBarCreateMenuController({
   newTabMenuOpen,
   terminalOnly,
   showAgentLaunchItems = true,
+  includeChatOnlyInstalled = false,
   mobileEmulatorEnabled,
   managedBrowserCreationEnabled,
   mobileEmulatorCreationEnabled,
@@ -57,6 +58,7 @@ export function useTabBarCreateMenuController({
   newTabMenuOpen: boolean
   terminalOnly: boolean
   showAgentLaunchItems?: boolean
+  includeChatOnlyInstalled?: boolean
   mobileEmulatorEnabled: boolean
   managedBrowserCreationEnabled: boolean
   mobileEmulatorCreationEnabled: boolean
@@ -101,7 +103,7 @@ export function useTabBarCreateMenuController({
     worktreeId,
     newTabMenuOpen && showAgentLaunchItems,
     agentDetectionTarget,
-    { observationGroup: { worktreeId, groupId: resolvedGroupId } }
+    { observationGroup: { worktreeId, groupId: resolvedGroupId }, includeChatOnlyInstalled }
   )
   const [selectedPickerAgent, selectPickerAgent] = useState<AgentPickerEntry['agent']>()
   // Why: subscribed inside the open menu only; catalog reads landing here would re-render the tab bar.
@@ -109,7 +111,8 @@ export function useTabBarCreateMenuController({
     worktreeId,
     agentMenu,
     newTabMenuOpen && showAgentLaunchItems,
-    selectedPickerAgent
+    selectedPickerAgent,
+    'chat'
   )
   const windowsShellEntries = useMemo(() => {
     if (hostShells) {
