@@ -61,18 +61,21 @@ export async function withClaudeLaunchAccountPin(
   return { ...env, ...claudeConfigDirEnvPatch(home, { env }) }
 }
 
-/** The home a launch runs under now: the current selection, not the record's old home. */
+/** The home a launch runs under now: the workspace's own account, else the current selection,
+ *  not the record's old home. */
 export async function claudeLaunchAccountHome(
   router: Pick<ClaudeProfileRouter, 'systemDefaultHome'> | undefined,
   env: Record<string, string>,
   recordHome: string,
-  followDesktopSelection: boolean
+  followDesktopSelection: boolean,
+  workspaceAccountId?: string | null
 ): Promise<string> {
   if (router) {
     return resolveStructuredClaudeAccountHomePath({
       launchEnv: env,
       wslDistro: null,
       purpose: 'identity',
+      workspaceAccountId,
       getClaudeConfigDirectory: () => router.systemDefaultHome()
     })
   }
