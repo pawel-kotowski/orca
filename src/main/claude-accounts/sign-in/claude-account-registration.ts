@@ -163,7 +163,12 @@ export class ClaudeAccountRegistration {
         { email: login.email, organizationUuid: login.organizationUuid, ...scope }
       )
     if (saved) {
-      if (!isClaudeFolderLoginForAccount(accounts, saved, login)) {
+      // Local: the same email in another organization is still this account's owner, unless another
+      // row already holds that login; another email is refused (it would relabel the account).
+      const owner =
+        isClaudeFolderLoginForAccount(accounts, saved, login) ||
+        (isSameClaudeEmail(saved.email, login.email) && !findDuplicate())
+      if (!owner) {
         const duplicate = findDuplicate()
         await this.cleanupStagedReauth(signIn.accountId).catch((cleanupError: unknown) => {
           console.warn(
@@ -273,6 +278,10 @@ function signInTarget(request: ClaudeAccountSelectionTarget): ClaudeAccountSelec
   return target.runtime === 'wsl'
     ? { runtime: 'wsl', wslDistro: target.wslDistro }
     : { runtime: 'host' }
+}
+
+function isSameClaudeEmail(left: string, right: string): boolean {
+  return left.trim().toLowerCase() === right.trim().toLowerCase()
 }
 
 // Same-email rows differ only by organization, so name it when known.

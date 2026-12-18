@@ -10,7 +10,27 @@ vi.mock('./claude-account-folder', async (importOriginal) => ({
   readClaudeFolderLoginAsync: async () => folderLogin.current
 }))
 
+// A saved account signs in again into a staging folder; the folder copies are not under test here.
+vi.mock('./claude-reauth-staging', () => ({
+  createClaudeReauthStagingFolder: async (real: { readPath: string; configDir: string }) => ({
+    readPath: `${real.readPath}.staging`,
+    configDir: `${real.configDir}.staging`
+  }),
+  commitClaudeReauthStagingFolder: async () => {},
+  removeClaudeReauthStagingFolder: async () => {}
+}))
+
 const { ClaudeAccountRegistration } = await import('./claude-account-registration')
+
+function signInAs(
+  r: InstanceType<typeof ClaudeAccountRegistration>,
+  accountId: string,
+  login: ClaudeFolderLogin
+) {
+  return r.signIn({ accountId, runtime: 'host' } as never, async () => {
+    folderLogin.current = login
+  })
+}
 
 function account(id: string, email: string): ClaudeManagedAccount {
   return {
@@ -64,28 +84,27 @@ describe('signing in a saved Claude account again', () => {
       account('kyotu', 'me@kyotu.example'),
       account('personal', 'me@personal.example')
     ])
-    folderLogin.current = {
-      email: 'me@personal.example',
-      organizationUuid: null,
-      organizationName: null
-    }
-    await expect(r.finish({ accountId: 'kyotu', runtime: 'host' })).rejects.toThrow(
-      'You signed in as me@personal.example, but this account is me@kyotu.example.'
-    )
+    await expect(
+      signInAs(r, 'kyotu', {
+        email: 'me@personal.example',
+        organizationUuid: null,
+        organizationName: null
+      })
+    ).rejects.toThrow('You signed in as me@personal.example, not me@kyotu.example.')
     expect(saveSettings).not.toHaveBeenCalled()
   })
 
   it('saves a login of the same email, whatever its case or organization', async () => {
-    const { registration: r, saveSettings } = registration([account('kyotu', 'me@kyotu.example')])
-    folderLogin.current = {
+    const saved = { ...account('kyotu', 'me@kyotu.example'), organizationUuid: 'org-1' }
+    const { registration: r, saveSettings } = registration([saved])
+    await signInAs(r, 'kyotu', {
       email: 'Me@Kyotu.example',
       organizationUuid: 'org-2',
       organizationName: 'Other org'
-    }
-    await r.finish({ accountId: 'kyotu', runtime: 'host' })
+    })
     expect(saveSettings).toHaveBeenCalledOnce()
-    const saved = saveSettings.mock.calls[0][0].claudeManagedAccounts as ClaudeManagedAccount[]
-    expect(saved.find((entry) => entry.id === 'kyotu')?.organizationUuid).toBe('org-2')
+    const accounts = saveSettings.mock.calls[0][0].claudeManagedAccounts as ClaudeManagedAccount[]
+    expect(accounts.find((entry) => entry.id === 'kyotu')?.organizationUuid).toBe('org-2')
   })
 
   it('adds a new account under whatever login signed in', async () => {
