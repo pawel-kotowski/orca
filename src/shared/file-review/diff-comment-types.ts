@@ -73,6 +73,7 @@ export type DiffComment = {
   scope?: DiffReviewScope
   oldPath?: string
   diffIdentity?: string
+  unstagedDiffContentId?: string
   // Reserved for future "comments on the original side" — always 'modified' in v1.
   side: 'modified'
   /** Set on visual notes; `filePath` is then the visual's absolute path on the chat's host. */
