@@ -40,13 +40,13 @@ export async function claudeAllowsIdleCompaction(
   if (configDir === null) {
     return true
   }
+  const globalConfigFile =
+    accountDir === null
+      ? join(configDir, '.claude.json')
+      : await claudeStateFileAsync(claudeConfigDirEnv(accountDir))
   const [settings, globalConfig] = await Promise.all([
     readJson(join(configDir, 'settings.json')),
-    readJson(
-      accountDir === null
-        ? join(configDir, '.claude.json')
-        : await claudeStateFileAsync(claudeConfigDirEnv(accountDir))
-    )
+    readJson(globalConfigFile)
   ])
   return (
     settings?.idleCompaction !== false &&

@@ -375,6 +375,16 @@ export const NativeChatComposerPane = forwardRef<ComposerHandle, C.NativeChatCom
       resolveTarget
     })
 
+    const open = mentions.autocomplete.mode !== 'none'
+    const steerChord = useNativeChatSteerChordPreview(
+      root,
+      sendButton,
+      headSteer,
+      send,
+      open,
+      ctrlEnterSendsNow
+    )
+
     const sendDraft: typeof send = (intent) => (up.clearRefusals(), send(intent))
     const handleKeyDown = useNativeChatComposerKeyDown({
       inputRef: textareaRef,
@@ -399,22 +409,13 @@ export const NativeChatComposerPane = forwardRef<ComposerHandle, C.NativeChatCom
       chordSteersHead: sendButton.chordSteersHead,
       structured: structuredBox,
       alternateSend: sendButton.alternateSend,
+      chordHold: steerChord.hold,
       setActiveSuggestion: picker.navigateSuggestion,
       setDraft,
       setCaret
     })
 
-    const open = mentions.autocomplete.mode !== 'none'
     const showsWorkspaceLine = useNativeChatShowsWorkspaceLine()
-    const steerChord = useNativeChatSteerChordPreview(
-      root,
-      sendButton,
-      headSteer,
-      send,
-      open,
-      ctrlEnterSendsNow
-    )
-
     const draftEvents = useNativeChatDraftEvents({
       draft,
       setDraft,
@@ -473,8 +474,7 @@ export const NativeChatComposerPane = forwardRef<ComposerHandle, C.NativeChatCom
             onChooseMentionFile={mentions.chooseMention}
             onRemoveImageAttachment={attachments.removeImageAttachment}
             onAttach={fileDrops.pickAttachments}
-            onSend={sendDraft}
-            steerPreview={steerChord.preview}
+            {...{ onSend: sendDraft, steerPreview: steerChord.preview }}
             onSteerPreview={steerChord.runPreview}
             onStop={interrupt}
             sessionOptionsSurface={sessionOptions.surface}

@@ -1,4 +1,5 @@
-import { useEffect } from 'react'
+import { useContext, useEffect } from 'react'
+import { ConfirmationDialogContext } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { useLatestHandler } from '@/lib/use-latest-handler'
 import { useAppStore } from '@/store'
 import { useTranslate } from '@/i18n/use-translate'
@@ -23,8 +24,10 @@ function useStructuredTerminalPress(scope: NativeChatStructuredAccountScope) {
     Boolean(state.agentStatusByPaneKey.get(paneKey)?.providerSession)
   )
   const open = terminal?.tabId ?? null
+  // A copy leaves queued prompts in the chat, so it asks first when there are any.
+  const confirm = useContext(ConfirmationDialogContext)
   const press = useLatestHandler(() =>
-    open ? showStructuredChatTerminal(open) : void openStructuredChatTerminal(scope)
+    open ? showStructuredChatTerminal(open) : void openStructuredChatTerminal(scope, confirm)
   )
   return { mode: structuredTerminalSwitch(scope), started, open, press }
 }

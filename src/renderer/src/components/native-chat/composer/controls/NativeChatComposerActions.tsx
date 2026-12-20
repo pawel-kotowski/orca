@@ -238,7 +238,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
   )
   if (launchPrompt) {
     return (
-      <div className="flex w-full items-center justify-between text-muted-foreground">
+      <div className="flex items-center text-muted-foreground">
         {attach}
         {dictation}
       </div>

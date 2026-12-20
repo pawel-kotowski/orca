@@ -234,7 +234,7 @@ export function NativeChatComposerField({
 
   // Stable so the memoized option pickers keep their identity.
   const focusComposer = useCallback(() => textareaRef.current?.focus(), [textareaRef])
-  // A launch prompt sits in a popover, so it takes the app's surface instead of the chat's.
+  // A launch prompt is the top of its launch card, so it draws no card of its own.
   const launch = launchPrompt !== undefined
   // Why: the main message box is one line with only Attach, the option pickers and Stop.
   const compact = useCompactComposerSetting() && !launch && !editSession
@@ -302,7 +302,8 @@ export function NativeChatComposerField({
             data-native-chat-dock-pinned={launch ? undefined : ''}
             className={cn(
               // Use a constant container border so focus changes cannot flash it.
-              'group/composer border p-1.5 shadow-xs',
+              'group/composer p-1.5',
+              launch ? 'flex flex-wrap items-start' : 'border shadow-xs',
               // Inside the queue card, no rounder than the card around it.
               editSession ? 'rounded-lg' : 'rounded-xl',
               // A joined card above makes the two one shape.
@@ -311,9 +312,7 @@ export function NativeChatComposerField({
               // Why: the controls sit at the right, centred on the box's height however many lines
               // the text takes (Paweł, 2026-11-08: "should be centered always").
               compact && 'flex flex-wrap items-center gap-x-1',
-              launch
-                ? 'border-foreground/10 bg-background dark:bg-foreground/[0.04]'
-                : 'border-chat-composer-border bg-chat-composer-surface',
+              !launch && 'border-chat-composer-border bg-chat-composer-surface',
               // Contain caret-blink repaint to the composer; keep 4px slack around overhanging attachment buttons, while menus use portals.
               '[contain:paint]',
               glowing && 'native-chat-composer-glow'
@@ -323,7 +322,10 @@ export function NativeChatComposerField({
             {imageAttachments.length > 0 ? (
               <div
                 data-native-chat-composer-attachments=""
-                className={cn('mb-2 flex flex-wrap gap-2 px-1 pt-1.5', compact && 'basis-full')}
+                className={cn(
+                  'mb-2 flex w-full flex-wrap gap-2 px-1 pt-1.5',
+                  compact && 'basis-full'
+                )}
               >
                 {imageAttachments.map((attachment, index) => (
                   <NativeChatImageAttachmentPreview
@@ -338,7 +340,13 @@ export function NativeChatComposerField({
                 ))}
               </div>
             ) : null}
-            <div className={cn('group/suggestion relative', compact && 'min-w-0 flex-1 basis-0')}>
+            <div
+              className={cn(
+                'group/suggestion relative',
+                launch && 'min-w-0 flex-1',
+                compact && 'min-w-0 flex-1 basis-0'
+              )}
+            >
               <NativeChatPromptEditor
                 scopeKey={draftScopeKey}
                 positionTarget={positionTarget}
@@ -379,13 +387,13 @@ export function NativeChatComposerField({
                           (compactStructured ? undefined : idleHint) ??
                           nativeChatComposerPlaceholder(hasPty, canSend, afterStop, t))
                 }
-                // Let layout handle wrapping and touch targets without JS measurement: docked chat caps the composer at 50% of the pane (8–20 lines, subtracting calc(var(--spacing)*25) for ~98px chrome, and yielding under 60cqh minus chrome/attachment height on short panes so NativeChatDock stays at level 0); launch prompt caps at 6 lines; queued edit at 8 lines.
+                // Let layout handle wrapping and touch targets without JS measurement: docked chat caps the composer at 50% of the pane (8–20 lines, subtracting calc(var(--spacing)*25) for ~98px chrome, and yielding under 60cqh minus chrome/attachment height on short panes so NativeChatDock stays at level 0); launch prompt caps at 10 lines; queued edit at 8 lines.
                 // An empty launch prompt also grows to fit a wrapping placeholder: a paragraph-wide float that keeps its height, with a zero-width margin box so the caret line stays put.
                 className={cn(
                   'w-full bg-transparent px-2 py-1 text-sm outline-none',
                   !launch && !editSession && 'native-chat-composer-editor',
                   launch
-                    ? 'min-h-7 max-h-[calc(6lh+0.5rem)] text-foreground placeholder:text-muted-foreground [&_p.is-editor-empty:only-child]:before:!h-auto [&_p.is-editor-empty:only-child]:before:w-full [&_p.is-editor-empty:only-child]:before:mr-[-100%]'
+                    ? 'min-h-12 max-h-[calc(10lh+0.5rem)] text-foreground placeholder:text-muted-foreground [&_p.is-editor-empty:only-child]:before:!h-auto [&_p.is-editor-empty:only-child]:before:w-full [&_p.is-editor-empty:only-child]:before:mr-[-100%]'
                     : [
                         editSession
                           ? 'max-h-[calc(8lh+0.5rem)]'
@@ -427,17 +435,11 @@ export function NativeChatComposerField({
             </div>
             <div
               className={cn(
-                'flex flex-wrap items-center gap-2 pt-0.5',
+                launch ? 'shrink-0' : 'flex flex-wrap items-center gap-2 pt-0.5',
                 !launch && !editSession && 'native-chat-composer-actions',
                 // Why: a fixed row height (its buttons are size-8), so the stop button appearing
                 // never moves the controls, and the first text line (min-h-8 py-1.5) shares its middle.
-                compact && 'h-8 shrink-0 pt-0',
-                // An empty launch prompt is one line; its controls appear once it has focus, content or live dictation.
-                launch &&
-                  !isDictating &&
-                  draft === '' &&
-                  imageAttachments.length === 0 &&
-                  'hidden group-focus-within/composer:flex'
+                compact && 'h-8 shrink-0 pt-0'
               )}
             >
               <NativeChatComposerActions

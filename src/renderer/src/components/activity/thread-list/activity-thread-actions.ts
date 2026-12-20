@@ -13,6 +13,7 @@ import {
   revealFloatingWorkspacePanel
 } from '@/components/floating-terminal/workspace/floating-workspace-panel-reveal'
 import { selectFloatingWorkspacePanelVisible } from '@/store/workspaces/floating/floating-workspace-panel-selector'
+import { structuredAgentSessionTargetForHost } from '@/runtime/native-chat/session-ownership/structured-agent-session-owner'
 import { activateStructuredAgentSessionTab } from '@/lib/agent-session/structured-agent-session-tab-activation'
 import { openAiVaultSessionLazily } from '@/lib/agent-session/open/open-ai-vault-session-lazily'
 import { cancelPendingChatOpen } from '@/lib/agent-session/open/chat-open-intent'
@@ -178,6 +179,10 @@ export function createActivityThreadActions({
       activateStructuredAgentSessionTab({
         worktreeId: thread.worktree.id,
         tabId: thread.tab.id,
+        sessionId: chatSessionId ?? undefined,
+        target: chatSessionId
+          ? (structuredAgentSessionTargetForHost(executionHostId) ?? undefined)
+          : undefined,
         flashPane: true
       })
     ) {

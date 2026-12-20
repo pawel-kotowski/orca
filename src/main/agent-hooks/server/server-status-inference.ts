@@ -25,9 +25,19 @@ import {
   ClaudeTerminalInterruptTracker,
   type ClaudeTerminalEvidence
 } from '../../../shared/agent-hook-listener/providers/claude/lifecycle/claude-terminal-interrupt'
+import {
+  ClaudePermissionDismissalCheck,
+  clearDismissedClaudePermissionState
+} from './claude-permission-dismissal-check'
 
 export abstract class AgentHookServerStatusInference extends AgentHookServerQuestionAnswered {
   private remoteInterruptListeners = new Set<(command: RemoteAgentInterruptDispatch) => void>()
+  private readonly claudePermissionDismissals = new ClaudePermissionDismissalCheck(this.state, {
+    isActive: (paneKey) =>
+      this.statusHooksEnabled && !this.terminalPaneLifecycle?.isStopping(paneKey),
+    soleLeadPermissionCallId: (paneKey) => this.claudeLeadPermissionCall(paneKey)?.toolUseId,
+    onUserStopped: (row, toolUseId) => this.settleClaudeDismissedPermission(row, toolUseId)
+  })
 
   subscribeRemoteInterruptRequests(
     listener: (command: RemoteAgentInterruptDispatch) => void
@@ -72,9 +82,24 @@ export abstract class AgentHookServerStatusInference extends AgentHookServerQues
           baselineAgentType: 'claude',
           claudePermissionApproval: true
         })
-      }
+      },
+      dismissed: (row, toolUseId) => {
+        if (isServerRow(row)) {
+          this.claudePermissionDismissals.schedule(row, toolUseId)
+        }
+      },
+      cancelDismissal: (paneKey) => this.claudePermissionDismissals.cancel(paneKey)
     }
   )
+
+  protected clearClaudePermissionDismissalCheck(paneKey: string): void {
+    this.claudePermissionDismissals.cancel(paneKey)
+  }
+
+  protected clearAllClaudeTerminalEvidence(): void {
+    this.claudePermissionDismissals.clearAll()
+    this.claudeTerminalInterrupts.clear()
+  }
 
   /** The lead's own permission call awaiting the user alone; a plugin's can outlive the lead's turn. */
   private claudeLeadPermissionCall(paneKey: string): ClaudeToolCall | null {
@@ -83,6 +108,21 @@ export abstract class AgentHookServerStatusInference extends AgentHookServerQues
     return call && call.toolAgentId === undefined && !isClaudePluginToolUseId(call.toolUseId)
       ? call
       : null
+  }
+
+  private settleClaudeDismissedPermission(
+    existing: EnrichedAgentHookEventPayload,
+    toolUseId: string
+  ): void {
+    const wasWaiting = existing.payload.state === 'waiting'
+    clearDismissedClaudePermissionState(this.state, existing.paneKey, toolUseId, wasWaiting)
+    // A waiting row whose pane still has a working subagent restates to working; bypass the permission hold.
+    this.settlingClaudePermission = wasWaiting
+    try {
+      this.settleTurnWithoutStop(existing, 'cancellation')
+    } finally {
+      this.settlingClaudePermission = false
+    }
   }
 
   observeClaudeTerminalEvidence(paneKey: string, evidence: ClaudeTerminalEvidence): void {

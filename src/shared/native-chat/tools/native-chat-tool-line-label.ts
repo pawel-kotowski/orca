@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Why: an upstream file at its limit that the local build's patches push a few lines over; the ratchet does not run on local/orca-glass. */
 import { isRecord } from '../../agent-status/child-work/agent-status-child-work-value-guards'
 import { getRuntimePathBasename } from '../../file-access/cross-platform-path'
 import { firstMarkdownPlainLine } from '../../markdown/markdown-plain-line'
@@ -18,6 +19,12 @@ import {
   summarizeToolInput
 } from './native-chat-tool-summary'
 import { MAX_TOOL_PREVIEW_LENGTH } from './native-chat-tool-preview-prefix'
+import {
+  ANTIGRAVITY_SUBAGENT_ROW_NAMES,
+  ANTIGRAVITY_SUBAGENT_ROWS,
+  withoutSerializedInput
+} from './native-chat-subagent-tool-rows'
+import { isCodexCollabToolRowName } from '../../agent-hook-listener/providers/codex/codex-collab-agent-tools'
 import type { NativeChatToolCallBlock, NativeChatToolResultBlock } from '../native-chat-types'
 
 /** Shared desktop/mobile tool verbs; desktop translates the English record. */
@@ -50,7 +57,13 @@ export const NATIVE_CHAT_TOOL_ROW_VERB_COPY = {
   updatedPlan: 'Updated the plan',
   task: 'Task',
   scheduling: 'Scheduling',
-  scheduled: 'Scheduled'
+  scheduled: 'Scheduled',
+  checkingSubagents: 'Checking on subagents',
+  checkedSubagents: 'Checked on subagents',
+  stoppingSubagent: 'Stopping a subagent',
+  stoppedSubagent: 'Stopped a subagent',
+  stoppingSubagents: 'Stopping all subagents',
+  stoppedSubagents: 'Stopped all subagents'
 } as const
 
 export type NativeChatToolRowVerb = keyof typeof NATIVE_CHAT_TOOL_ROW_VERB_COPY
@@ -158,10 +171,14 @@ function markdownOpeningLine(field: 'plan' | 'reason') {
 const planOpeningLine = markdownOpeningLine('plan')
 const reasonOpeningLine = markdownOpeningLine('reason')
 
-type NativeChatTaskRow = {
+export type NativeChatTaskRow = {
   running: NativeChatToolRowVerb
   completed: NativeChatToolRowVerb
   target: (input: Record<string, unknown>) => string | null
+  /** Verbs that depend on the input, such as the action a call took; null keeps the pair above. */
+  verbs?: (
+    input: Record<string, unknown>
+  ) => { running: NativeChatToolRowVerb; completed: NativeChatToolRowVerb } | null
 }
 
 // Antigravity's plan, task and schedule tools name a step, a task or a prompt rather than prose.
@@ -185,7 +202,8 @@ const ANTIGRAVITY_TASK_ROWS = new Map<string, NativeChatTaskRow>([
       completed: 'scheduled',
       target: (input) => extractString(input.Prompt)
     }
-  ]
+  ],
+  ...ANTIGRAVITY_SUBAGENT_ROWS
 ])
 
 // Claude's WebFetch and Antigravity's read_url_content fetch one URL rather than search.
@@ -210,8 +228,9 @@ export function nativeChatToolLineLabel(
   const failed = call.state === 'failed' || result?.isError === true
 
   if (taskRow) {
-    const verb = running ? taskRow.running : completed ? taskRow.completed : null
     const input = normalizeToolInput(call.input)
+    const verbs = (isRecord(input) && taskRow.verbs?.(input)) || taskRow
+    const verb = running ? verbs.running : completed ? verbs.completed : null
     const taskTarget = isRecord(input) ? taskRow.target(input) : null
     if (taskTarget !== null) {
       const target = taskTarget ? clipAtWord(taskTarget, MAX_TOOL_PREVIEW_LENGTH) : ''
@@ -228,10 +247,15 @@ export function nativeChatToolLineLabel(
       }
     }
     const fallback = createNormalizedToolInputDisplay(input)
+    const label = withoutSerializedInput(
+      fallback.label,
+      input,
+      ANTIGRAVITY_SUBAGENT_ROW_NAMES.has(call.name.trim().toLowerCase())
+    )
     return {
       verb,
-      target: fallback.label,
-      title: fallback.filePath ?? fallback.label,
+      target: label,
+      title: fallback.filePath ?? label,
       command: false,
       filePath: null,
       fullCommand: null,
@@ -248,7 +272,8 @@ export function nativeChatToolLineLabel(
   let commandLanguage: string | null = null
   let description: string | null = null
   let verb: NativeChatToolRowVerb | null = null
-  let target = display.label
+  const quiet = category === 'subAgentActivity' || isCodexCollabToolRowName(call.name)
+  let target = withoutSerializedInput(display.label, normalizeToolInput(call.input), quiet)
   let title = display.filePath ?? target
   // Only reads/edits target files; Codex Diff’s N files summary names no openable path.
   const filePath =

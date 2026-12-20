@@ -1,5 +1,6 @@
 import { toast } from 'sonner'
 import { useAppStore } from '@/store'
+import type { ConfirmationDialogContextValue } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { translate } from '@/i18n/i18n'
 import { readIpcErrorMessage } from '@/runtime/errors/ipc-error'
 import { callStructuredAgentSession } from '@/runtime/native-chat/requests/structured-agent-session-call'
@@ -72,7 +73,8 @@ function warnNotOpened(outcome: AgentSessionTerminalHandoverResult['outcome']): 
 
 /** Moves the chat's own conversation into a terminal beside it, or opens a copy where it cannot. */
 export async function openStructuredChatTerminal(
-  scope: NativeChatStructuredAccountScope
+  scope: NativeChatStructuredAccountScope,
+  confirm: ConfirmationDialogContextValue | null = null
 ): Promise<void> {
   const { agent, tabId, worktreeId, sessionId } = scope
   const mode = structuredTerminalSwitch(scope)
@@ -88,7 +90,7 @@ export async function openStructuredChatTerminal(
     return
   }
   if (mode === 'copy') {
-    await runNativeChatCliFork({ subject, tab, agent })
+    await runNativeChatCliFork({ subject, tab, agent, confirm })
     return
   }
   if (chatTerminalHold(sessionId)) {

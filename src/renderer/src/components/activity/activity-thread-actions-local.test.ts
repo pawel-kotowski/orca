@@ -1,3 +1,4 @@
+import type * as StructuredTabActivation from '@/lib/agent-session/structured-agent-session-tab-activation'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../shared/workspace/identity/floating-workspace-id'
 import { TOGGLE_FLOATING_TERMINAL_EVENT } from '@/components/floating-terminal/workspace/floating-workspace-open-intent'
@@ -19,9 +20,7 @@ vi.mock('@/lib/workspace/tabs/activate-tab-and-focus-pane', () => ({
   activateTabAndFocusPane: mocks.activateTabAndFocusPane
 }))
 vi.mock('@/lib/agent-session/structured-agent-session-tab-activation', async (importOriginal) => ({
-  ...(await importOriginal<
-    typeof import('@/lib/agent-session/structured-agent-session-tab-activation')
-  >()),
+  ...(await importOriginal<typeof StructuredTabActivation>()),
   activateStructuredAgentSessionTab: mocks.activateStructuredAgentSessionTab
 }))
 vi.mock('@/lib/agent-session/open/activate-ai-vault-structured-session', () => ({

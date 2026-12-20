@@ -26,10 +26,12 @@ async function claudeTranscriptExists(input: {
   providerSessionId: string
   claudeConfigDir: string
   cwd?: string
+  cwdBucketOnly?: boolean
 }): Promise<boolean> {
   const path = await resolveSessionFilePath('claude', input.providerSessionId, {
     claudeProjectsDir: join(input.claudeConfigDir, 'projects'),
-    cwd: input.cwd
+    cwd: input.cwd,
+    cwdBucketOnly: input.cwdBucketOnly
   })
   return path !== null
 }
@@ -45,17 +47,19 @@ export async function claudeLaunchResumesTranscript(input: {
   launchedHome?: string
   /** The launch cwd; Claude keeps its transcript in this folder's project bucket. */
   cwd?: string
+  /** Claude's --session-id collision check reads only the cwd's bucket, so skip the every-bucket scan. */
+  cwdBucketOnly?: boolean
   /** Ephemeral runs write no transcript, so a missing file starts fresh even with a saved leaf. */
   ephemeral?: boolean
   followDesktopSelection?: boolean
   hasTranscript?: typeof claudeTranscriptExists
 }): Promise<boolean> {
-  const { router, providerSessionId, claudeConfigDir, cwd } = input
+  const { router, providerSessionId, claudeConfigDir, cwd, cwdBucketOnly } = input
   if (!input.ephemeral && !router && !input.followDesktopSelection && input.leafUuid !== null) {
     return true
   }
   const hasTranscript = input.hasTranscript ?? claudeTranscriptExists
-  if (await hasTranscript({ providerSessionId, claudeConfigDir, cwd })) {
+  if (await hasTranscript({ providerSessionId, claudeConfigDir, cwd, cwdBucketOnly })) {
     return true
   }
   if (input.leafUuid === null && !input.followDesktopSelection) {
@@ -68,7 +72,7 @@ export async function claudeLaunchResumesTranscript(input: {
       ? chatHomes
       : []
   for (const home of new Set(otherHomes.filter((home) => home !== claudeConfigDir))) {
-    if (await hasTranscript({ providerSessionId, claudeConfigDir: home, cwd })) {
+    if (await hasTranscript({ providerSessionId, claudeConfigDir: home, cwd, cwdBucketOnly })) {
       throw new AgentSessionPreSpawnError(
         new Error('claude transcript is not in the selected account'),
         { reason: 'historyInOtherAccount' }
