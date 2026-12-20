@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import type { DiffComment } from '../../shared/file-review/diff-comment-types'
-import { DiffCommentSchema } from '../../shared/file-review/diff-comment-schema'
+import { ThreadedDiffCommentSchema } from '../../shared/file-review/diff-comment-thread-schema'
 import type { HandlerContext } from '../dispatch/dispatch'
 import { NOTES_HANDLERS } from './notes'
 
@@ -41,7 +41,7 @@ type Call = (method: string, params: Record<string, unknown>) => Promise<unknown
 
 /** The notes a write sent, read back through the schema the host validates with. */
 function writtenNotes(params: Record<string, unknown>): DiffComment[] {
-  return z.array(DiffCommentSchema).parse(params.diffComments)
+  return z.array(ThreadedDiffCommentSchema).parse(params.diffComments)
 }
 
 function context(flags: Record<string, string | boolean>, notes: DiffComment[]) {

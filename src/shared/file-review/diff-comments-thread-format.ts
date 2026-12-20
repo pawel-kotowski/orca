@@ -1,11 +1,28 @@
 // Apart from diff-comments-format so the phone page, which never holds threaded notes, does not load it.
 import type { DiffComment } from './diff-comment-types'
-import {
-  escapeNoteText,
-  excerptLines,
-  formatDiffComment,
-  locationLabelOf
-} from './diff-comments-format'
+import { formatDiffComment, quoteMarkdownNoteExcerpt } from './diff-comments-format'
+
+// Same wording as formatDiffComment's own, kept here so upstream's phone formatter stays as it is.
+function escapeNoteText(text: string): string {
+  return text
+    .replace(/\\/g, '\\\\')
+    .replace(/"/g, '\\"')
+    .replace(/\r/g, '\\r')
+    .replace(/\n/g, '\\n')
+}
+
+function locationLabelOf(c: DiffComment): string {
+  return c.lineNumber === 0
+    ? 'Scope: file'
+    : c.startLine !== undefined && c.startLine !== c.lineNumber
+      ? `Lines: ${c.startLine}-${c.lineNumber}`
+      : `Line: ${c.lineNumber}`
+}
+
+function excerptLines(text: string | undefined): string[] {
+  const excerpt = text?.trim()
+  return excerpt ? [`Excerpt:\n${quoteMarkdownNoteExcerpt(excerpt)}`] : []
+}
 
 /** Code and visual notes keep a thread an agent can answer on, so they stay after a send. */
 export function isThreadedDiffComment(comment: Pick<DiffComment, 'source'>): boolean {

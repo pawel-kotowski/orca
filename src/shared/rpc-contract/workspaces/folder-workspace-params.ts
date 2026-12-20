@@ -7,9 +7,9 @@ import { isWorkspaceLinkedItemSourceContextMatch } from '../../workspace-attachm
 import { isTuiAgent } from '../../agent-launch/catalog/tui-agent-config'
 import { OptionalFiniteNumber, OptionalString, requiredString } from '../rpc-param-primitives'
 import {
-  DiffCommentDeliverySnapshotSchema,
-  DiffCommentSchema
-} from '../../file-review/diff-comment-schema'
+  ThreadedDiffCommentDeliverySnapshotSchema,
+  ThreadedDiffCommentSchema
+} from '../../file-review/diff-comment-thread-schema'
 import { sleepingAgentLaunchConfigSchema } from '../../workspace-session/workspace-session-sleeping-agents'
 import { AgentArgs, LaunchPreferences } from '../terminal/agent-session-params'
 import { LaunchSourceParam } from '../agent-launch/launch-source-param'
@@ -109,9 +109,9 @@ export const FolderWorkspaceUpdate = lazyZodSchema(() =>
         pendingFirstAgentMessageRename: z.boolean().optional(),
         firstAgentMessageRenameError: z.string().nullable().optional(),
         lastActivityAt: OptionalFiniteNumber,
-        diffComments: z.array(DiffCommentSchema).optional(),
-        diffCommentsBase: z.array(DiffCommentSchema).optional(),
-        deliveredDiffCommentSnapshots: z.array(DiffCommentDeliverySnapshotSchema).optional()
+        diffComments: z.array(ThreadedDiffCommentSchema).optional(),
+        diffCommentsBase: z.array(ThreadedDiffCommentSchema).optional(),
+        deliveredDiffCommentSnapshots: z.array(ThreadedDiffCommentDeliverySnapshotSchema).optional()
       })
       .superRefine(assertLinkedTaskSourceContextMatch)
   })
