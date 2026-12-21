@@ -114,6 +114,7 @@ export async function installOnJournal(
     probeOwner: createStructuredAgentSessionOwnerProbe(deps.hostId),
     probeOwners: createStructuredAgentSessionOwnerProbes(deps.hostId),
     resolveWorkspacePath: deps.resolveWorkspacePath,
+    ...(deps.resolveWorkspacePaths ? { resolveWorkspacePaths: deps.resolveWorkspacePaths } : {}),
     ...(deps.isWorkspaceGone ? { isWorkspaceGone: deps.isWorkspaceGone } : {}),
     ...(deps.resolveSwitchAccountHome
       ? { resolveSwitchAccountHome: deps.resolveSwitchAccountHome }
@@ -213,6 +214,19 @@ export async function installOnJournal(
   let stopChatFileSweep: (() => void) | undefined
   let stopCommands: (() => void) | undefined
   let detachCatalog: (() => void) | undefined
+  const stopOwnedWork = (): Promise<void> => {
+    stopAccountRecovery?.()
+    stopCodexProofPruning()
+    turnAttention?.stop()
+    stopTurnAttention?.()
+    const namingStopped = providerNaming.stop()
+    detachCatalog?.()
+    stopCommands?.()
+    stopChatFileSweep?.()
+    deps.turnContext?.dispose?.()
+    deps.attentionDelivery?.clear()
+    return namingStopped
+  }
   try {
     stopAccountRecovery = subscribeAccountRecoveryFeed(
       host,
@@ -270,16 +284,7 @@ export async function installOnJournal(
     setStructuredAgentSessionHost(host)
     turnAttention?.start()
   } catch (error) {
-    stopAccountRecovery?.()
-    stopCodexProofPruning()
-    turnAttention?.stop()
-    stopTurnAttention?.()
-    detachCatalog?.()
-    stopCommands?.()
-    stopChatFileSweep?.()
-    deps.turnContext?.dispose?.()
-    deps.attentionDelivery?.clear()
-    await providerNaming.stop()
+    await stopOwnedWork()
     throw error
   }
   return {
@@ -292,18 +297,6 @@ export async function installOnJournal(
       store,
       deps.logger
     ),
-    stopBackgroundWork: () => {
-      stopAccountRecovery?.()
-      stopCodexProofPruning()
-      turnAttention?.stop()
-      stopTurnAttention?.()
-      const namingStopped = providerNaming.stop()
-      detachCatalog?.()
-      stopCommands?.()
-      stopChatFileSweep?.()
-      deps.turnContext?.dispose?.()
-      deps.attentionDelivery?.clear()
-      return namingStopped
-    }
+    stopBackgroundWork: stopOwnedWork
   }
 }
