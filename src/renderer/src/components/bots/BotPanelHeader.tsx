@@ -158,6 +158,7 @@ export function BotPanelHeader({
   picture,
   offline = false,
   readOnly = false,
+  search = null,
   filter = null
 }: {
   bot: Bot
@@ -169,6 +170,8 @@ export function BotPanelHeader({
   offline?: boolean
   /** A shared agent seen by a teammate: its settings and actions stay with its owner. */
   readOnly?: boolean
+  /** The Items search toggle, before the filter. */
+  search?: React.ReactNode
   /** The Items filter, before the gear. */
   filter?: React.ReactNode
 }): React.JSX.Element {
@@ -230,22 +233,25 @@ export function BotPanelHeader({
             )}
           </div>
         </div>
-        <div className="ml-auto flex shrink-0 items-center gap-1">
-          {filter}
-          {readOnly ? null : (
-            <>
-              {/* Local (glass build): the main project's Git Graph, outside the fieldset so it works offline too. */}
-              <BotMainProjectGitGraphButton bot={bot} />
-              <BotPanelHeaderActions
-                bot={bot}
-                offline={offline}
-                folderPath={folderPath}
-                settingsLabel={settingsLabel}
-                openSettings={openSettings}
-              />
-            </>
-          )}
-        </div>
+        {search || filter || !readOnly ? (
+          <div className="ml-auto flex shrink-0 items-center gap-1">
+            {search}
+            {filter}
+            {readOnly ? null : (
+              <>
+                {/* Local (glass build): the main project's Git Graph, outside the fieldset so it works offline too. */}
+                <BotMainProjectGitGraphButton bot={bot} />
+                <BotPanelHeaderActions
+                  bot={bot}
+                  offline={offline}
+                  folderPath={folderPath}
+                  settingsLabel={settingsLabel}
+                  openSettings={openSettings}
+                />
+              </>
+            )}
+          </div>
+        ) : null}
       </div>
     </div>
   )

@@ -3,6 +3,10 @@ import {
   structuredAgentSessionLocalClocks
 } from './structured-agent-session-local-status'
 import {
+  structuredAgentSessionBotRequestOf,
+  type StructuredAgentSessionBotRequest
+} from '../requests/structured-agent-session-bot-request'
+import {
   CHAT_PANE_ADDRESS_PREFIX,
   chatPaneAddressTabId,
   chatPaneKey,
@@ -183,6 +187,8 @@ export type StructuredAgentSessionStatusProjection = Pick<
   toolName?: string
   toolInput?: string
   lastAssistantMessage?: string
+  /** A bot's chat only: who sent its newest request, skipping Orca's own messages; null if none did. */
+  botLatestRequest?: StructuredAgentSessionBotRequest | null
   /** Idle-only latest-request verdict: turn outcome, host-observed end if absent, or refused-send failure. */
   turnOutcome?: AgentTurnOutcome
   statusStartedAt?: number
@@ -223,6 +229,7 @@ export function projectStructuredAgentSessionStatusState(
 } {
   const latestPrompt = latestStructuredAgentSessionPrompt(items)
   const userItem = latestStructuredAgentSessionUserItem(items)
+  const botLatestRequest = botSession ? structuredAgentSessionBotRequestOf(items) : undefined
   if (!hasStructuredAgentSessionRequest(items, submissions, currentFence)) {
     return {
       summary: { status: null, latestPrompt: '' },
@@ -269,6 +276,7 @@ export function projectStructuredAgentSessionStatusState(
     summary: {
       status,
       latestPrompt: normalizePromptField(latestPrompt),
+      ...(botLatestRequest !== undefined ? { botLatestRequest } : {}),
       ...(toolName ? { toolName } : {}),
       ...(toolInput ? { toolInput } : {}),
       ...(lastAssistantMessage ? { lastAssistantMessage } : {}),

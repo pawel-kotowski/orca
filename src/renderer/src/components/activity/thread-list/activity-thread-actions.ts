@@ -105,7 +105,7 @@ export function createActivityThreadActions({
   markThreadUnread: (thread: AgentPaneThread) => void
   markThreadsRead: (threads: readonly AgentPaneThread[]) => void
   markThreadsUnread: (threads: readonly AgentPaneThread[]) => void
-  selectThread: (thread: AgentPaneThread) => void
+  selectThread: (thread: AgentPaneThread) => ExecutionHostId | undefined
   jumpToWorkspace: (thread: AgentPaneThread) => void
   markAllThreadsRead: () => void
 } {
@@ -125,7 +125,11 @@ export function createActivityThreadActions({
 
   const markThreadUnread = (thread: AgentPaneThread): void => markThreadsUnread([thread])
 
-  const activateThreadTarget = (thread: AgentPaneThread): void => {
+  const selectThread = (thread: AgentPaneThread): ExecutionHostId | undefined => {
+    // A chat still opening from an earlier row must not take focus from this one, even one already shown.
+    cancelPendingChatOpen()
+    cancelPendingBotThreadOpen()
+    setSelectedPaneKey?.(thread.paneKey)
     const isFloatingTerminal = thread.worktree.id === FLOATING_TERMINAL_WORKTREE_ID
     // Why: a card that does not float brings the main area's tabs back; a second click on the
     // card whose workspace they show hides them again (as the floating workspace's card does).
@@ -188,8 +192,13 @@ export function createActivityThreadActions({
     ) {
       if (isFloatingTerminal) {
         revealFloatingWorkspacePanel(useAppStore.getState())
+        return
       }
-      return
+      const owner = useAppStore.getState().activeWorkspaceExecutionHostId
+      if (owner !== executionHostId) {
+        return
+      }
+      return owner
     }
     // Read post-activation: the tab this thread points at may have only just been revived.
     const activated = useAppStore.getState()
@@ -219,14 +228,7 @@ export function createActivityThreadActions({
       parsed && parsed.tabId === thread.tab.id ? parsed.leafId : null,
       { flashFocusedPane: true, scrollToBottomIfOutputSinceLastView: true }
     )
-  }
-
-  const selectThread = (thread: AgentPaneThread): void => {
-    // A chat still opening from an earlier row must not take focus from this one, even one already shown.
-    cancelPendingChatOpen()
-    cancelPendingBotThreadOpen()
-    setSelectedPaneKey?.(thread.paneKey)
-    activateThreadTarget(thread)
+    return undefined
   }
 
   const jumpToWorkspace = (thread: AgentPaneThread): void => {
