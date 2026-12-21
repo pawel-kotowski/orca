@@ -1,4 +1,5 @@
 import { agentModelCatalogStore } from '../../../native-chat/agent-model-catalog/agent-model-catalog-store'
+import { createWindowsAppPathSnapshot } from '../../../pty/environment/windows-app-path'
 import {
   loginShellEnvironmentRevision,
   resolveLoginShellEnvironment
@@ -102,7 +103,7 @@ export async function hostShellEnvironment(cachedOnly = false): Promise<NodeJS.P
     removeChromiumDisabledSessionBus(cleaned)
     return cleaned
   }
-  const withSavedPath = { ...env }
+  const withSavedPath = createWindowsAppPathSnapshot(env)
   if (cachedOnly) {
     mergeWindowsPathSegments(
       withSavedPath,
@@ -154,7 +155,7 @@ export async function captureHostShellEnvironment<T>(
     capture,
     project: capture()
   }))
-  const before = { ...(await cachedShell) }
+  const before = createWindowsAppPathSnapshot(await cachedShell)
   if (process.platform === 'win32') {
     mergeWindowsPathSegments(before, cachedPath, process.platform, process.env)
   }
@@ -167,7 +168,9 @@ export async function captureHostShellEnvironment<T>(
       resolveLoginShellEnvironment({ startedAfter: freshAfter }),
       readPersistedWindowsPathSegmentsAsync({ forceRefresh: true, startedAfter: freshAfter })
     ]).catch(() => {})
-    const after = { ...(await resolveLoginShellEnvironment({ cachedOnly: true })) }
+    const after = createWindowsAppPathSnapshot(
+      await resolveLoginShellEnvironment({ cachedOnly: true })
+    )
     if (process.platform === 'win32') {
       mergeWindowsPathSegments(
         after,

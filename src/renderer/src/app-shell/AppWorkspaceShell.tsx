@@ -1,4 +1,5 @@
-import { memo, Suspense, useCallback, useRef, useState } from 'react'
+import { appStoreActions } from '@/store/actions'
+import { memo, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { ActivityInterruptPrompt } from '@/components/activity/ActivityInterruptPrompt'
 import { ActivityChatPreviewHost } from '@/components/activity/activity-chat-preview-host'
 import { ActivityWorkersFeedPublisher } from '@/components/activity/activity-workers-feed'
@@ -107,12 +108,23 @@ function PendingCreationSurface(props: {
   return opensChat ? <PendingNativeChatCreation {...props} /> : <WorktreeCreationPanel {...props} />
 }
 
+function SkillsPageRoute(): React.JSX.Element | null {
+  const available = useAppStoreKey('settings', (settings) => settings?.skillsPageAvailable)
+  // A paired browser can change hosts while the page is open or in navigation history.
+  useEffect(() => {
+    if (available === false) {
+      appStoreActions.closeSkillsPage()
+    }
+  }, [available])
+  return available ? <SkillsPage /> : null
+}
+
 function ActivePage({ layout }: { layout: AppChromeLayout }): React.JSX.Element {
   const { activeView, activePendingCreationId, creationLayoutActive } = layout
   return (
     <>
       {activeView === 'settings' ? <Settings /> : null}
-      {activeView === 'skills' ? <SkillsPage /> : null}
+      {activeView === 'skills' ? <SkillsPageRoute /> : null}
       {activeView === 'artifacts' ? <ArtifactsPage /> : null}
       {activeView === 'tasks' ? <TaskPage /> : null}
       {activeView === 'automations' ? <AutomationsPage /> : null}
