@@ -29,6 +29,7 @@ import {
 import type { SessionIdLookupAgent } from './transcript-discovery/session-file-id-layouts'
 import { findWslSessionPath } from './transcript-discovery/wsl-session-path-scan'
 import { findAntigravitySessionFile } from './transcript-discovery/session-file-resolver-antigravity-local'
+import { findClaudeCwdSessionFile } from './transcript-discovery/session-file-resolver-claude-probe'
 import {
   findHostSessionFile,
   type HostSessionLookupOptions
@@ -265,6 +266,21 @@ async function resolveTiered(
   return findFirstInDirs(agent, sessionId, wslDirs, options)
 }
 
+async function findWslDirSessionFile(
+  agent: SessionIdLookupAgent,
+  dir: string,
+  sessionId: string,
+  options: HostSessionLookupOptions
+): Promise<string | null> {
+  if (agent === 'claude') {
+    const cwdHit = await findClaudeCwdSessionFile(dir, sessionId, options)
+    if (cwdHit || options.cwdBucketOnly) {
+      return cwdHit
+    }
+  }
+  return findWslSessionPath(agent, dir, sessionId, options.signal, options.includeCompressed)
+}
+
 // Each root finishes (cwd bucket, then every bucket) before the next, so account order still wins.
 async function findFirstInDirs(
   agent: SessionIdLookupAgent,
@@ -278,7 +294,7 @@ async function findFirstInDirs(
   for (const dir of dirs) {
     try {
       const hit = isWslUncPath(dir)
-        ? await findWslSessionPath(agent, dir, sessionId, signal, options.includeCompressed)
+        ? await findWslDirSessionFile(agent, dir, sessionId, options)
         : await findHostSessionFile(agent, dir, sessionId, options)
       if (hit) {
         const resolved = resolveHit ? await resolveHit(hit, dir) : hit
