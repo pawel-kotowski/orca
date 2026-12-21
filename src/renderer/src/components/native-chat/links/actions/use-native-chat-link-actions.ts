@@ -137,14 +137,18 @@ export function useNativeChatLinkClick(
       }
       if (orcaClick) {
         event.preventDefault()
-        const routing = resolveNativeChatHttpLinkRouting(
-          useAppStore.getState(),
-          context.worktreeId,
-          route.url
-        )
+        const state = useAppStore.getState()
+        // A bot item's link opens where the bot's Home lives, as upstream's own click path does.
+        const source = resolveWebLinkSource?.(state) ?? context
+        const routing = resolveNativeChatHttpLinkRouting(state, source.worktreeId, route.url)
         openNativeChatWebLink(
           route.url,
-          { worktreeId: context.worktreeId, sourceTabId: context.sourceTabId, ...routing },
+          {
+            worktreeId: source.worktreeId,
+            sourceTabId: source.sourceTabId,
+            openWebInOwnerWindow: source.openWebInOwnerWindow,
+            ...routing
+          },
           httpLinkDirectClickDestination(routing.destinations, false)
         )
         return
