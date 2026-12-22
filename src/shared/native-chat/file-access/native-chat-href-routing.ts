@@ -60,7 +60,7 @@ function decodeNativeChatFileHref(
 
 type LineFragment = LineHashLocation & { endLine?: number }
 
-function parseLineFragment(hash: string): LineFragment | null {
+export function parseNativeChatLineFragment(hash: string): LineFragment | null {
   let decoded = hash
   try {
     decoded = decodeURIComponent(hash)
@@ -110,7 +110,7 @@ function stripQueryAndHash(value: string): { pathText: string; hash: string } {
 
 /** The `#L` fragment wins for line, column and range, so a `:line(:col)` path suffix leaves the path. */
 function toFileRoute(pathText: string, hash: string): NativeChatHrefRoute {
-  const fragment = parseLineFragment(hash)
+  const fragment = parseNativeChatLineFragment(hash)
   if (!fragment) {
     return rangeFileRoute(pathText)
   }

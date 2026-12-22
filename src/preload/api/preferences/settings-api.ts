@@ -6,10 +6,18 @@ import type {
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
 import type { UserThemeBackgroundImage } from '../../../shared/theme-background/user-theme-background'
 import type { PerfNoticeId } from '../../../shared/perf-notices/perf-notice-settings'
+import type { AgentHookInstallStatus } from '../../../shared/agent-hook-listener/configuration/agent-hook-types'
+import type {
+  AgentHookEdit,
+  AgentHookNotice
+} from '../../../shared/agent-hook-listener/configuration/agent-hook-notice'
 import type {
   TerminalConfigImportPreview,
   TerminalConfigImportSource
 } from '../../../shared/terminal/appearance/terminal-config-import-preview'
+
+/** present is null for agents whose plugin loads at launch, so the saved choice is the state. */
+export type AgentHookRowState = { agent: string; present: boolean | null }
 
 export type SettingsApi = {
   get: () => Promise<GlobalSettings>
@@ -17,6 +25,12 @@ export type SettingsApi = {
   getSync: () => GlobalSettings | null
   set: (args: Partial<GlobalSettings>) => Promise<GlobalSettings>
   setPerfNoticeOff: (args: { id: PerfNoticeId; off: boolean }) => Promise<void>
+  /** Desktop only: one row of the Agent status hooks list. */
+  setAgentHookEnabled?: (args: AgentHookEdit) => Promise<AgentHookInstallStatus[]>
+  getAgentHookRows?: (agents: string[]) => Promise<AgentHookRowState[]>
+  onAgentHookNotice?: (callback: (notice: AgentHookNotice) => void) => () => void
+  /** A hook write settled, from any window, the CLI or startup; read the rows again. */
+  onAgentHooksChanged?: (callback: () => void) => () => void
   setActiveRuntimeEnvironmentPreference: (args: {
     environmentId: string | null
   }) => Promise<GlobalSettings>

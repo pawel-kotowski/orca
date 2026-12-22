@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo } from 'react'
 import { useAppStore } from '@/store/index'
-import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import SidebarHeader from './chrome/SidebarHeader'
 import SidebarNav from './chrome/SidebarNav'
@@ -49,8 +49,9 @@ import { WslSidebarAskSlot } from '../wsl-move/WslSidebarAskSlot'
 import { SidebarBotsSplit, SidebarProjectsListSlot } from './SidebarBotsSplit'
 import { SidebarContentViewport } from './SidebarContentViewport'
 import { PROJECTS_SECTION_GROUP_KEY } from '../../../../shared/sidebar-list/sections/group-keys'
-import { useBotsEnabled } from '@/lib/bot-catalog'
 import { showWorkbenchForBot } from '@/lib/activity-workbench-visibility'
+import { sidebarSectionVisibility } from './sidebar-section-visibility'
+import { selectBotsEnabled } from '@/lib/bots-enabled'
 import { selectActivityInboxEnabled } from '@/lib/activity-center-enabled'
 import { WorktreeCardsIntroNotice } from './workspace-card/template/WorktreeCardsIntroNotice'
 import {
@@ -83,7 +84,6 @@ function Sidebar({
   const navHidden = useSidebarNavHidden()
   const { setAgentDashboardDrawerOpen, fetchAllWorktrees } = appStoreActions
   const repoCount = useAppStoreKey('repos', (s) => s.length)
-  const botsEnabled = useBotsEnabled()
   const startupWorktreeRefreshCompleted = useAppStoreKey('startupWorktreeRefreshCompleted')
   const settings = useAppStoreKey('settings')
   const projectScoped = isProjectWindow()
@@ -160,21 +160,27 @@ function Sidebar({
     workspaceBoardRenderedOpen || (showAgentDashboard && agentDashboardDrawerOpen)
 
   useWorkspaceRevealBodyRedirect(sidebarOpen && sidebarBody === 'agents')
-  // Why (local build): Bots sits at the bottom of both bodies, so its place is not draggable.
-  // A popped-out window (project, bot or workspace) never shows the Bots split.
-  const botsShown = botsEnabled && !setScoped
+  // Why (local build): sections keep fixed places (Projects, Threads, Bots), Bots sits at the
+  // bottom of both bodies, and nothing is draggable. A popped-out window never shows the Bots split.
+  const botsEnabled = useAppStoreFields(['settings', 'orcaProfileAuthStatus'], selectBotsEnabled)
+  const sectionsVisible = sidebarSectionVisibility(settings, botsEnabled)
   const agentsBody = sidebarBody === 'agents'
+  const mainList = !setScoped && !agentsBody
+  const botsShown = !setScoped && sectionsVisible.bots
   const openBot = React.useCallback(() => {
     closeWorkspaceBoard()
     showWorkbenchForBot()
   }, [closeWorkspaceBoard])
-  const threadsEnabled = !setScoped && settings?.experimentalThreadsView === true
-  const threadsShown = threadsEnabled && !agentsBody
+  const threadsEnabled = !setScoped && sectionsVisible.threads
+  const threadsShown = mainList && sectionsVisible.threads
+  const projectsHidden = mainList && !sectionsVisible.projects
   // Projects folds only when Bots is shown, so turning bots off always brings the list back.
   const projectsCollapsed = useAppStoreKey(
     'collapsedGroups',
-    (collapsedGroups) => botsShown && !agentsBody && collapsedGroups.has(PROJECTS_SECTION_GROUP_KEY)
+    (groups) =>
+      projectsHidden || (botsShown && !agentsBody && groups.has(PROJECTS_SECTION_GROUP_KEY))
   )
+  const botsOnly = projectsHidden && !threadsShown
   const sidebarRef = React.useCallback(
     (node: HTMLDivElement | null) => {
       containerRef.current = node
@@ -186,30 +192,43 @@ function Sidebar({
 
   const botsSection =
     botsShown && (sidebarOpen || MainSidebarBotsSection.isLoaded()) ? (
-      <SidebarBotsSplit key="bots" projectsCollapsed={projectsCollapsed} projectsFirst>
+      <SidebarBotsSplit
+        key="bots"
+        projectsCollapsed={projectsCollapsed}
+        projectsHidden={projectsHidden}
+        standalone={botsOnly}
+        projectsFirst
+      >
         <SidebarLoadingBoundary section="bots">
           <MainSidebarBotsSection.WithFallback
             recoveryEnabled={sidebarOpen}
             sidebarOpen={sidebarOpen}
             fallback={<LoadingMarker active={sidebarOpen} />}
             onOpenBot={openBot}
+            reorderable={false}
+            standalone={botsOnly}
           />
         </SidebarLoadingBoundary>
       </SidebarBotsSplit>
     ) : null
+  const bellBySearch = !setScoped && !sectionsVisible.projects && !activityInbox
+  const header = (
+    <SidebarHeader
+      hideActivityBell={bellBySearch}
+      activityInbox={activityInbox}
+      activityBadgeTarget={setAgentBadgeTarget}
+      activityTooltipTarget={setAgentBadgeTooltipTarget}
+      onWorkspaceBoardMenuOpenChange={setWorkspaceBoardMenuOpen}
+      activityOptionsTarget={setAgentOptionsTarget}
+      activityCountTarget={setActivityCountTarget}
+      collapsible={botsShown && !agentsBody}
+      projectsCollapseTarget={setCollapseTarget}
+      projectScoped={projectScoped}
+    />
+  )
   const projectsSection = (
     <React.Fragment key="projects">
-      <SidebarHeader
-        activityInbox={activityInbox}
-        activityBadgeTarget={setAgentBadgeTarget}
-        activityTooltipTarget={setAgentBadgeTooltipTarget}
-        onWorkspaceBoardMenuOpenChange={setWorkspaceBoardMenuOpen}
-        activityOptionsTarget={setAgentOptionsTarget}
-        activityCountTarget={setActivityCountTarget}
-        collapsible={botsShown && !agentsBody}
-        projectsCollapseTarget={setCollapseTarget}
-        projectScoped={projectScoped}
-      />
+      {!projectsHidden && header}
       {!isPairedWebClientWindow() && (
         <>
           <SeveredTerminalDaemonBanner />
@@ -278,6 +297,8 @@ function Sidebar({
       key="threads"
       visible={threadsShown && sidebarOpen}
       onOpen={closeWorkspaceBoard}
+      standalone={projectsHidden && !botsShown}
+      projectsCollapsed={projectsCollapsed}
       projectsFirst
     />
   ) : null
@@ -332,7 +353,19 @@ function Sidebar({
                     {!rowsMounted ||
                     navHidden ||
                     (activityInbox && sidebarBody === 'agents') ? null : (
-                      <SidebarNav projectScoped={false} />
+                      <SidebarNav
+                        projectScoped={false}
+                        searchAccessory={
+                          bellBySearch ? (
+                            <SidebarHeader
+                              activityOnly
+                              activityBadgeTarget={setAgentBadgeTarget}
+                              activityTooltipTarget={setAgentBadgeTooltipTarget}
+                              onWorkspaceBoardMenuOpenChange={setWorkspaceBoardMenuOpen}
+                            />
+                          ) : null
+                        }
+                      />
                     )}
                     {rowsMounted ? projectsSection : null}
                     {threadsSection}

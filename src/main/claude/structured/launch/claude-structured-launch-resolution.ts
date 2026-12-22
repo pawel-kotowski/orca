@@ -3,8 +3,10 @@ import { claudeBotSessionOptions } from './claude-bot-session-options'
 import { withSessionMcpToolsEnv } from '../../../mcp-servers/session-mcp-tools'
 import {
   followsDesktopClaudeSelection,
-  prepareClaudeLaunchAccount,
-  withClaudeLaunchAccountPin
+  prepareClaudeTarget,
+  claudeTargetEnv,
+  claudeAccountProbe,
+  prepareClaudeLaunchAccount
 } from './claude-launch-account'
 import { activeProviderContext } from '../../../../shared/agent-session/conversation-context/agent-session-provider-context'
 import { getClaudeProfileRouter } from '../../../claude-accounts/profiles/routing/claude-profile-installed-router'
@@ -17,11 +19,7 @@ import {
   claudeProviderHandleLeafUuid
 } from '../../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle-encoding'
 import type { ClaudeStructuredAuthPolicy } from '../../../claude-accounts/runtime-auth/claude-structured-auth-policy'
-import {
-  claudeProbeEnvAsync,
-  resolveClaudeChildEnvSources,
-  type ClaudeEnvDeps
-} from './claude-structured-child-env'
+import { resolveClaudeChildEnvSources, type ClaudeEnvDeps } from './claude-structured-child-env'
 import { withClaudeArtifactChoice } from './claude-artifact-env'
 import type { ChatLaunchProfile } from '../../../../shared/agent-launch/contracts/chat-launch-profile'
 import * as chatProfile from './claude-chat-launch-profile'
@@ -146,19 +144,17 @@ export function claudeStructuredLaunchPart(
     const sources = await resolveClaudeChildEnvSources(envDeps)
     const followDesktopSelection =
       !keptAccountHome && (await followsDesktopClaudeSelection(sources.overlay))
-    // Overlap the version probe with remaining launch preparation.
-    const probeEnv = await claudeProbeEnvAsync(sources)
-    const probeLaunch = {
-      command: sources.command,
-      prefixArgs: sources.prefixArgs,
+    const bound = basis.targetAccount
+      ? await prepareClaudeTarget(router, basis, sources, !!keptAccountHome, followDesktopSelection)
+      : undefined
+    const probeLaunch = await claudeAccountProbe(
+      sources,
       cwd,
-      env: await withClaudeLaunchAccountPin(
-        router,
-        probeEnv,
-        accountHome.path,
-        followDesktopSelection
-      )
-    }
+      router,
+      accountHome.path,
+      followDesktopSelection,
+      bound
+    )
     const launchFlags = resolveClaudeLaunchFlags(
       { ...deps, prepareVisuals: basis.visuals },
       record.sessionId,
@@ -214,7 +210,7 @@ export function claudeStructuredLaunchPart(
     const {
       command,
       prefixArgs,
-      env: baseEnv
+      env: invocationEnv
     } = await resolveClaudeStructuredInvocation(
       envDeps,
       (base) =>
@@ -232,18 +228,20 @@ export function claudeStructuredLaunchPart(
       sources,
       { runtimeOnPath: false }
     )
+    const baseEnv = bound ? claudeTargetEnv(invocationEnv, bound) : invocationEnv
     // Only a chat on this machine can run on one of its accounts.
     const onHost = record.location.executionHostId === 'local' && record.location.wslDistro === null
     // A profile's login is a folder on this machine: only a chat here runs on it.
     const accountRecipe =
-      (onHost && chatProfile.claudeChatProfileAccount(baseEnv, profile.claudeConfigDir)) ||
-      (await prepareClaudeLaunchAccount(
-        router,
-        baseEnv,
-        accountHome.path,
-        followDesktopSelection,
-        onHost ? router?.accountForLaunch(null, record.location.workspaceId) : null
-      ))
+      bound ??
+      ((onHost && chatProfile.claudeChatProfileAccount(baseEnv, profile.claudeConfigDir)) ||
+        (await prepareClaudeLaunchAccount(
+          router,
+          baseEnv,
+          accountHome.path,
+          followDesktopSelection,
+          onHost ? router?.accountForLaunch(null, record.location.workspaceId) : null
+        )))
     const launchHome = accountRecipe.home
     // Read the config of the account directory the spawn pins, as session acquisition does.
     const launchEnv = { ...baseEnv, ...claudeConfigDirEnvPatch(launchHome, { env: baseEnv }) }

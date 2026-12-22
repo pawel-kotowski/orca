@@ -41,16 +41,17 @@ export abstract class AgentHookServerLifecycle extends AgentHookServerClaudeStat
     isCurrent: () => boolean
   ): Promise<void> {
     if (this.server) {
+      this.hookPaneAgent = options?.hookPaneAgent ?? this.hookPaneAgent
       if (options?.statusHooksEnabled !== undefined) {
-        this.setStatusHooksEnabled(options.statusHooksEnabled)
+        this.setStatusHooksEnabled(options.statusHooksEnabled, options.allowLocalHook)
       }
       return
     }
+    this.hookPaneAgent = options?.hookPaneAgent
+    this.allowLocalHook = options?.allowLocalHook
     this.statusHooksEnabled = options?.statusHooksEnabled !== false
 
-    if (options?.env) {
-      this.env = options.env
-    }
+    this.env = options?.env || this.env
     if (options?.userDataPath) {
       // Namespace dev endpoints per instance; packaged endpoints stay stable for PTY reconnect.
       this.configureEndpointPaths(options.userDataPath, options.endpointNamespace)
@@ -79,9 +80,10 @@ export abstract class AgentHookServerLifecycle extends AgentHookServerClaudeStat
         res.end()
         return
       }
-      const statusHookGeneration = this.statusHookGeneration
-      const isStatusCurrent = () =>
-        isCurrent() && this.statusHooksEnabled && this.statusHookGeneration === statusHookGeneration
+      // A refusal makes retained plugins retry disabled events after re-enable.
+      const disabledHookStatus = this.allowLocalHook ? 204 : 404
+      const gen = this.statusHookGeneration
+      const live = () => isCurrent() && this.statusHooksEnabled && this.statusHookGeneration === gen
       // Track our slowloris timeout so it cannot count as external transport interference.
       let destroyedBySlowlorisCap = false
       req.setTimeout(HOOK_REQUEST_SLOWLORIS_MS, () => {
@@ -107,12 +109,12 @@ export abstract class AgentHookServerLifecycle extends AgentHookServerClaudeStat
           )
           return
         }
-        if (!isStatusCurrent()) {
-          res.writeHead(404)
+        if (!live()) {
+          res.writeHead(disabledHookStatus)
           res.end()
           return
         }
-        if (pathname === CLAUDE_AGENT_VIEW_PATH) {
+        if (pathname === CLAUDE_AGENT_VIEW_PATH && this.acceptsClaudeRoute(body)) {
           const { durable, observed, ...reply } = this.claudeAgentViews.receive(body, {
             sameMachine: this.claudeViewMayGoQuiet(body)
           })
@@ -124,8 +126,8 @@ export abstract class AgentHookServerLifecycle extends AgentHookServerClaudeStat
           return
         }
         await this.initializeStatusHookOwner()
-        if (!isStatusCurrent()) {
-          res.writeHead(404)
+        if (!live()) {
+          res.writeHead(disabledHookStatus)
           res.end()
           return
         }
@@ -135,7 +137,7 @@ export abstract class AgentHookServerLifecycle extends AgentHookServerClaudeStat
           return
         }
         if (pathname === CLAUDE_STATUSLINE_PATHNAME) {
-          const form = readClaudeStatusLineForm(body)
+          const form = this.acceptsClaudeRoute(body) ? readClaudeStatusLineForm(body) : null
           if (form) {
             const statusLineEvent = readClaudeStatusLineRateLimits(form)
             if (statusLineEvent) {
@@ -175,7 +177,7 @@ export abstract class AgentHookServerLifecycle extends AgentHookServerClaudeStat
         )
         let toolCallOwner: NormalizedLocalHook['event'] = null
         try {
-          if (!isStatusCurrent()) {
+          if (!live()) {
             res.writeHead(204)
             res.end()
             return

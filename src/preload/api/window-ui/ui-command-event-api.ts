@@ -245,6 +245,7 @@ export type UiCommandEventApi = {
   onSetPaneTitle?: (
     callback: (data: { tabId: string; leafId: string; title: string | null }) => void
   ) => () => void
+  onDismissWorkspaceOverlays?: (callback: () => void) => () => void
   onFocusTerminal: (
     callback: (data: {
       tabId: string

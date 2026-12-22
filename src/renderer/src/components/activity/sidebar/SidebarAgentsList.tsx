@@ -20,7 +20,6 @@ import { ActivityCardPartsBar } from '@/components/activity/activity-card-parts-
 import { useActivityCardPartsBarHidden } from '@/components/activity/activity-card-parts'
 import { ActivityWorkersContext } from '@/components/activity/activity-workers'
 import { ActivityInboxFactsContext } from '@/components/activity/activity-inbox-facts'
-import { SIDEBAR_PROJECTS_MIN_LIST_HEIGHT } from '../../../../../shared/sidebar-bots-height'
 import { nativeChatActivityFollowsConversation } from '../../../../../shared/native-chat/settings/native-chat-appearance-settings'
 import type {
   ActivityGroupBy,
@@ -32,6 +31,9 @@ import {
   selectWorktreesByRepo
 } from '@/store/workspaces/catalog/workspace-record-fields'
 import { appStoreActions } from '@/store/actions'
+
+// Local: Bots sits under the activity list, which keeps room for a few rows.
+const ACTIVITY_LIST_MIN_HEIGHT = 120
 
 /** Select threads by revealing their existing panes; threads whose panes are gone remain listed but inert. */
 export type SidebarAgentsListProps = {
@@ -199,7 +201,7 @@ function SidebarAgentsListBody({
     <div
       data-sidebar-projects-list=""
       className="flex min-h-0 flex-1 flex-col"
-      style={botsShown ? { minHeight: SIDEBAR_PROJECTS_MIN_LIST_HEIGHT } : undefined}
+      style={botsShown ? { minHeight: ACTIVITY_LIST_MIN_HEIGHT } : undefined}
     >
       {showSearch ? (
         <div className="shrink-0 border-b border-border px-2 py-1.5">
