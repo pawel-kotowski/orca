@@ -43,7 +43,8 @@ const HOST = [
   'restartOffersChanged',
   'sleepingMailChanged',
   'accountSelectedElsewhere',
-  'applyAgentPaneActivity'
+  'applyAgentPaneActivity',
+  'captureWindowPng'
 ]
 const NOTICES: Record<string, Census> = {
   agentHookNotice: { fields: ['pty'], args: (n) => [n.pty, { kind: 'on' }] },
@@ -117,6 +118,10 @@ const ACTS: Record<string, Census> = {
     fields: ['worktree'],
     args: (n) => [{ worktreeId: n.worktree, sourceTabId: TAB, targetTabId: 't', leafId: LEAF }]
   },
+  agentShow: {
+    fields: ['worktree'],
+    args: (n) => [{ context: { worktreeId: n.worktree } }]
+  },
   openFile: { fields: ['worktree'], args: (n) => [n.worktree, '/a', 'a'] },
   revealEditorTab: {
     fields: ['worktree'],
@@ -138,6 +143,7 @@ const ASYNC = [
   'revealTerminalPane',
   'closeSessionTab',
   'movePaneToNewTab',
+  'agentShow',
   'closeTerminalTab',
   'resumeSleepingAgents'
 ]
