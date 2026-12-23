@@ -1,3 +1,4 @@
+import { setStructuredChatTerminalHoldProbe } from './structured-chat-terminal-hold-probe'
 import {
   commitHold,
   dropHold,
@@ -28,6 +29,8 @@ export {
 export { CHAT_HANDOVER_ENV } from '../../../../shared/agent-session/lifecycle/operations/agent-session-terminal-handover'
 
 /** What is known of the hold's terminal now; `unknown` is never `absent`. */
+setStructuredChatTerminalHoldProbe((sessionId) => loadedHolds().has(sessionId))
+
 export type TerminalHoldPane = 'unknown' | 'absent' | 'running' | 'shell'
 
 // `begin`s under way, and those of them given up before they made a hold.

@@ -9,7 +9,7 @@ import type { AgentSessionJournal } from '../../agent-session-journal/journal-st
 import { readContextStructuredAgentSessionWork } from '../observations/structured-agent-session-read-work'
 import type { JournalWorkReader } from '../../agent-session-journal/journal-work-read'
 
-import { structuredChatTerminalHold } from '../../../runtime/agent-session/ownership/structured-chat-terminal-holds'
+import { structuredChatHeldForTerminal } from '../../../runtime/agent-session/ownership/structured-chat-terminal-hold-probe'
 import type { StructuredAgentSessionAdapter } from '../providers/structured-agent-session-adapter'
 import {
   refuse,
@@ -87,7 +87,7 @@ export async function conversationCommandBlocked(
     return blocked('rewindUnconfirmed', 'agent_session_rewind:outcome-unknown')
   }
   // Local: a terminal has the conversation; /compact waits as a card, and nothing else can.
-  if (structuredChatTerminalHold(ctx.sessionId)) {
+  if (structuredChatHeldForTerminal(ctx.sessionId)) {
     return blocked(
       'conversationCommandInFlight',
       'This conversation is open in a terminal. Bring it back here first.'
