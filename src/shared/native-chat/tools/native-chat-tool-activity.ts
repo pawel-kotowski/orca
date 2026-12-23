@@ -1,6 +1,7 @@
 // Shared tool activity/copy for direct English mobile rows and desktop i18n fallbacks.
 
-import { describeToolInput, normalizeToolInput } from './native-chat-tool-summary'
+import { nativeChatCommandRow } from './native-chat-command-row'
+import { describeToolInput } from './native-chat-tool-summary'
 import { isToolCallBlock, type NativeChatBlock } from '../native-chat-types'
 
 type NativeChatToolCallBlock = Extract<NativeChatBlock, { type: 'tool-call' }>
@@ -74,23 +75,11 @@ export function formatActiveToolLabel(descriptor: NativeChatActiveToolDescriptor
     .replaceAll('{{toolName}}', descriptor.toolName)
 }
 
-/** Why not nativeChatToolInputText: the scanner workers load this file, at their bundle size limit. */
-function toolInputDescription(input: unknown): string | null {
-  const value = normalizeToolInput(input)
-  return typeof value === 'object' &&
-    value !== null &&
-    'description' in value &&
-    typeof value.description === 'string'
-    ? value.description.trim()
-    : null
-}
-
 /** Tense-free command/tool arguments; surrounding activity text carries state so this never claims a just-finished call still runs. */
 export function describeLatestToolCall(call: NativeChatToolCallBlock): string {
   const { toolName, preview, isCommand } = describeActiveToolCall(call)
   if (isCommand) {
-    // A described command previews as what it does, as the terminal heads it.
-    return toolInputDescription(call.input) || preview || toolName
+    return nativeChatCommandRow(toolName, call.input)?.text || preview || toolName
   }
   return preview ? `${toolName} ${preview}` : toolName
 }

@@ -17,17 +17,20 @@ import { isRenderableSubagentGroup } from '../../../../../../shared/native-chat/
 import type { NativeChatDiffReveal } from '../../../../../../shared/native-chat/tools/native-chat-turn-diffs'
 import { nativeChatToolRunSentence } from './native-chat-tool-run-label'
 import { NATIVE_CHAT_TOOL_ACTIVITY_COPY } from '../../../../../../shared/native-chat/tools/native-chat-tool-activity'
+import { truncateToolDetail } from '../../../../../../shared/native-chat/tools/native-chat-tool-summary'
+import { nativeChatLoneRunCommand } from '../../../../../../shared/native-chat/tools/native-chat-tool-run-sentence'
 import { nativeChatToolRunHeader } from '../../../../../../shared/native-chat/tools/native-chat-tool-run-header'
 import { nativeChatAskRunSubject } from '../../../../../../shared/native-chat/input/questions/native-chat-ask-row'
 import { NativeChatAwaitingInputRow } from '../../prompts/NativeChatAwaitingInputRow'
 import { NativeChatBackgroundTaskRun } from '../tasks/NativeChatBackgroundTaskRun'
 import { NativeChatSubagentRun } from '../../subagents/NativeChatSubagentRun'
+import { useNativeChatCommandFind } from '../../viewport/find/use-native-chat-command-find'
 import { NativeChatToolRunIcon } from '../lines/NativeChatToolIcon'
 import { NativeChatToolRunCallCounts } from './NativeChatToolRunCallCounts'
 import { NativeChatToolRunMemberList } from './NativeChatToolRunMemberList'
 import { NativeChatToolLine } from '../lines/NativeChatToolLine'
 import { nativeChatSoleToolCall } from '../../native-chat-sole-tool-call'
-import { useAppStore } from '@/store'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { nativeChatSoleCallAsLine } from '../../../../../../shared/native-chat/settings/native-chat-appearance-settings'
 import { NativeChatBrowserRunPageButton } from './NativeChatBrowserPageButton'
 import { NativeChatImageAttachments } from '../../media/images/NativeChatImageAttachments'
@@ -143,8 +146,16 @@ export function NativeChatToolRun({
     () => nativeChatToolRunHeader(blocks, { activeTurnIsWorking, trailing }),
     [activeTurnIsWorking, blocks, trailing]
   )
+  // A finished lone command names itself instead of "Ran 1 command"; a running one keeps the count, so another call changes no shape.
+  const loneCommand = useMemo(() => nativeChatLoneRunCommand(headerBlocks), [headerBlocks])
+  const commandWords = live ? null : loneCommand?.text || null
+  const rowWords = commandWords ?? latestCallLabel
+  const found = useNativeChatCommandFind(
+    rowWords,
+    loneCommand && open ? rowWords : (loneCommand?.command ?? null)
+  )
   const viewedImages = useMemo(() => nativeChatToolRunViewedImages(headerBlocks), [headerBlocks])
-  const soleCallAsLine = useAppStore((state) => nativeChatSoleCallAsLine(state.settings))
+  const soleCallAsLine = useAppStoreKey('settings', nativeChatSoleCallAsLine)
   const soleCall = useMemo(
     () => (soleCallAsLine ? nativeChatSoleToolCall(headerBlocks) : null),
     [headerBlocks, soleCallAsLine]
@@ -152,7 +163,7 @@ export function NativeChatToolRun({
   const hasAskCall = asks.length > 0
   const askSubject = hasAskCall ? nativeChatAskRunSubject(asks) : null
   const showsHeader = !hasAskCall || callCount > 0
-  // A single command is more recognizable than its category summary. Its words read translate(), so key it on `t`.
+  // Its words read translate(), so key it on `t`.
   const runSentence = recomputeOn([t], () => nativeChatToolRunSentence(headerBlocks, { live }))
   const fallbackLabel =
     fallbackKey === 'result'
@@ -214,6 +225,8 @@ export function NativeChatToolRun({
             }}
             className="group/tool-run flex min-h-6 min-w-0 flex-1 items-baseline gap-1.5 rounded-md py-0.5 text-left text-xs leading-relaxed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
             aria-expanded={open}
+            // Hover text, which screen readers read after the row's words.
+            title={loneCommand ? truncateToolDetail(loneCommand.command) : undefined}
             aria-live="polite"
             data-native-chat-tool-run-state={live ? 'live' : 'settled'}
           >
@@ -227,14 +240,17 @@ export function NativeChatToolRun({
             ) : null}
             {/* Keep the collapsed header bounded; the tool detail carries the full command. */}
             <span
+              dir={commandWords ? 'auto' : undefined}
               className={cn(
-                'min-w-0 line-clamp-2 whitespace-normal break-words text-xs leading-relaxed transition-colors',
+                'min-w-0 text-xs leading-relaxed transition-colors',
+                commandWords && found === null ? 'truncate' : 'whitespace-normal break-words',
+                !commandWords && 'line-clamp-2',
                 live
                   ? 'max-w-[72%] shrink-0 animate-pulse text-chat-foreground motion-reduce:animate-none'
                   : 'min-w-0 text-chat-foreground-faint group-hover/tool-run:text-chat-foreground'
               )}
             >
-              {runSentence ?? fallbackLabel}
+              {(commandWords && found) || commandWords || (runSentence ?? fallbackLabel)}
             </span>
             <NativeChatToolRunCallCounts
               failed={failedCallCount}
@@ -251,8 +267,13 @@ export function NativeChatToolRun({
               </span>
             ) : null}
             {latestCallLabel ? (
-              <span className="min-w-0 truncate font-sans text-xs text-chat-foreground-faint">
-                {latestCallLabel}
+              <span
+                className={cn(
+                  'min-w-0 font-sans text-xs text-chat-foreground-faint',
+                  found === null ? 'truncate' : 'break-words'
+                )}
+              >
+                {found ?? latestCallLabel}
               </span>
             ) : null}
           </button>
@@ -270,6 +291,7 @@ export function NativeChatToolRun({
         <NativeChatToolRunMemberList
           blocks={blocks}
           headerBlocks={headerBlocks}
+          opensCommand={loneCommand !== null}
           asides={asides}
           previousTodoWrite={previousTodoWrite}
           previousUpdatePlan={previousUpdatePlan}

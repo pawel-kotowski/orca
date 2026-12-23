@@ -16,7 +16,7 @@ import { markChatRestartReturn, useNativeChatRestartReturn } from './native-chat
 
 export function useTerminalPaneChatState(controller: TerminalPaneTitleController) {
   const {
-    chatLeafId,
+    chatLeafId: selectedChatLeafId,
     managerRef,
     nativeChatTranscriptIsLocalReadable,
     onAgentExitedRef,
@@ -51,6 +51,13 @@ export function useTerminalPaneChatState(controller: TerminalPaneTitleController
     restoredLayout,
     expectedLayoutLeafIds
   } = useTerminalPaneTabState({ tabId, worktreeId, paneTitles: controller.paneTitles })
+  // A frame can replace the chat before the incoming pane mounts. Keep a local pick still in the tree.
+  const chatLeafId =
+    isChatViewMode &&
+    savedLayout.chatLeafId &&
+    (!selectedChatLeafId || !expectedLayoutLeafIds.includes(selectedChatLeafId))
+      ? savedLayout.chatLeafId
+      : selectedChatLeafId
   const getNativeChatLeafIds = useCallback((): string[] => {
     const mountedLeafIds = managerRef.current?.getPanes().map((pane) => pane.leafId) ?? []
     return [...new Set([...expectedLayoutLeafIds, ...mountedLeafIds])]
@@ -127,7 +134,7 @@ export function useTerminalPaneChatState(controller: TerminalPaneTitleController
         // Keep the owner through the batched toggle that turns chat mode on.
         return
       }
-      if (route.chatLeafId !== chatLeafId) {
+      if (route.chatLeafId !== selectedChatLeafId) {
         setChatLeafId(route.chatLeafId)
       }
       const existingLayout = useAppStore.getState().terminalLayoutsByTabId[tabId]
@@ -147,6 +154,7 @@ export function useTerminalPaneChatState(controller: TerminalPaneTitleController
     [
       chatLeafId,
       isChatViewMode,
+      selectedChatLeafId,
       setTabLayout,
       setTabViewMode,
       tabId,
@@ -246,6 +254,7 @@ export function useTerminalPaneChatState(controller: TerminalPaneTitleController
   }, [findNativeChatPane])
 
   return {
+    chatLeafId,
     setTabPaneExpanded,
     setTabCanExpandPane,
     suppressPtyExit,

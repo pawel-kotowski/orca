@@ -1,6 +1,8 @@
 /* eslint-disable max-lines -- Why: an upstream file at its limit that the local build (local/orca-glass) pushes a few lines over; the ratchet does not run on this branch. */
 import { chatLaunchProfileFor } from '../../../native-chat/launch-profiles/chat-launch-profiles'
 import { isNativeLocalLocation } from '../../../../shared/execution-host/execution-host'
+import * as codexLaunch from '../../../codex-accounts/runtime-home/routing/named-codex-launch-home'
+import type { TargetAccount } from '../../agent-session/launch/structured-agent-account-route'
 import type { StructuredAgentId } from '../../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
 import { structuredAgentRuntimeMetadata } from '../../agent-session/installation/structured-agent-runtime-metadata'
 import { getProfileUserDataPath } from '../../../orca-profiles/profile-storage-paths'
@@ -49,7 +51,8 @@ export abstract class OrcaRuntimeWithStructuredSessionAccountHome extends OrcaRu
     worktree: string,
     purpose: 'launch' | 'read' | 'identity' | 'catalog',
     hostLaunchDirectory?: string,
-    accountFence?: AgentSessionAccountHome
+    accountFence?: AgentSessionAccountHome,
+    named?: codexLaunch.NamedPreparation
   ) {
     const registration = structuredAgentRuntimeMetadata(agent)
     if (!registration) {
@@ -74,7 +77,8 @@ export abstract class OrcaRuntimeWithStructuredSessionAccountHome extends OrcaRu
           getClaudeConfigDirectory: (target) => this.accounts.getClaudeConfigDirectory(target),
           prepareCodexLaunchHome: codexAccount.fencedCodexLaunchPreparer(
             this.prepareCodexStructuredLaunchFn,
-            agent === 'codex' ? accountFence : undefined
+            agent === 'codex' ? accountFence : undefined,
+            named
           ),
           readCodexLaunchHome: this.resolveCodexStructuredLaunchHomeFn,
           workspaceTrustSettings: () => this.requireStore().getSettings(),
@@ -147,7 +151,8 @@ export abstract class OrcaRuntimeWithStructuredSessionAccountHome extends OrcaRu
   async prepareStructuredAgentLaunchAccountHome(
     record: AgentSessionRecord,
     directory: string,
-    fence?: AgentSessionAccountHome
+    fence?: AgentSessionAccountHome,
+    targetAccount?: TargetAccount
   ): Promise<AgentSessionAccountHome | codexAccount.CodexPreparedLaunchAccount | null> {
     const { provider, location } = record
     if (!structuredAgentRuntimeMetadata(provider)?.launchFollowsSelection?.()) {
@@ -157,9 +162,10 @@ export abstract class OrcaRuntimeWithStructuredSessionAccountHome extends OrcaRu
     if (pinned) {
       return pinned
     }
-    const resolveHome = this.structuredAgentAccountHomeResolver
-    const prepare = resolveHome.call(this, provider, '', 'launch', directory, fence)
-    if (!fence) {
+    const named = codexLaunch.namedPreparation(record, targetAccount)
+    const resolve = this.structuredAgentAccountHomeResolver
+    const prepare = resolve.call(this, provider, '', 'launch', directory, fence, named)
+    if (!fence && !named) {
       await this.accounts.prepareHostAgentLaunch(provider)
     }
     const hostIdBefore =
@@ -168,12 +174,10 @@ export abstract class OrcaRuntimeWithStructuredSessionAccountHome extends OrcaRu
         : undefined
     const launchEnv = this.structuredAgentLaunchEnv(provider, this.requireStore().getSettings())
     const home = (await prepare?.({ launchEnv, location })) ?? null
-    if (
-      !home ||
-      provider !== 'codex' ||
-      location.wslDistro !== null ||
-      !accountHome.isLegacyAgentSessionAccountHome(home)
-    ) {
+    if (named) {
+      return named.prepared(home)
+    }
+    if (!home || hostIdBefore === undefined || !accountHome.isLegacyAgentSessionAccountHome(home)) {
       return home
     }
     const settings = this.requireStore().getSettings()

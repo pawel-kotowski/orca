@@ -86,6 +86,7 @@ export class StructuredAgentSessionClientDelivery {
       onPublished: this.savedStatus.observe,
       sessions,
       starting,
+      compacting: (id) => this.subscribers?.compacting(id) === true,
       now,
       currentWork: (sessionId, journal) => this.currentWork(sessionId, journal),
       deps,
@@ -274,8 +275,7 @@ export class StructuredAgentSessionClientDelivery {
 
   readStatusSummary = (id: string) => this.statusFeed.readPublished(id)
   readPublishedWork = (id: string) => this.statusFeed.readPublishedWork(id)
-  subscribeTurnCompletions = (sub: TurnCompletionSubscriber) =>
-    this.turnCompletionFeed.subscribe(sub)
+  subscribeTurnCompletions = (s: TurnCompletionSubscriber) => this.turnCompletionFeed.subscribe(s)
 
   /** Closing handles retains session-list rows; agent-status retains them only while tabs need them. */
   closeSession(sessionId: string, options: { listed: boolean }): void {

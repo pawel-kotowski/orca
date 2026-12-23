@@ -11,10 +11,8 @@ import { systemClaudeFolder } from './claude-host-logins-read'
 import { fetchActiveClaudeRateLimits } from '../../rate-limits/providers/claude/claude-active-usage-fetch'
 import type { ClaudeRuntimeAuthPreparation } from '../runtime-auth/runtime-auth-types'
 import { parseSshTranscriptPath } from '../../native-chat/transcript-filesystem/ssh-transcript-path'
-import {
-  hasUsageWindows,
-  withoutResetWindows
-} from '../../rate-limits/service/service-result-policy'
+import { hasUsageData } from '../../../shared/agent-usage/display/usage-provider-windows'
+import { withoutResetWindows } from '../../rate-limits/service/service-result-policy'
 import {
   LONG_STALE_THRESHOLD_MS,
   STALE_THRESHOLD_MS
@@ -154,7 +152,7 @@ export function keepRecentUsage(
   previous: ProviderRateLimits | null,
   now: number
 ): ProviderRateLimits {
-  if (fresh.status !== 'error' || !previous || !hasUsageWindows(previous)) {
+  if (fresh.status !== 'error' || !previous || !hasUsageData(previous)) {
     return fresh
   }
   const staleAfter =
@@ -166,7 +164,7 @@ export function keepRecentUsage(
     return fresh
   }
   const current = withoutResetWindows(previous, now)
-  return hasUsageWindows(current)
+  return hasUsageData(current)
     ? {
         ...current,
         status: 'error',

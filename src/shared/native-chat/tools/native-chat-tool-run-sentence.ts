@@ -1,13 +1,13 @@
 // Summarize categories in first-use order using the same vocabulary as glyphs so headers and icons agree.
 
 import {
+  isShellActivityToolCall,
   nativeChatToolCategory,
   type NativeChatToolCategory,
   type NativeChatToolCategoryCall
 } from './native-chat-tool-icon'
-import { toolInputCommand } from './native-chat-tool-summary'
+import { nativeChatCommandRow, type NativeChatCommandRow } from './native-chat-command-row'
 import { withoutCompanionDiffs } from './native-chat-companion-diff'
-import { nativeChatToolInputText } from './native-chat-tool-input-text'
 import { isToolCallBlock, type NativeChatBlock } from '../native-chat-types'
 
 /** Shared singular/plural category copy; desktop translates and mobile formats directly. */
@@ -115,6 +115,17 @@ export type NativeChatToolRunSentenceWords = {
   list: (leading: readonly string[], last: string) => string
 }
 
+/** The command of a run that is one shell call; null for any other run. */
+export function nativeChatLoneRunCommand(
+  blocks: readonly NativeChatBlock[]
+): NativeChatCommandRow | null {
+  const calls = withoutCompanionDiffs(blocks.filter(isToolCallBlock))
+  const [call] = calls
+  return call && calls.length === 1 && isShellActivityToolCall(call)
+    ? nativeChatCommandRow(call.name, call.input)
+    : null
+}
+
 /** The one line a run reads as: past tense once settled, present while live. */
 export function nativeChatToolRunSentence(
   blocks: readonly NativeChatBlock[],
@@ -124,15 +135,6 @@ export function nativeChatToolRunSentence(
   const calls = withoutCompanionDiffs(blocks.filter(isToolCallBlock))
   if (calls.length === 0) {
     return null
-  }
-  // Settled lone shell calls show their command instead of Ran 1 command. While live, commands stay in the adjacent preview;
-  // keep header shape stable when another call arrives.
-  if (calls.length === 1 && !live) {
-    const command = toolInputCommand(calls[0].input)
-    if (command !== null && command.length > 0) {
-      // The agent's own words for the step, as the terminal shows it, else the command.
-      return nativeChatToolInputText(calls[0].input, 'description')?.trim() || command
-    }
   }
   return joinNativeChatToolRunClauses(
     nativeChatToolRunClauses(calls).map(({ category, count }) =>

@@ -40,6 +40,8 @@ export function WorktreeCardDetailsHover({
   children,
   branchName,
   workspaceTitle,
+  identityNotes,
+  renameFrom,
   identityOrder = 'workspace-first',
   workspaceTitleRenameDisabled = false,
   autoNameFailure,
@@ -172,6 +174,8 @@ export function WorktreeCardDetailsHover({
             bot={bot}
             branchName={branchName}
             workspaceTitle={workspaceTitle}
+            identityNotes={identityNotes}
+            renameFrom={renameFrom}
             identityOrder={identityOrder}
             workspaceTitleRenameDisabled={workspaceTitleRenameDisabled}
             autoNameFailure={autoNameFailure}

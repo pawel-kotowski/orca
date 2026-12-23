@@ -29,15 +29,6 @@ const AGENT_STATUS_TOOLTIP_STATUSES = new Set<Status>([
   'done'
 ])
 
-// Glyphs whose ink isn't the default 8px dot; lineage connectors keep a fixed gap from the ink.
-const STATUS_GLYPH_INK: Partial<Record<Status, 'question' | 'activity' | 'small'>> = {
-  monitoring: 'activity',
-  permission: 'question',
-  unconfirmed: 'question',
-  failed: 'small',
-  interrupted: 'small'
-}
-
 const StatusIndicator = React.memo(function StatusIndicator({
   status,
   className,
@@ -47,14 +38,12 @@ const StatusIndicator = React.memo(function StatusIndicator({
 }: StatusIndicatorProps) {
   const tooltipLabel =
     showTooltip && AGENT_STATUS_TOOLTIP_STATUSES.has(status) ? getWorktreeStatusLabel(status) : null
-  const glyphInk = STATUS_GLYPH_INK[status]
   let indicator: React.JSX.Element
 
   if (status === 'working') {
     indicator = (
       <span
         className={cn('inline-flex h-3 w-3 shrink-0 items-center justify-center', className)}
-        data-status-glyph-ink={glyphInk}
         {...rest}
       >
         {/* Why 10 (local): the comet ring's tail needs the room to read. */}
@@ -65,7 +54,6 @@ const StatusIndicator = React.memo(function StatusIndicator({
     indicator = (
       <span
         className={cn('inline-flex h-3 w-3 shrink-0 items-center justify-center', className)}
-        data-status-glyph-ink={glyphInk}
         {...rest}
       >
         <Activity className="size-3 text-agent-working-text" strokeWidth={2.4} aria-hidden="true" />
@@ -75,7 +63,6 @@ const StatusIndicator = React.memo(function StatusIndicator({
     indicator = (
       <span
         className={cn('inline-flex h-3 w-3 shrink-0 items-center justify-center', className)}
-        data-status-glyph-ink={glyphInk}
         {...rest}
       >
         <span className="block size-1.5 rounded-full bg-red-500" />
@@ -86,7 +73,6 @@ const StatusIndicator = React.memo(function StatusIndicator({
     indicator = (
       <span
         className={cn('inline-flex h-3 w-3 shrink-0 items-center justify-center', className)}
-        data-status-glyph-ink={glyphInk}
         {...rest}
       >
         <span className="block size-1.5 rounded-full bg-muted-foreground" />
@@ -97,7 +83,6 @@ const StatusIndicator = React.memo(function StatusIndicator({
     indicator = (
       <span
         className={cn('inline-flex h-3 w-3 shrink-0 items-center justify-center', className)}
-        data-status-glyph-ink={glyphInk}
         {...rest}
       >
         <AgentStateDot state="unconfirmed" size="md" title={null} />
@@ -107,7 +92,6 @@ const StatusIndicator = React.memo(function StatusIndicator({
     indicator = (
       <span
         className={cn('inline-flex h-3 w-3 shrink-0 items-center justify-center', className)}
-        data-status-glyph-ink={glyphInk}
         {...rest}
       >
         <AgentQuestionIcon className="size-3" />
@@ -117,7 +101,6 @@ const StatusIndicator = React.memo(function StatusIndicator({
     indicator = (
       <span
         className={cn('inline-flex h-3 w-3 shrink-0 items-center justify-center', className)}
-        data-status-glyph-ink={glyphInk}
         {...rest}
       >
         <span
