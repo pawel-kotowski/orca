@@ -90,6 +90,7 @@ export const AGENT_LAUNCH_COMMAND_SPECS: CommandSpec[] = [
   {
     path: ['agent', 'surface', 'status'],
     summary: 'Show whether new agents open as a chat or in a terminal',
+    rootHelp: { section: 'Agents' },
     usage: 'orca agent surface status [--json]',
     allowedFlags: [...GLOBAL_FLAGS],
     notes: [
@@ -101,6 +102,7 @@ export const AGENT_LAUNCH_COMMAND_SPECS: CommandSpec[] = [
   {
     path: ['agent', 'surface', 'chat'],
     summary: 'Open new agents as structured chats',
+    rootHelp: { section: 'Agents' },
     usage: 'orca agent surface chat [--json]',
     allowedFlags: [...GLOBAL_FLAGS],
     notes: [
@@ -111,6 +113,7 @@ export const AGENT_LAUNCH_COMMAND_SPECS: CommandSpec[] = [
   {
     path: ['agent', 'surface', 'terminal'],
     summary: 'Open new agents in a terminal',
+    rootHelp: { section: 'Agents' },
     usage: 'orca agent surface terminal [--json]',
     allowedFlags: [...GLOBAL_FLAGS],
     notes: ['Sets Settings → Agents → Open agents as to Terminal.'],

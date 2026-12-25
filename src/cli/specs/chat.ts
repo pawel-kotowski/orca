@@ -6,6 +6,7 @@ export const CHAT_COMMAND_SPECS: CommandSpec[] = [
     path: ['chat', 'send'],
     // `--worker <structworker_…>` in place of --session names a chat worker (`orca orchestration worker-list`).
     summary: 'Send a message to a chat, as if typed in it',
+    rootHelp: { section: 'Chats' },
     usage: 'orca chat send --session <id> --text <text> [--queue] [--json]',
     allowedFlags: [...GLOBAL_FLAGS, 'session', 'worker', 'text', 'queue'],
     notes: [
@@ -18,6 +19,7 @@ export const CHAT_COMMAND_SPECS: CommandSpec[] = [
   {
     path: ['chat', 'compact'],
     summary: "Compact a chat's conversation, as /compact does",
+    rootHelp: { section: 'Chats' },
     usage: 'orca chat compact --session <id> [--json]',
     allowedFlags: [...GLOBAL_FLAGS, 'session', 'worker'],
     notes: ['A chat in a turn compacts when that turn ends.'],
@@ -26,6 +28,7 @@ export const CHAT_COMMAND_SPECS: CommandSpec[] = [
   {
     path: ['chat', 'stop'],
     summary: "Stop a chat's running turn, as Esc does",
+    rootHelp: { section: 'Chats' },
     usage: 'orca chat stop --session <id> [--json]',
     allowedFlags: [...GLOBAL_FLAGS, 'session', 'worker'],
     notes: ['The chat stays open; its next message goes on from there.'],
@@ -34,6 +37,7 @@ export const CHAT_COMMAND_SPECS: CommandSpec[] = [
   {
     path: ['chat', 'close'],
     summary: 'Close a chat and stop its agent',
+    rootHelp: { section: 'Chats' },
     usage: 'orca chat close --session <id> [--json]',
     allowedFlags: [...GLOBAL_FLAGS, 'session'],
     notes: ['The same as closing its tab: Session History can reopen it.'],
@@ -42,6 +46,7 @@ export const CHAT_COMMAND_SPECS: CommandSpec[] = [
   {
     path: ['chat', 'delete'],
     summary: 'Delete a chat, as its Delete chat does',
+    rootHelp: { section: 'Chats' },
     usage: 'orca chat delete --session <id> [--json]',
     allowedFlags: [...GLOBAL_FLAGS, 'session'],
     notes: [
@@ -53,6 +58,7 @@ export const CHAT_COMMAND_SPECS: CommandSpec[] = [
   {
     path: ['chat', 'show'],
     summary: "Show a chat's state, usage limit, login and conversation id",
+    rootHelp: { section: 'Chats' },
     usage: 'orca chat show --session <id> [--json]',
     allowedFlags: [...GLOBAL_FLAGS, 'session', 'worker'],
     notes: [
@@ -65,6 +71,7 @@ export const CHAT_COMMAND_SPECS: CommandSpec[] = [
   {
     path: ['chat', 'profile'],
     summary: "Replace a chat's launch profile",
+    rootHelp: { section: 'Chats' },
     usage:
       'orca chat profile --session <id> [--chat-profile <json>] [--claude-config-dir <dir>] [--append-system-prompt-file <file>] [--env KEY=VALUE]... [--json]',
     allowedFlags: [
@@ -88,6 +95,7 @@ export const CHAT_COMMAND_SPECS: CommandSpec[] = [
   {
     path: ['chat', 'login'],
     summary: "Move a chat's agent to another Claude login",
+    rootHelp: { section: 'Chats' },
     usage: 'orca chat login --session <id> --claude-config-dir <dir> [--json]',
     allowedFlags: [...GLOBAL_FLAGS, 'session', 'worker', 'claude-config-dir'],
     notes: [
@@ -100,6 +108,7 @@ export const CHAT_COMMAND_SPECS: CommandSpec[] = [
   {
     path: ['chat', 'continue'],
     summary: "Go on with a chat's conversation in another chat, such as one on another agent",
+    rootHelp: { section: 'Chats' },
     usage: 'orca chat continue --session <id> --to <session id> [--json]',
     allowedFlags: [...GLOBAL_FLAGS, 'session', 'worker', 'to'],
     notes: [

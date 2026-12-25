@@ -48,7 +48,7 @@ export function NativeChatFoldedMailMessageRow({
     <div data-testid="folded-mail-item">
       <div
         className={cn(
-          'group/timeline-row relative flex min-h-6 items-center gap-2 rounded-md px-1.5 py-0.5 text-sm leading-snug',
+          'group/timeline-row relative flex min-h-6 items-center gap-2 rounded-md px-1.5 py-0.5 text-xs leading-snug',
           hasBody && 'hover:bg-foreground/[0.04]'
         )}
       >
@@ -145,12 +145,12 @@ export function NativeChatFoldedMailMessageRow({
         ) : null}
       </div>
       {bodyShown ? (
-        <div className="mt-0.5 mb-1 ml-6 rounded-md bg-foreground/[0.035] px-2 py-1.5 text-sm dark:bg-foreground/[0.045]">
+        <div className="mt-0.5 mb-1 ml-6 rounded-md bg-foreground/[0.035] px-2 py-1.5 text-xs dark:bg-foreground/[0.045]">
           <NativeChatMarkdown
             rowKey={`${item.messageId}:body`}
             content={item.body}
             variant="document"
-            className="text-sm"
+            className="text-xs"
             renderCodeBlock={NativeChatCodeBlock}
           />
         </div>
