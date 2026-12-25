@@ -1,18 +1,19 @@
-import type {
-  AgentStatusEntry,
-  AgentType
-} from '../../../../../../shared/agent-status/contracts/agent-status-types'
-import type { SleepingAgentSessionRecord } from '../../../../../../shared/agent-session/lifecycle/agent-session-resume'
+import type { AgentType } from '#shared/agent-status/contracts/agent-status-types'
 import type { TuiAgent } from '../../../../../../shared/agent-launch/catalog/tui-agent'
 import { isNativeChatSupportedAgent } from '../../../../../../shared/native-chat/native-chat-agent-support'
 import { nativeChatAvailabilityAgent } from '../../../../../../shared/native-chat/native-chat-availability'
+import type { SleepingAgentSessionRecord } from '../../../../../../shared/agent-session/lifecycle/agent-session-resume'
 
 export type NativeChatPaneResolutionInput = {
   /** Composite `${tabId}:${leafId}` key of the active leaf. */
   paneKey: string
   /** Launch metadata supplies the label until live status reports an agent. */
   launchAgent?: TuiAgent | null
-  agentStatusEntry?: AgentStatusEntry
+  agentStatusEntry?: {
+    agentType: AgentType | undefined
+    sessionId: string | null
+    transcriptPath: string | null
+  }
   ptyId: string | null
   /** Title/foreground fallback; launch metadata and hook status take precedence. */
   resolvedAgent?: TuiAgent | null
@@ -50,13 +51,15 @@ export function resolveNativeChatSession(
     return null
   }
   // The live status's session wins; the sleeping one counts only for the same agent.
-  const session =
-    input.agentStatusEntry?.providerSession ??
-    (sleeping && sleeping.agent === agent ? sleeping.providerSession : undefined)
+  const live = input.agentStatusEntry
+  const slept = sleeping && sleeping.agent === agent ? sleeping.providerSession : undefined
+  const session = live?.sessionId
+    ? live
+    : { sessionId: slept?.id ?? null, transcriptPath: slept?.transcriptPath ?? null }
   return {
     agent,
-    sessionId: session?.id ?? null,
-    transcriptPath: session?.transcriptPath ?? null,
+    sessionId: session.sessionId,
+    transcriptPath: session.transcriptPath,
     ptyId: input.ptyId,
     paneKey: input.paneKey
   }

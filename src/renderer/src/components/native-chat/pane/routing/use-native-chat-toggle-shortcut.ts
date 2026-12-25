@@ -23,7 +23,7 @@ import { resolveKeyboardWorkspaceId } from '@/components/floating-terminal/works
 import {
   isNativeChatTabWideFallbackSafe,
   resolveNativeChatActiveLayoutLeafId
-} from './native-chat-leaf-routing'
+} from '@/lib/agent-session/tab-identity/native-chat-leaf-routing'
 import { pressStructuredTerminalSwitch } from '../../native-chat-structured-terminal-state'
 import { addAppKeyListener, removeAppKeyListener } from '@/lib/keyboard/app-keyboard-router'
 

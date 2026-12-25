@@ -4,7 +4,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { isMacPlatform } from '../pane/routing/native-chat-shortcut'
 import { useNativeChatCtrlEnterSendsNow } from '../use-native-chat-ctrl-enter-sends-now'
 import { NativeChatQueuedMessageList } from './NativeChatQueuedMessageList'
-import type { QueuedMessageSteerShortcut } from './NativeChatQueuedMessageCard'
+import type { QueuedMessageSteerShortcut } from './queued-message-steer-shortcut-local'
 import { useNativeChatTerminalQueuedMessages } from './use-native-chat-terminal-queued-messages'
 
 /** Claude's send-now key as a card shows it: Control on a Mac too, never Command. */

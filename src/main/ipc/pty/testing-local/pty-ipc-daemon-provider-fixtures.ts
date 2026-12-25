@@ -1,7 +1,7 @@
 import { vi } from 'vitest'
 import type { TuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent'
 import { registerPtyHandlers } from './register-pty-handlers-local'
-import { setLocalPtyProvider } from '../provider/registry'
+import { setLocalPtyProvider } from '../../../providers/pty/registry'
 
 type IpcHandlerMap = Map<string, (_event: unknown, args: unknown) => unknown>
 

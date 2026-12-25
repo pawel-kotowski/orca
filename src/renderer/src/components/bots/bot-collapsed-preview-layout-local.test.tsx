@@ -3,7 +3,7 @@ import { render } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { SidebarSectionHeader } from '@/components/sidebar/SidebarSectionHeader'
-import { BotCollapsedPreview } from './BotCollapsedPreview'
+import { BotCollapsedPreview } from './sidebar/rows/BotCollapsedPreview'
 
 describe('collapsed Bots bar layout', () => {
   it('right-aligns collapsed bot avatars', () => {

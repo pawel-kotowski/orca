@@ -19,7 +19,10 @@ import {
   type NativeChatSessionOptionRecord,
   type TrackedNativeChatSessionOption
 } from './native-chat-session-option-state'
-import { nativeChatOptionsWithoutModel } from './native-chat-session-option-values-without-model'
+import {
+  nativeChatListlessModellessOptions,
+  nativeChatOptionsWithoutModel
+} from './native-chat-session-option-values-without-model'
 import { disambiguateModelChoiceLabels } from './native-chat-model-choice-labels'
 
 export type NativeChatSessionOptionMode = 'draft' | 'live'
@@ -181,7 +184,8 @@ export function withTrackedNativeChatModel(
       id: trackedId,
       label: unlistedModelLabel(record.agent, trackedId),
       description: trackedId,
-      options: []
+      // Only Muse lists no models and keeps its effort here; every other agent's unlisted id gets no options.
+      options: nativeChatListlessModellessOptions(catalog)
     }
   ]
 }
@@ -240,31 +244,36 @@ export function nativeChatSessionOptionDescriptors(args: {
   const labelById = new Map(models.map(({ id }, index) => [id, labels[index] ?? id]))
   // Local: a family row whose model is listed is left out and no row says "alias" (nativeChatPickerModels).
   const modelChoices = nativeChatPickerModels(models, model.currentId).map(
-    ({ id, description }) => ({
+    ({ id, description, hidden: outsideScope }) => ({
       value: id,
       label: labelById.get(id) ?? id,
       ...(description ? { description } : {}),
       ...(legacy.has(id) ? { legacy: true as const } : {}),
-      ...(hidden.has(id) && id !== model.currentId ? { hidden: true as const } : {})
+      ...((outsideScope || hidden.has(id)) && id !== model.currentId
+        ? { hidden: true as const }
+        : {})
     })
   )
   const modelAction = actionForApply(catalog.modelApply, model.tracked, mode, liveTransport)
-  const snapshot: SessionOptionDescriptor[] = [
-    {
-      id: 'model',
-      label: modelLabel,
-      category: 'model',
-      kind: {
-        type: 'select',
-        ...(model.currentId ? { currentValue: model.currentId } : {}),
-        choices: modelChoices
-      },
-      valueSource: model.valueSource,
-      transport: liveTransport,
-      ...settableState({ mode, liveTransport, apply: catalog.modelApply }),
-      ...(modelAction ? { action: modelAction } : {})
-    }
-  ]
+  const snapshot: SessionOptionDescriptor[] =
+    models.length === 0
+      ? []
+      : [
+          {
+            id: 'model',
+            label: modelLabel,
+            category: 'model',
+            kind: {
+              type: 'select',
+              ...(model.currentId ? { currentValue: model.currentId } : {}),
+              choices: modelChoices
+            },
+            valueSource: model.valueSource,
+            transport: liveTransport,
+            ...settableState({ mode, liveTransport, apply: catalog.modelApply }),
+            ...(modelAction ? { action: modelAction } : {})
+          }
+        ]
   for (const option of args.controls) {
     const descriptor = optionDescriptor({
       option,
@@ -294,9 +303,6 @@ export function buildNativeChatSessionOptionSnapshot(args: {
   liveTransport: NativeChatLiveOptionTransport
 }): SessionOptionDescriptor[] {
   const { catalog, models, record } = args
-  if (models.length === 0) {
-    return []
-  }
   const trackedModelId = typeof record.model?.value === 'string' ? record.model.value : null
   const defaultModelId = cliDefaultModelId(catalog, models, trackedModelId)
   const effectiveModelId = trackedModelId ?? defaultModelId
@@ -314,8 +320,12 @@ export function buildNativeChatSessionOptionSnapshot(args: {
     },
     controls: effectiveModelId
       ? (model?.options ?? [])
-      : // Only held values show, so a launch without an effort gets no empty Effort row.
-        nativeChatOptionsWithoutModel(catalog).filter((option) => values[option.id] !== undefined),
+      : models.length === 0
+        ? nativeChatListlessModellessOptions(catalog)
+        : // Only held values show, so a launch without an effort gets no empty Effort row.
+          nativeChatOptionsWithoutModel(catalog).filter(
+            (option) => values[option.id] !== undefined
+          ),
     values,
     modelIsCliDefault: effectiveModelId === defaultModelId
   })

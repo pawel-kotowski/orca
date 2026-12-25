@@ -1,6 +1,7 @@
 /* eslint-disable max-lines -- Why: upstream's file sits at the limit and the local build (local/orca-glass) adds a line here; it never goes upstream. */
 import type { ActivityMarkPatch } from '../../../shared/agent-status/activity-marks/activity-mark-patch'
 import type { SleepingMailUiApi } from './ui-sleeping-mail-api'
+import type { WslMoveTypingLockUiApi } from './ui-wsl-move-typing-lock-api'
 import type {
   RuntimeEditorTabReveal,
   RuntimeFileOpenPosition
@@ -36,12 +37,13 @@ import type {
 } from '../../../shared/agent-status/presentation/agent-list-status'
 import type { RuntimeNavigationTarget } from '../../../shared/remote-runtime/session-graph/runtime-navigation'
 import type {
-  ProjectMovePauseRequest,
+  ProjectMovePauseMessage,
   ProjectMovePauseResponse
 } from '../../../shared/project/move/project-move-pause'
 import type { TerminalSurfaceCloseTarget } from '../../../shared/workspace-layout/terminal-surfaces/terminal-surface-close-target'
 import type { FeatureInteractionId } from '../../../shared/feature-education/interactions/feature-interaction-catalog'
 import type { KeybindingActionId } from '../../../shared/keybindings/types'
+import type { AppMenuSelectionAction } from '../../../shared/ui-chrome/app-menu-selection-action'
 import type { BrowserFindSource } from '../../../shared/browser/guest-lifecycle/browser-find-source'
 import type {
   BrowserHistoryNavigateCommand,
@@ -75,10 +77,13 @@ import type {
   RemoteCliBrowserScopeReply
 } from '../../../shared/browser/client-hosting/desktop-browser-bridge-protocol'
 import type { OpenInMainWindowRequest } from '../../../shared/window-ownership/main-window-view-request'
+import type { AgentHeldForUnsentTextEvent } from '../../../shared/agent-accounts/usage-limited-switch'
 
 export type CloseActiveTabPayload = { sourceId: string }
 
 export type UiCommandEventApi = {
+  /** Desktop only. */
+  onAgentHeldForUnsentText?: (callback: (event: AgentHeldForUnsentTextEvent) => void) => () => void
   getJiraQuickFilters?: () => Promise<JiraQuickFilterState>
   setJiraQuickFilters?: (state: JiraQuickFilterState) => Promise<JiraQuickFilterState>
   getJiraSavedFilters?: () => Promise<JiraSavedFilterState>
@@ -190,7 +195,7 @@ export type UiCommandEventApi = {
   onDictationKeyDown: (callback: () => void) => () => void
   onExportPdfRequested: (callback: () => void) => () => void
   onAppMenuPaste: (callback: () => void) => () => void
-  onAppMenuSelectionAction: (callback: (action: 'copy' | 'select-all') => void) => () => void
+  onAppMenuSelectionAction: (callback: (action: AppMenuSelectionAction) => void) => () => void
   onEditableContextPaste: (callback: (data: { plainTextOnly: boolean }) => void) => () => void
   onActivateWorktree: (callback: (data: UiActivateWorktreePayload) => void) => () => void
   onCreateTerminal: (
@@ -304,8 +309,9 @@ export type UiCommandEventApi = {
   respondTerminalTabClose: (response: TerminalTabCloseResponse) => void
   /** Follow main's workspace sleep even when another client requested it. */
   onWorkspaceSleep: (callback: (notice: WorkspaceSleepNotice) => void) => () => void
-  onProjectMovePause?: (callback: (request: ProjectMovePauseRequest) => void) => () => void
+  onProjectMovePause?: (callback: (request: ProjectMovePauseMessage) => void) => () => void
   respondProjectMovePause?: (response: ProjectMovePauseResponse) => void
   onTerminalZoom: (callback: (direction: 'in' | 'out' | 'reset') => void) => () => void
   onSystemResumed: (callback: () => void) => () => void
-} & SleepingMailUiApi
+} & SleepingMailUiApi &
+  WslMoveTypingLockUiApi

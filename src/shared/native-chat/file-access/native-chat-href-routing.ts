@@ -7,6 +7,7 @@ import {
 import { fileUriToFilesystemPath } from '../../file-links/file-uri-path'
 import { splitLineRangeSuffix } from '../native-chat-code-range'
 import { encodeWellFormedURIComponent } from '../../text/well-formed-uri-component'
+import { decodeURIComponentOrOriginal } from '../../text/lenient-uri-decoding'
 
 export type NativeChatHrefRoute =
   | { kind: 'web'; url: string }
@@ -121,14 +122,6 @@ function toFileRoute(pathText: string, hash: string): NativeChatHrefRoute {
   }
 }
 
-function maybeDecodeHrefPath(value: string): string {
-  try {
-    return decodeURIComponent(value)
-  } catch {
-    return value
-  }
-}
-
 export function routeNativeChatHref(href: string | null | undefined): NativeChatHrefRoute {
   let trimmed = href?.trim()
   if (!trimmed) {
@@ -188,6 +181,6 @@ export function routeNativeChatHref(href: string | null | undefined): NativeChat
   ) {
     return { kind: 'none' }
   }
-  const decodedPathText = maybeDecodeHrefPath(pathText)
+  const decodedPathText = decodeURIComponentOrOriginal(pathText)
   return decodedPathText ? toFileRoute(decodedPathText, hash) : { kind: 'none' }
 }

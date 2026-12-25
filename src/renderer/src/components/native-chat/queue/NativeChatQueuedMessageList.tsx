@@ -5,9 +5,9 @@ import { Collapse } from '@/components/ui/collapse'
 import { cn } from '@/lib/class-names'
 import {
   NativeChatQueuedMessageCard,
-  queuedMessageCardCaption,
-  type QueuedMessageSteerShortcut
+  queuedMessageCardCaption
 } from './NativeChatQueuedMessageCard'
+import type { QueuedMessageSteerShortcut } from './queued-message-steer-shortcut-local'
 import { NativeChatQueueHeader } from './NativeChatQueueHeader'
 import type { StructuredAgentSessionQueuedMessagesController } from './use-structured-agent-session-queued-messages'
 import type { AgentSessionFailureFact } from '../../../../../shared/agent-session/failures/agent-session-failure'

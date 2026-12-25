@@ -226,7 +226,7 @@ function predictCode(
       codeColumnsAtFloor(columns[current.column]! / 2, GUTTER_PX, geometry.user.fontSize) >=
         MIN_SPLIT_RIGHT_COLUMNS
     ) {
-      columns[current.column] = columns[current.column]! / 2
+      columns[current.column]! /= 2
       columns.push(columns[current.column]!)
       pane = { column: columns.length - 1, shows: [] }
       panes.push(pane)

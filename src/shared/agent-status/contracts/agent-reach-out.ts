@@ -1,5 +1,5 @@
 import type { AgentSubagentSnapshot } from './agent-status-subagent-snapshot'
-import { isRecord } from '../child-work/agent-status-child-work-value-guards'
+import { isRecord } from '../../validation/record'
 
 /**
  * An agent moving itself into the user's Inbox (Paweł, 2026-11-12: an agent with tasks or

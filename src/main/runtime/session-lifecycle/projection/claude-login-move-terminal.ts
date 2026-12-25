@@ -1,4 +1,4 @@
-import { OrcaRuntimeWithMcpStaleTerminals } from './mcp-stale-terminal-restart'
+import { OrcaRuntimeWithRunningPaneMoves } from './running-pane-moves'
 import { isRemoteRuntimePtyId } from '../../../../shared/remote-runtime/remote-runtime-pty-id'
 import { recognizeAgentProcess } from '../../../../shared/agent-status/process/agent-process-recognition'
 import { isShellProcess } from '../../../../shared/agent-status/process/shell-process-detection'
@@ -13,7 +13,7 @@ import type {
 } from '../../../claude-accounts/session-login/claude-login-move'
 
 /** What moving a chat to another Claude login needs of its terminal (claude-login-move). */
-export abstract class OrcaRuntimeWithClaudeLoginMoveTerminal extends OrcaRuntimeWithMcpStaleTerminals {
+export abstract class OrcaRuntimeWithClaudeLoginMoveTerminal extends OrcaRuntimeWithRunningPaneMoves {
   /** This host's own live terminal and the Claude conversation it holds; null for any other. */
   readClaudeMoveTerminal(handle: string): ClaudeMoveTerminal | null {
     const pty = this.getLivePtyForHandle(handle)?.pty
@@ -26,7 +26,7 @@ export abstract class OrcaRuntimeWithClaudeLoginMoveTerminal extends OrcaRuntime
       return null
     }
     const { paneKey } = this.paneOfPty(pty)
-    const session = this.claudePaneOf(pty)?.session ?? null
+    const session = this.claudePaneMoves.paneOf(pty)?.session ?? null
     const row = paneKey
       ? this.getAgentStatusRowsForPane(paneKey).find(
           (candidate) => candidate.agentType === 'claude' && !candidate.providerSessionOnly
@@ -78,7 +78,8 @@ export abstract class OrcaRuntimeWithClaudeLoginMoveTerminal extends OrcaRuntime
       recipe: resolveResumeLaunchRecipe(
         pty.launchConfig ?? record?.launchConfig,
         'claude',
-        this.claudePaneOf(pty)?.session
+        this.claudePaneMoves.paneOf(pty)?.session,
+        this.store?.getSettings() ?? null
       ),
       shell: agentLaunchQuotingShell(this.resolveAgentLaunchRuntime(workspace, 'claude')),
       path: workspace.path

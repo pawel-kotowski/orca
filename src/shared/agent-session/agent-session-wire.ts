@@ -18,7 +18,7 @@ import type {
   AgentSessionQueuePause
 } from './requests/agent-session-queued-message-wire'
 
-// Use plain JSON and optional additions after structured.v1; hosts/clients update independently (docs/reference/remote-wire-compatibility.md).
+// Use plain JSON and optional additions after structured.v1; hosts/clients update independently.
 
 import type { AgentJournalCursor } from './journal/agent-session-journal-identity'
 import type {
@@ -33,16 +33,20 @@ import type { AgentReachOut } from '../agent-status/contracts/agent-reach-out'
 import type { AgentSessionRecord } from './lifecycle/agent-session-record'
 import type { AgentProviderSessionMetadata } from './lifecycle/agent-session-resume'
 import type { NativeChatSubagentEntry } from '../native-chat/native-chat-types'
+import type { AgentSessionHostExecutionFields } from './lifecycle/agent-session-host-execution-fields'
 import type { AgentSessionStatusPermissionFields } from './options/permissions/agent-session-status-permission-fields'
 import type { StructuredAgentSessionStagedTargetSelection } from './lifecycle/provider-switch/agent-session-provider-switch'
 import type { StructuredAgentSessionProjectedStatus } from './view/structured-agent-session-projection'
+import type { AgentSessionAwaitedQuestion } from './view/structured-agent-session-async-questions'
+export type { AgentSessionAwaitedQuestion }
 
-import type {
+import type { AgentSessionTurnActivity } from './agent-session-turn-activity-wire'
+export type {
   AgentSessionTurnActivity,
   AgentSessionTurnRetryActivity,
-  AgentSessionTurnRetryKind
+  AgentSessionTurnRetryKind,
+  AgentSessionTurnRetryReason
 } from './agent-session-turn-activity-wire'
-export type { AgentSessionTurnActivity, AgentSessionTurnRetryActivity, AgentSessionTurnRetryKind }
 export type { AgentSessionNamingError }
 
 /** The agent's guess at the user's next prompt; never journaled, replaced when a turn opens. */
@@ -206,9 +210,6 @@ export type AgentSessionSubscribeEvent =
 
 // ─── Status feed ────────────────────────────────────────────────────────────
 
-/** An open async question: its row, which Skip names, and its text bounded like a status preview. */
-export type AgentSessionAwaitedQuestion = { itemId: string; text: string }
-
 /** An open approval: the tool it asks to run and its command's first line, bounded like a status preview. */
 export type AgentSessionAwaitedApproval = { tool: string; input?: string }
 
@@ -223,11 +224,6 @@ export type AgentSessionStatusSummary = {
   status: StructuredAgentSessionProjectedStatus | null
   /** Working only for a conversation command (e.g. /compact), never a request turn. */
   commandOnly?: true
-  /** Present only while this host has the provider child executing the session. */
-  hostExecutionOwned?: true
-  /** With `hostExecutionOwned`: whether that child has proven its start. `starting` is a
-   *  published session whose provider has not yet answered startup; absent on older hosts. */
-  hostExecutionPhase?: 'starting' | 'ready'
   /** This restart action's progress, derived by the live host and never persisted.
    *  Cleared when the action returns; absent on older hosts. */
   restartResume?: {
@@ -325,7 +321,8 @@ export type AgentSessionStatusSummary = {
   compactedAt?: number
   /** Local: the agent's last `orca move-to-inbox`. */
   reachOut?: AgentReachOut
-} & AgentSessionStatusPermissionFields
+} & AgentSessionHostExecutionFields &
+  AgentSessionStatusPermissionFields
 
 export type AgentSessionConversationName = {
   sessionId: string
@@ -447,6 +444,8 @@ export type AgentSessionSlashCommand = {
   kindUnspecified?: true
   /** Provider-authored row text; absent when the report carried names only. */
   description?: string
+  /** Provider-authored label for display (a localized title), when it differs from the name. */
+  displayName?: string
   /** Provider-authored argument sketch, e.g. `<issue-url>`. */
   argumentHint?: string
   /** The provider's own built-in command, not a user command or skill of the same name. */

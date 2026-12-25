@@ -65,7 +65,13 @@ export function useActivityThreadConversation(
 ): ActivityThreadConversation | null {
   const entry = threadEntry(thread)
   const resolution = resolveNativeChatSession({
-    agentStatusEntry: entry ?? undefined,
+    agentStatusEntry: entry
+      ? {
+          agentType: entry.agentType,
+          sessionId: entry.providerSession?.id ?? null,
+          transcriptPath: entry.providerSession?.transcriptPath ?? null
+        }
+      : undefined,
     launchAgent: thread.tab.launchAgent,
     resolvedAgent: null,
     ptyId: null,

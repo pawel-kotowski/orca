@@ -26,7 +26,7 @@ export function resolveTreeEntryPath(worktreePath: string, rawPath: string): str
 
 /** Folders to open so the entry's row exists, outermost first (the worktree root is not a row). */
 export function treeEntryAncestors(worktreePath: string, entryPath: string): string[] {
-  return getRevealTarget(worktreePath, entryPath)?.ancestorDirs ?? []
+  return getRevealTarget(worktreePath, entryPath, true)?.ancestorDirs ?? []
 }
 
 type SetLookup = {

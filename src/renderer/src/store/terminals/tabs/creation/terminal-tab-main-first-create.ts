@@ -1,6 +1,6 @@
 // Main-first terminal tab creation: send to main without drawing ahead so main's frame is the one store write and commit.
 
-import { warnIfZCodeCannotOpenSession } from '@/components/terminal-pane/provider-notices/zcode-capability/zcode-missing-tui-notice'
+import { warnIfZCodeCannotOpenSession } from '@/store/terminals/tabs/creation/zcode-missing-tui-notice'
 import { newTerminalTabViewMode } from '@/lib/agent-tab-default-view-mode'
 import { runtimeEnvironmentIdUnlessTwin } from '@/lib/workspace/ownership/resolve-owner'
 import { sendLayoutApply } from '@/runtime/workspace-layout/commands/layout-apply-send'

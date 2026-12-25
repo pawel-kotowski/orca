@@ -9,6 +9,7 @@ import {
   getOpenFileRevealOwner,
   revealInFileManager
 } from '@/lib/files/os-open/reveal-in-file-manager'
+import { copyPathText } from '@/lib/clipboard/copy-path-text'
 import { useTranslate } from '@/i18n/use-translate'
 import { tourSnapshotRepoPathsOf } from '@/agent-show/tour/tour-snapshot-tab'
 
@@ -41,11 +42,7 @@ export function EditorFileLocationMenuItems({
         <Copy />
         {t('auto.components.editor.EditorPanelHeader.7c08a1f990', 'Copy Path')}
       </DropdownMenuItem>
-      <DropdownMenuItem
-        onSelect={() =>
-          void window.api.ui.writeClipboardText(snapshot?.relative ?? file.relativePath)
-        }
-      >
+      <DropdownMenuItem onSelect={() => void copyPathText(snapshot?.relative ?? file.relativePath)}>
         <Copy />
         {t('auto.components.editor.EditorPanelHeader.269ce4842b', 'Copy Relative Path')}
       </DropdownMenuItem>

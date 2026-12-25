@@ -1,9 +1,8 @@
+import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import { withDurableRuntimeStore, withRuntimePaneAdmission } from './runtime-durable-store-fixture'
-import { afterEach, beforeEach, expect, vi } from 'vitest'
-import {
-  forgetInstalledPaneSession,
-  announceSessionWrites
-} from '../../terminal/layout/profile-session-store.test-fixture'
+import { partialRuntimeStore } from './runtime-store-partial-fixture'
+import { beforeEach, expect, vi } from 'vitest'
+import { announceSessionWrites } from '../../terminal/layout/profile-session-store.test-fixture'
 
 import { createHash } from 'node:crypto'
 import { HeadlessEmulator } from '../../../daemon/emulation/headless-emulator'
@@ -321,6 +320,7 @@ function createStaleRuntimeWorktreeStore(
 }
 
 const store = {
+  ...partialRuntimeStore(),
   getRepo: (id: string) => store.getRepos().find((repo) => repo.id === id),
   getRepos: () => [
     {
@@ -496,7 +496,7 @@ function makeHeadlessTerminalLayout(
 function makeRuntimeStoreWithWorkspaceSession(
   initialSession: WorkspaceSessionState,
   // Session fixtures must answer only their host partition so hardcoded host ids fail.
-  ownerHostId = 'local'
+  ownerHostId: ExecutionHostId = 'local'
 ): {
   runtimeStore: typeof store & {
     admitTerminalPane: ReturnType<typeof withRuntimePaneAdmission>['admitTerminalPane']
@@ -543,7 +543,7 @@ function makeRuntimeStoreWithWorkspaceSession(
           }
           session = change.session ?? session
           if (change.value.ok && change.effects) {
-            run.onEffects?.(change.effects)
+            run.onEffects?.(change.effects, change.value.result)
           }
           return change.value
         }
@@ -619,7 +619,6 @@ function makeWorkspaceSessionWithHeadlessTerminal(
 beforeEach(() => {
   announceSessionWrites(store)
 })
-afterEach(() => forgetInstalledPaneSession(store))
 
 computeWorktreePathMock.mockImplementation(
   (

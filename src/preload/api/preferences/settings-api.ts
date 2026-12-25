@@ -4,6 +4,7 @@ import type {
   WarpThemeImportSource
 } from '../../../shared/terminal-themes/terminal-custom-themes'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
+import type { SettingsFileStatus } from '../../../shared/settings/settings-file/settings-file-types'
 import type { UserThemeBackgroundImage } from '../../../shared/theme-background/user-theme-background'
 import type { PerfNoticeId } from '../../../shared/perf-notices/perf-notice-settings'
 import type { AgentHookInstallStatus } from '../../../shared/agent-hook-listener/configuration/agent-hook-types'
@@ -36,6 +37,9 @@ export type SettingsApi = {
   }) => Promise<GlobalSettings>
   updatePRBotAuthorOverride: (args: { author: string; isBot: boolean }) => Promise<GlobalSettings>
   listFonts: () => Promise<string[]>
+  /** Desktop only: rereads settings.json. `create` makes the file when there is none. */
+  getFileStatus?: (args?: { create?: boolean }) => Promise<SettingsFileStatus | null>
+  onFileStatusChanged?: (callback: (status: SettingsFileStatus) => void) => () => void
   previewGhosttyImport: (
     source?: TerminalConfigImportSource
   ) => Promise<TerminalConfigImportPreview>

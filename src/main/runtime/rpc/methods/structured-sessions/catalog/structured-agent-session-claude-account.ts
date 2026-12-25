@@ -110,7 +110,7 @@ export const STRUCTURED_AGENT_SESSION_CLAUDE_ACCOUNT_METHODS = [
           router,
           hasAccount: (id) => isHostClaudeAccount(settings(), id),
           saveWorkspaceAccount: (workspaceId, id) =>
-            ctx.runtime.updateClientSettings({
+            ctx.runtime.clientSettings.update({
               claudeAccountByWorktreeId: withClaudeAccountEntry(
                 settings().claudeAccountByWorktreeId,
                 workspaceId,

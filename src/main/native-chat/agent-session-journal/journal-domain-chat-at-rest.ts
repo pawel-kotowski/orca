@@ -1,9 +1,9 @@
 import type Database from '../../sqlite/sync-database'
 import type { AgentJournalCursor } from '../../../shared/agent-session/journal/agent-session-journal-identity'
-import type { journalDomainInputEligibility } from './journal-domain-input-eligibility'
-import { readJournalDomainQueuePauseContext } from './journal-domain-queue-pauses'
+import type { journalDomainInputEligibility } from './input-order/journal-domain-input-eligibility'
+import { readJournalDomainQueuePauseContext } from './queued-messages/journal-domain-queue-pauses'
 import { readJournalSqlUsageLimitCut } from './journal-sql-status-cuts'
-import type { JournalSqlScope } from './journal-sql-scope'
+import type { JournalSqlScope } from './chat-reads/journal-sql-scope'
 
 /**
  * Local: whether a turn nobody asked for (idle compaction) would touch nothing of the person's: none

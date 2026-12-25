@@ -19,6 +19,7 @@ import { CLOSE_ALL_CONTEXT_MENUS_EVENT } from '@/lib/overlay-interaction/close-a
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
 import { createMultiSelectDragGhost } from '../mutations/file-explorer-multi-drag-image'
 import { isFileExplorerSecondaryClick } from '../selection/file-explorer-selection'
+import { canDragOutFile, writeFileExplorerDragOut } from '../mutations/file-explorer-drag-out'
 import { FileExplorerRowContextMenu } from './file-explorer-row-context-menu'
 import { useTreeRowMark } from '@/agent-show/tree/use-tree-row-mark'
 import { TREE_MARK_PATH_ATTRIBUTE } from '@/agent-show/tree/tree-first-row-visible'
@@ -46,7 +47,6 @@ export type FileExplorerRowProps = {
     paths: readonly string[]
   ) => Omit<WorkspaceFileDragSource, 'workspaceId'> | null
   runtimeDownloadContext?: RuntimeFileOperationArgs | null
-  canOpenInOrcaBrowser: boolean
   canCollapseFolderSubtree: boolean
   targetDir: string
   targetDepth: number
@@ -93,7 +93,6 @@ export function FileExplorerRow({
   sourceWorkspaceId,
   resolveDragSourceOwner,
   runtimeDownloadContext,
-  canOpenInOrcaBrowser,
   canCollapseFolderSubtree,
   targetDir,
   targetDepth,
@@ -202,6 +201,9 @@ export function FileExplorerRow({
               sourceOwner?.executionHostId,
               sourceOwner?.runtimeEnvironmentId
             )
+            if (canDragOutFile(node, paths.length)) {
+              writeFileExplorerDragOut(event.dataTransfer, node)
+            }
             event.dataTransfer.effectAllowed = 'copyMove'
             onDragSourceChange(node.path)
 
@@ -327,7 +329,6 @@ export function FileExplorerRow({
           deleteShortcutLabel={deleteShortcutLabel}
           connectionId={connectionId}
           runtimeDownloadContext={runtimeDownloadContext}
-          canOpenInOrcaBrowser={canOpenInOrcaBrowser}
           canCollapseFolderSubtree={canCollapseFolderSubtree}
           targetDir={targetDir}
           targetDepth={targetDepth}

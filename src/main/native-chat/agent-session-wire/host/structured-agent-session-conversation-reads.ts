@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Why: an upstream file at its limit that the local build (local/orca-glass) pushes a line over; the ratchet does not run on this branch. */
 import type { StructuredAgentSessionIdleSweep } from '../termination/structured-agent-session-idle-sweep'
 import { optionCatalogAgent } from '../../../../shared/agent-session/options/option-catalog-agent'
 import { agentSessionLeaseOwnerVerdict } from '../../../../shared/agent-session/lifecycle/leases/agent-session-lease-adjudication'
@@ -29,7 +30,7 @@ import {
   structuredSendAnswer
 } from '../delivery/structured-agent-session-queued-send-answer'
 import type { StructuredAgentSessionHostRuntimeState } from './structured-agent-session-host-runtime-state'
-import type { JournalMailAttempt } from '../../agent-session-journal/journal-mail-observation'
+import type { JournalMailAttempt } from '../../agent-session-journal/submissions/journal-mail-observation'
 import { normalizeAgentReachOutField } from '../../../../shared/agent-status/contracts/agent-reach-out'
 import { compareAgentJournalItems } from '../../../../shared/agent-session/journal/agent-session-journal-position'
 import {
@@ -276,6 +277,19 @@ export function createStructuredAgentSessionConversationReads(context: () => Rea
     agentRunning: (id: string): boolean => {
       const { runtimeState, sessions } = context()
       return runtimeState.startFlights.has(id) || sessions.get(id)?.child != null
+    },
+    /** Its Codex is writing an answer, which a steer would cut off. */
+    writingAnswer: (id: string): boolean => {
+      const { deps, sessions } = context()
+      const child = sessions.get(id)?.child
+      const live =
+        child &&
+        deps.adapter.captureMessageSteeringInputs?.({
+          sessionId: id,
+          fence: child.fence,
+          acquisitionGeneration: child.generation
+        })
+      return live?.kind === 'codex' && live.writingAnswer === true
     },
     /** Chats whose running agent an app quit would stop rather than hand to the terminal daemon. */
     agentsStoppedByQuit: (): RemoteServerUpdateStoppedChat[] => {

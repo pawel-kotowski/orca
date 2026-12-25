@@ -63,7 +63,7 @@ export function buildNativeChatTerminalForkStartup(input: {
     providerSession,
     cmdOverrides: state.settings?.agentCmdOverrides ?? {},
     // Why the source's recipe: the copy keeps its launch mode (permissions, model arguments).
-    ...resolveResumeLaunchRecipe(launchConfig, agent, source),
+    ...resolveResumeLaunchRecipe(launchConfig, agent, source, state.settings),
     platform: target.platform,
     agentHostPlatform: target.agentHostPlatform,
     shell: target.shell,

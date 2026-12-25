@@ -35,6 +35,8 @@ export const shellApi = {
     chromeAccount?: { email: string | null; name: string | null; owner?: boolean }
   ): Promise<void> => ipcRenderer.invoke('shell:openUrl', url, chromeAccount),
 
+  openMailto: (url: string): Promise<void> => ipcRenderer.invoke('shell:openMailto', url),
+
   openForwardedUrl: (request: ForwardedUrlOpenRequest): Promise<ForwardedUrlOpenResult> =>
     ipcRenderer.invoke('shell:openForwardedUrl', request),
 

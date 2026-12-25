@@ -55,7 +55,7 @@ describe('a host-started CLI agent asks the desktop that shows it for its view',
       runtime,
       worktreeId: TEST_WORKTREE_ID,
       agent: 'claude',
-      taskId: 'task-1',
+      title: 'Task',
       effects: [],
       person: 'owner'
     })

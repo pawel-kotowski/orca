@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import type { AgentStatusEntry } from '../../../../shared/agent-status/contracts/agent-status-types'
 import { resolveNativeChatSession } from './pane/routing/native-chat-pane-resolution'
 
 const sleepingSession = {
@@ -40,8 +39,9 @@ describe('resolveNativeChatSession with a sleeping session', () => {
       ptyId: 'pty-1',
       agentStatusEntry: {
         agentType: 'claude',
-        providerSession: { key: 'session_id', id: 'live-session' }
-      } as AgentStatusEntry,
+        sessionId: 'live-session',
+        transcriptPath: null
+      },
       sleepingSession
     })
     expect(resolution?.sessionId).toBe('live-session')

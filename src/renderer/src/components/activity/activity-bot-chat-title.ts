@@ -3,7 +3,7 @@
 // in the bot's home workspace, so the workspace name alone (the bot's name) drew them as duplicates
 // (Paweł, 2026-12-06: "3 same entries"). The card names the chat on a line of its own.
 import { useBots } from '@/lib/bot-catalog'
-import { findBotByWorkspace } from '@/components/bots/bot-workspace'
+import { findBotByWorkspace } from '@/components/bots/workspaces/bot-workspace'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import { BOT_HOME_NAME } from '../../../../shared/bots/bot-home-of'

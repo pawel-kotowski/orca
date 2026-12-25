@@ -1,6 +1,6 @@
-import { isRecord } from '../../../shared/agent-status/child-work/agent-status-child-work-value-guards'
+import { isRecord } from '../../../shared/validation/record'
 import { normalizeAgentReachOutField } from '../../../shared/agent-status/contracts/agent-reach-out'
-import { AgentHookServerCodexQuestionSkip } from './server-codex-question-skip'
+import { AgentHookServerRowOwnership } from './server-row-ownership'
 import { isValidPaneKey } from './server-status-identity'
 import type { EnrichedAgentHookEventPayload } from './server-types'
 
@@ -9,13 +9,13 @@ import type { EnrichedAgentHookEventPayload } from './server-types'
  * posts its pane and message here; the pane's current row is restated with the reach-out, and the
  * listener keeps it so every later status of that agent carries it too.
  */
-export abstract class AgentHookServerMoveToInbox extends AgentHookServerCodexQuestionSkip {
+export abstract class AgentHookServerMoveToInbox extends AgentHookServerRowOwnership {
   /** Whether the pane had an agent status to carry the reach-out. */
   protected moveToInbox(body: unknown): boolean {
     if (!isRecord(body) || typeof body.paneKey !== 'string') {
       return false
     }
-    const paneKey = this.resolvePaneKeyAlias(body.paneKey)
+    const paneKey = this.paneKeyAliases.resolve(body.paneKey)
     const reachOut = normalizeAgentReachOutField({ message: body.message, at: Date.now() })
     if (!isValidPaneKey(paneKey) || !reachOut) {
       return false

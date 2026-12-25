@@ -1,7 +1,7 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react'
 import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import type { NativeChatStructuredViewProps } from './native-chat-view-types'
-import { useBotChatOwner } from '../bots/use-bot-chat-identity'
+import { useBotChatOwner } from '../bots/chats/use-bot-chat-identity'
 
 export type NativeChatTerminalAccountScope = {
   kind: 'terminal'

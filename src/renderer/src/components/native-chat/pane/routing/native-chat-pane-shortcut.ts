@@ -19,7 +19,6 @@ export type NativeChatPaneShortcutInput = TextShortcutInput & {
   target?: EventTarget | null
   nativeEvent?: TextShortcutInput
 }
-
 export function matchNativeChatPaneShortcut(
   input: NativeChatPaneShortcutInput,
   platform: NodeJS.Platform,

@@ -66,11 +66,14 @@ function indexSpawns(rows: readonly NativeChatMessage[], spawns: Map<string, Spa
       turnOf.set(agent, message.id)
     }
     for (const block of message.blocks) {
-      if (block.type === 'tool-call' && SPAWN_TOOLS.has(block.name) && block.callId) {
-        if (!spawns.has(block.callId)) {
-          const turnId = turnOf.get(agent) ?? null
-          spawns.set(block.callId, { message, turnId, resultError: false, resultText: null })
-        }
+      if (
+        block.type === 'tool-call' &&
+        SPAWN_TOOLS.has(block.name) &&
+        block.callId &&
+        !spawns.has(block.callId)
+      ) {
+        const turnId = turnOf.get(agent) ?? null
+        spawns.set(block.callId, { message, turnId, resultError: false, resultText: null })
       }
     }
   }

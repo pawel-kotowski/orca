@@ -52,7 +52,7 @@ import {
   LocalPtyProvider,
   _resetLocalPtyProviderStateForTest
 } from '../../../providers/local-pty/local-pty-provider'
-import { setLocalPtyProvider } from '../provider/registry'
+import { setLocalPtyProvider } from '../../../providers/pty/registry'
 import { _resetHiddenRendererPtyDeliveryGateForTest } from '../delivery/pty-hidden-delivery-gate'
 import { __resetShellStartupEnvCache } from '../../../pty/shell-startup/shell-startup-env'
 

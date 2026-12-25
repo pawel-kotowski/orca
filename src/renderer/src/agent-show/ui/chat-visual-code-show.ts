@@ -1,7 +1,7 @@
 import { resolveExplicitFileLinkTargetPath } from '../../../../shared/file-links/explicit-file-link-target'
 import type { CodeLineRange } from '../../../../shared/native-chat/native-chat-code-range'
 import { openDetectedFilePath } from '@/components/terminal-pane/links/files/terminal-file-open-routing'
-import { resolveNativeChatFileLinkContext } from '@/components/native-chat/links/actions/native-chat-file-link-context'
+import { createNativeChatFileLinkContextSelector } from '@/components/native-chat/links/actions/native-chat-file-link-context'
 import { nativeChatFileOpenDeps } from '@/components/native-chat/links/actions/native-chat-link-target-actions'
 import { useAppStore } from '@/store/index'
 import { openNativeChatCodeRange } from './chat-code-show'
@@ -12,7 +12,7 @@ export function showNativeChatVisualCode(
   parsed: CodeLineRange,
   place: 'beside' | 'below' = 'beside'
 ): void {
-  const context = resolveNativeChatFileLinkContext(useAppStore.getState(), chatTabId)
+  const context = createNativeChatFileLinkContextSelector(chatTabId)(useAppStore.getState())
   const absolutePath = context
     ? resolveExplicitFileLinkTargetPath(parsed.pathText, context.worktreePath)
     : null

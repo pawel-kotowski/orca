@@ -15,7 +15,6 @@ function startup(
     draftPrompt: null,
     settings: null,
     launchHost: { kind: 'known', platform: 'darwin', hostKind: 'local' },
-    shell: null,
     isRemote: false,
     telemetrySource: undefined,
     claudeAccountId,

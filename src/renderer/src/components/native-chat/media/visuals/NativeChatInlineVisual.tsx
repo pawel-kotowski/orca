@@ -187,22 +187,25 @@ export function NativeChatInlineVisual({
               onOpenChange={setShareOpen}
             />
           </div>
-          <NativeChatVisualFrame
-            document={state.document}
-            title={label}
-            themeScope={boxRef}
-            onRetired={() => setRetired(true)}
-            onReaderGesture={forwardGesture ?? undefined}
-            onShowCode={
-              chatTabId ? (location) => showNativeChatVisualCode(chatTabId, location) : undefined
-            }
-            notePins={pins}
-            onNoteMessage={(message) => {
-              if (message.kind === 'note-open') {
-                openNativeChatVisualTab(owner, file, title, { noteId: message.id })
+          {/* Pages carry no side padding; this keeps them off the border, in the page's own color. */}
+          <div className="bg-chat-canvas p-3">
+            <NativeChatVisualFrame
+              document={state.document}
+              title={label}
+              themeScope={boxRef}
+              onRetired={() => setRetired(true)}
+              onReaderGesture={forwardGesture ?? undefined}
+              onShowCode={
+                chatTabId ? (location) => showNativeChatVisualCode(chatTabId, location) : undefined
               }
-            }}
-          />
+              notePins={pins}
+              onNoteMessage={(message) => {
+                if (message.kind === 'note-open') {
+                  openNativeChatVisualTab(owner, file, title, { noteId: message.id })
+                }
+              }}
+            />
+          </div>
         </>
       ) : (
         <div

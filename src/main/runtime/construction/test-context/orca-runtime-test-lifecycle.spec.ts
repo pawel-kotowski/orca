@@ -93,7 +93,6 @@ import { initOrcaProfilePaths } from '../../../orca-profiles/profile-storage-pat
 import { stopStructuredAgentSessionRuntime } from '../../agent-session/installation/structured-agent-session-runtime'
 import { assertWorktreeCleanForRemoval } from '../../../git/worktrees/removal/worktree-removal-preflight'
 import { __cancelLegacyWorkerTerminalRecoveryRetriesForTests as cancelLegacyWorkerTerminalRecoveryRetriesForTests } from '../../orchestration/terminal-authority/runtime-legacy-worker-terminal-recovery-controller'
-import { clearConfiguredWorktreeSharedDirectoriesCacheForTests } from '../../../git/worktrees/content-paths/worktree-shared-directories'
 import {
   createSetupRunnerScript,
   resolveSetupRunnerShellAsync
@@ -107,7 +106,7 @@ import {
   getEffectiveHooksFromConfig,
   shouldRunSetupForCreate
 } from '../../../workspace-hooks/effective-hook-config'
-import { getEffectiveHooks, hasHooksFile, loadHooks, runHook } from '../../../workspace-hooks/hooks'
+import { hasHooksFile, loadHooks, runHook } from '../../../workspace-hooks/hooks'
 import { installFakeAppEnvironment } from '../../../../../config/scripts/test-runtime/environment/vitest-host-ports-setup'
 import {
   listWorktrees,
@@ -123,9 +122,8 @@ import { setRuntimeDesktopSurface } from '../runtime-desktop-surface'
 import { setRuntimeTerminalUnavailableCause } from '../../terminal/launch/native-terminal-availability'
 import { OrcaRuntimeService as runtimeMockOrcaRuntimeService } from '../../orca-runtime'
 
-import * as worktreeChangeInvalidators from '../../../ipc/worktrees/listing/worktree-change-invalidators'
+import * as worktreeChangeInvalidators from '../../../workspaces/catalog/worktree-change-invalidators'
 import { awaitBackgroundRemovalsInRuntimeTests } from '../../workspaces/removal/orca-runtime-background-removal-test-support'
-import { commitFakeSpawnsInRuntimeTests } from '../../terminal/layout/bind-first-pane.test-fixture'
 import {
   _resetPendingWorktreeRemovalsForTests,
   _settlePendingWorktreeRemovalsForTests
@@ -134,7 +132,6 @@ import { _resetCanonicalRepoKeyCacheForTests } from '../../../git/repositories/c
 import { setWorktreeRemovalRecordsDirectory } from '../../../workspaces/removal/worktree-removal-table'
 
 awaitBackgroundRemovalsInRuntimeTests(runtimeMockOrcaRuntimeService.prototype)
-commitFakeSpawnsInRuntimeTests(runtimeMockOrcaRuntimeService.prototype)
 
 function resetRuntimeTestMocks(): void {
   _resetCanonicalRepoKeyCacheForTests()
@@ -164,7 +161,6 @@ function resetRuntimeTestMocks(): void {
   initOrcaProfilePaths()
   // Deferred worker recovery re-arms forever; cancel it before shared git stubs leak across cases.
   cancelLegacyWorkerTerminalRecoveryRetriesForTests()
-  clearConfiguredWorktreeSharedDirectoriesCacheForTests()
   _resetTerminalViewAttributesForTest()
   advertisedUrlWatcher.clear()
   electronMocks.BrowserWindow.fromId.mockReset()
@@ -208,7 +204,6 @@ function resetRuntimeTestMocks(): void {
   vi.mocked(forceDeleteLocalBranchMock).mockResolvedValue(undefined)
   applyAgentStatusHooksEnabledMock.mockReset().mockResolvedValue([])
   vi.mocked(createSetupRunnerScript).mockReset()
-  vi.mocked(getEffectiveHooks).mockReset()
   vi.mocked(getEffectiveHooksFromConfig).mockReset()
   vi.mocked(getDefaultTabsLaunch).mockReset()
   vi.mocked(loadHooks).mockReset()
@@ -218,9 +213,7 @@ function resetRuntimeTestMocks(): void {
   vi.mocked(runHook).mockReset()
   vi.mocked(shouldRunSetupForCreate).mockReset()
   vi.mocked(shouldRunSetupForCreate).mockImplementation((_repo, decision) => decision === 'run')
-  vi.mocked(getEffectiveHooks).mockReturnValue(null)
-  // Setup derives effective hooks from the parsed orca.yaml; tests steer it through getEffectiveHooks.
-  vi.mocked(getEffectiveHooksFromConfig).mockImplementation((repo) => getEffectiveHooks(repo))
+  vi.mocked(getEffectiveHooksFromConfig).mockReturnValue(null)
   vi.mocked(getDefaultTabsLaunch).mockReturnValue(undefined)
   vi.mocked(loadHooks).mockReturnValue(null)
   vi.mocked(resolveSetupRunnerShellAsync).mockResolvedValue(undefined)

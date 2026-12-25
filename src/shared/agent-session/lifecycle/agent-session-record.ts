@@ -23,7 +23,6 @@ import {
 
 import type { AgentSessionLastTurn } from './records/agent-session-last-turn'
 import type { AgentSessionForkedFrom } from './records/agent-session-forked-from'
-export type { AgentSessionForkedFrom }
 import type { ExecutionHostId } from '../../execution-host/execution-host'
 import {
   isAgentSessionConversationCommandRecord,
@@ -53,8 +52,9 @@ import {
   isAgentSessionOptions,
   type AgentSessionProviderSwitchFields
 } from './provider-switch/agent-session-provider-switch'
+import { isRecord } from '../../validation/record'
 export { isAgentSessionOptions }
-export type { AgentSessionProviderConversationTitle }
+export type { AgentSessionForkedFrom, AgentSessionProviderConversationTitle }
 
 export const AGENT_SESSION_RECORD_SCHEMA_VERSION = 2 as const
 
@@ -180,6 +180,8 @@ export type AgentSessionRecord = AgentSessionProviderSwitchFields & {
   instructionsKey?: string
   /** Its conversation went on in this chat; read through `isAgentSessionHandover`. */
   handedOverTo?: { sessionId: string; at: number }
+  /** Key of the instructions the context's own prompt holds, which a compaction keeps; absent: unknown. */
+  openedInstructionsKey?: string
   /** Keys of home files, recent-chats digest, idle-item notes, and person-turn count this provider context holds. */
   botContextKeys?: AgentSessionBotContextKeys
   lease: AgentSessionLease
@@ -269,7 +271,7 @@ function isAgentSessionDeathEvidence(value: unknown): value is AgentSessionDeath
     return false
   }
   const evidence = value as Partial<AgentSessionDeathEvidence>
-  const { observedAt, lastProvenAliveAt, ownerFence, runtimeEnd } = evidence
+  const { evictedIdle, hostDiskFull, lastProvenAliveAt, observedAt, resumeByMail } = evidence
   return (
     (evidence.kind === 'exit-observed' ||
       evidence.kind === 'kill-delivered' ||
@@ -277,23 +279,19 @@ function isAgentSessionDeathEvidence(value: unknown): value is AgentSessionDeath
       evidence.kind === 'identity-mismatch') &&
     isBoundedString(evidence.detail, MAX_AGENT_SESSION_DEATH_DETAIL_CHARS) &&
     isNonNegativeSafeInteger(observedAt) &&
-    (ownerFence === undefined || isNonNegativeSafeInteger(ownerFence)) &&
-    [evidence.resumeByMail, evidence.evictedIdle].every((v) => v === undefined || v === true) &&
+    (evidence.ownerFence === undefined || isNonNegativeSafeInteger(evidence.ownerFence)) &&
+    [resumeByMail, evictedIdle, hostDiskFull].every((v) => v === undefined || v === true) &&
     (lastProvenAliveAt === undefined ||
       (isNonNegativeSafeInteger(lastProvenAliveAt) && lastProvenAliveAt <= observedAt)) &&
-    (runtimeEnd === undefined || isBoundedString(runtimeEnd, MAX_ID_LENGTH))
+    (evidence.runtimeEnd === undefined || isBoundedString(evidence.runtimeEnd, MAX_ID_LENGTH))
   )
-}
-
-function isStoredRecordObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null
 }
 
 function isPersistedAgentSessionObservationLease(
   lease: unknown
 ): lease is PersistedAgentSessionObservationLease {
   return (
-    isStoredRecordObject(lease) &&
+    isRecord(lease) &&
     isAgentSessionId(lease.sessionId) &&
     isPersistedAgentSessionRuntimeKind(lease.runtimeKind) &&
     typeof lease.runtimeFence === 'number' &&
@@ -322,7 +320,7 @@ function isPersistedAgentSessionObservationLease(
 export function isPersistedAgentSessionObservationRecord(
   value: unknown
 ): value is PersistedAgentSessionObservationRecord {
-  if (!isStoredRecordObject(value)) {
+  if (!isRecord(value)) {
     return false
   }
   const record = value

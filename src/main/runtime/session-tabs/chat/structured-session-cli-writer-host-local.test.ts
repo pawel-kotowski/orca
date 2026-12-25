@@ -42,7 +42,8 @@ import {
   structuredChatTerminalHold,
   structuredChatTerminalHoldsUnreadable
 } from '../../agent-session/ownership/structured-chat-terminal-holds'
-import { OrcaRuntimeWithStructuredSessionCliWriterHost } from './structured-session-cli-writer-host'
+import { OrcaRuntimeWithStructuredChatTerminalHolds } from './structured-chat-terminal-hold-host'
+import { StructuredSessionCliWriterGuard } from './structured-session-cli-writer-guard'
 import { createTerminalLineRing } from '../../terminal/output/tail/terminal-line-ring'
 import { MAX_TAIL_CHARS, MAX_TAIL_LINES } from '../../terminal/output/tail/terminal-tail-limits'
 
@@ -77,34 +78,46 @@ function runtime() {
     paneOf: new Map<string, object>(),
     inputAt: 0
   }
-  const host = Object.assign(
-    Object.create(OrcaRuntimeWithStructuredSessionCliWriterHost.prototype),
-    {
-      terminalHoldWatch: null,
-      resuming: new Set(),
-      ptysById: state.ptys,
-      ptyLivenessVerdictByPtyId: state.verdicts,
-      ptyController: {
-        listProcesses: async () => {
-          if (!state.listed) {
-            throw new Error('no daemon')
-          }
-          return state.listed
+  const getPtyForPane = (key: string) => (state.paneOf.get(key) ?? null) as never
+  const readHookCliWriterObservation = () =>
+    (state.presence === undefined
+      ? null
+      : {
+          presence: async () => state.presence,
+          current: () => true,
+          topology: 'pane-owned'
+        }) as never
+  const host = Object.assign(Object.create(OrcaRuntimeWithStructuredChatTerminalHolds.prototype), {
+    terminalHoldWatch: null,
+    resuming: new Set(),
+    ptysById: state.ptys,
+    ptyLivenessVerdictByPtyId: state.verdicts,
+    ptyController: {
+      listProcesses: async () => {
+        if (!state.listed) {
+          throw new Error('no daemon')
         }
-      },
-      terminalRunFacts: { readLastInputAt: () => state.inputAt },
-      getAgentProviderSessionRows: () => state.rows,
-      getPtyRecordForPaneKey: (key: string) => state.paneOf.get(key) ?? null,
-      readHookCliWriterObservationFn: () =>
-        state.presence === undefined
-          ? null
-          : { presence: async () => state.presence, current: () => true, topology: 'pane-owned' },
-      createTerminalIdentityReadContext: () => ({}),
-      cleanupSubscription: () => {},
-      ensureStructuredAgentSessionHost: async () => {},
-      redriveStructuredSessionMail: (id: string) => woken.push(`mail ${id}`)
-    }
-  )
+        return state.listed
+      }
+    },
+    terminalRunFacts: { readLastInputAt: () => state.inputAt },
+    getAgentProviderSessionRows: () => state.rows,
+    getPtyRecordForPaneKey: getPtyForPane,
+    cliWriterGuard: new StructuredSessionCliWriterGuard({
+      getAgentProviderSessionRows: () => state.rows as never,
+      readHookCliWriterObservation,
+      createTerminalIdentityReadContext: () => ({}) as never,
+      getPtyForPane,
+      getExistingOrchestrationDb: () => null,
+      issuePtyHandle: () => 'handle',
+      getHandleForPane: () => null,
+      getProcessIncarnation: () => null as never
+    }),
+    createTerminalIdentityReadContext: () => ({}),
+    cleanupSubscription: () => {},
+    ensureStructuredAgentSessionHost: async () => {},
+    structuredSessionMail: { redrive: (id: string) => woken.push(`mail ${id}`) }
+  })
   mocks.host = {
     deps: {
       store: { getConversation: () => RECORD, isSessionUnreadable: () => false }

@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Why: an upstream file at its limit that the local build (local/orca-glass) pushes a line over; the ratchet does not run on this branch. */
 import { recordDraft } from '@/store/record-transitions/keyed-record-transitions'
 import { conversationSessionStartedAt } from '../../../store/slices/agent-status/conversation/agent-conversation-acceptance'
 import { toRuntimeExecutionHostId } from '../../../../../shared/execution-host/execution-host'
@@ -148,6 +149,11 @@ export function buildMirroredAgentStatusPatch(
             providerSession:
               existing.providerSession ??
               (hostIdentityPredatesCurrentTurn ? undefined : entry.providerSession),
+            executionHost: existing.providerSession
+              ? existing.executionHost
+              : hostIdentityPredatesCurrentTurn
+                ? undefined
+                : entry.executionHost,
             // Only hooks mint message content and OSC blanks it; take host-first even behind the client fence (#12906), unlike providerSession.
             lastAssistantMessage:
               (hostIdentityPredatesCurrentTurn ? undefined : entry.lastAssistantMessage) ??

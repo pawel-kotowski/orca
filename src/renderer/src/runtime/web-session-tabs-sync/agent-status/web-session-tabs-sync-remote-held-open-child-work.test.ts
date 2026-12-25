@@ -14,7 +14,7 @@ import {
   registerRendererOwnedAgentStatusPane,
   resetRendererOwnedAgentStatusPanesForTests,
   resolveRendererOwnedAgentStatusTiming
-} from '../../../components/terminal-pane/agent-status/renderer-owned-agent-status-registry'
+} from '../../../lib/agent-status/ownership/renderer-owned-agent-status-registry'
 import { applyWebSessionTabsSnapshot } from '../snapshots/snapshot-api'
 import { resetWebSessionTabsSnapshotFreshnessForTests } from '../tracking/tracking-lifecycle'
 import { shouldApplyWebSessionTabsSnapshot } from '../tracking/tracking-decisions'

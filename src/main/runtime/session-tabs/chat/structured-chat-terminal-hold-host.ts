@@ -1,7 +1,11 @@
+/* eslint-disable max-lines -- Why: an upstream file at its limit that the local build (local/orca-glass) pushes a line over; the ratchet does not run on this branch. */
 import type { AgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-record'
 import type { StructuredAgentId } from '../../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
-import { isAgentSessionRefusalError } from '../../../../shared/agent-session/failures/agent-session-wire-refusals'
+import {
+  agentSessionRefusalError,
+  isAgentSessionRefusalError
+} from '../../../../shared/agent-session/failures/agent-session-wire-refusals'
 import { namesCliConversation } from '../../../../shared/agent-session/view/structured-agent-cli-conversation-adoption'
 import { chatConversation } from '../../../native-chat/conversation-adoption/structured-chat-conversation'
 import { getStructuredAgentSessionHost } from '../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
@@ -42,9 +46,25 @@ const TERMINAL_START_CHECK_MS = 250
 
 /** Local: chats handed to a terminal, and the proofs that end a hold. */
 export abstract class OrcaRuntimeWithStructuredChatTerminalHolds extends OrcaRuntimeWithGetWorktreePs {
-  protected abstract assertStructuredChatAcquireAdmissible(
+  protected override async assertStructuredChatAcquireAdmissible(
     record: AgentSessionRecord
-  ): Promise<void>
+  ): Promise<void> {
+    const key = chatConversation(record)
+    if (!key) {
+      return
+    }
+    await this.assertStructuredAdoptionTerminalWritersExited(key.agent, key.id)
+    if (await this.structuredChatHeld(record.sessionId, key)) {
+      throw agentSessionRefusalError('agent_session_conflict', {
+        reason: 'conversationHeldElsewhere'
+      })
+    }
+  }
+
+  /** Where a chat in this workspace would run: for a takeover, which only a chat here may make. */
+  async structuredAgentSessionLocationOfWorkspace(worktreeSelector: string) {
+    return this.structuredSessionLocations.resolve(worktreeSelector)
+  }
 
   /** A chat that is not held starts as upstream's does. */
   protected async structuredChatHeld(
@@ -229,8 +249,6 @@ export abstract class OrcaRuntimeWithStructuredChatTerminalHolds extends OrcaRun
     )
   }
 
-  abstract redriveStructuredSessionMail(sessionId: string): void
-
   private readonly resuming = new Set<string>()
 
   /** What waited for a chat goes to it once its terminal is done, also when nobody looks at it. */
@@ -250,7 +268,7 @@ export abstract class OrcaRuntimeWithStructuredChatTerminalHolds extends OrcaRun
           noteStructuredChatReturnSent(sessionId, entry)
         }
         if (outcome !== 'later' || !entry.sent) {
-          this.redriveStructuredSessionMail(sessionId)
+          this.structuredSessionMail.redrive(sessionId)
         }
       } catch (error) {
         console.warn('[chat-terminal] waking a returned chat failed', sessionId, error)

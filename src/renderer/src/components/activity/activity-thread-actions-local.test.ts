@@ -1,7 +1,7 @@
 import type * as StructuredTabActivation from '@/lib/agent-session/structured-agent-session-tab-activation'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../shared/workspace/identity/floating-workspace-id'
-import { TOGGLE_FLOATING_TERMINAL_EVENT } from '@/components/floating-terminal/workspace/floating-workspace-open-intent'
+import { TOGGLE_FLOATING_TERMINAL_EVENT } from '@/store/workspaces/floating/floating-workspace-open-intent'
 import { makeRepo, makeTab, makeWorktree } from './development/activity-test-fixtures-local'
 import type { AgentPaneThread } from './threads/activity-thread-types'
 

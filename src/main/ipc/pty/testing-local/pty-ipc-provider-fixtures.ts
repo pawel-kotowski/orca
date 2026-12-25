@@ -2,7 +2,7 @@ import { vi } from 'vitest'
 import type { Mock } from 'vitest'
 import type { AgentSessionOwnerBinding } from '../../../../shared/agent-session/lifecycle/operations/agent-session-host-authority'
 import { registerPtyHandlers } from './register-pty-handlers-local'
-import { setLocalPtyProvider } from '../provider/registry'
+import { setLocalPtyProvider } from '../../../providers/pty/registry'
 import { makeDisposable } from './pty-ipc-test-constants'
 
 export type MockPtyProcess = {

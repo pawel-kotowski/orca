@@ -17,6 +17,7 @@ import {
 } from '@/lib/files/os-open/reveal-in-file-manager'
 import { isRevealOrEditorOpenBlocked } from '@/lib/files/os-open/local-path-open-guard'
 import { formatClipboardFilePath } from '@/lib/clipboard/clipboard-file-path'
+import { copyPathText } from '@/lib/clipboard/copy-path-text'
 import { TabWorkspaceLayoutMenuSection } from '../pane-actions/TabWorkspaceLayoutMenuSection'
 import { CopyTabIdMenuItem } from '../pane-actions/CopyTabIdMenuItem'
 import { tourSnapshotRepoPathsOf } from '@/agent-show/tour/tour-snapshot-tab'
@@ -189,7 +190,7 @@ export function EditorFileTabContextMenu({
         <>
           <ContextMenuItem
             onSelect={() => {
-              void window.api.ui.writeClipboardText(
+              void copyPathText(
                 formatClipboardFilePath(snapshot?.absolute ?? file.filePath, revealOwner)
               )
             }}
@@ -198,9 +199,7 @@ export function EditorFileTabContextMenu({
             {t('auto.components.tab.bar.EditorFileTabContextMenu.5b85754786', 'Copy Path')}
           </ContextMenuItem>
           <ContextMenuItem
-            onSelect={() => {
-              void window.api.ui.writeClipboardText(snapshot?.relative ?? file.relativePath)
-            }}
+            onSelect={() => void copyPathText(snapshot?.relative ?? file.relativePath)}
           >
             <Copy className="size-3.5" />
             {t('auto.components.tab.bar.EditorFileTabContextMenu.52ce4f4605', 'Copy Relative Path')}

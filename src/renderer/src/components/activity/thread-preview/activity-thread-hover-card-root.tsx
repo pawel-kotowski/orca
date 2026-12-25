@@ -11,6 +11,7 @@ export function ActivityThreadHoverCardRoot({
   enabled = true,
   restMs,
   opensFromLeftHalf,
+  onPointerInside,
   trigger,
   children
 }: {
@@ -22,6 +23,8 @@ export function ActivityThreadHoverCardRoot({
   pointerOpenMode?: 'rest' | 'immediate'
   closeDelay?: number
   enabled?: boolean
+  /** The pointer entered or left the trigger, before any card opens. */
+  onPointerInside?: (inside: boolean) => void
   trigger: React.ReactElement
   children: React.ReactNode
 }): React.JSX.Element {
@@ -41,6 +44,16 @@ export function ActivityThreadHoverCardRoot({
         asChild
         data-hover-card-resting={intent.resting ? '' : undefined}
         {...intent.triggerHandlers}
+        onPointerEnter={(event) => {
+          intent.triggerHandlers.onPointerEnter(event)
+          if (event.pointerType !== 'touch' && event.buttons === 0) {
+            onPointerInside?.(true)
+          }
+        }}
+        onPointerLeave={() => {
+          intent.triggerHandlers.onPointerLeave()
+          onPointerInside?.(false)
+        }}
       >
         {trigger}
       </HoverCardTrigger>

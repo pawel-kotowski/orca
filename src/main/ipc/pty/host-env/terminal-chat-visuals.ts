@@ -5,7 +5,7 @@ import { NATIVE_CHAT_SCRATCH_DIR_ENV } from '../../../native-chat/conversation-f
 import { resolveNativeChatVisualsSkillLocationSync } from '../../../native-chat/conversation-files/native-chat-visuals-skill-location'
 import { terminalChatsScratchFolderFor } from '../../../native-chat/conversation-files/native-chat-scratch-folder'
 import { getProfileUserDataPath } from '../../../orca-profiles/profile-storage-paths'
-import type { BuildPtyHostEnvOptions } from './types'
+import type { BuildPtyHostEnvOptions } from '../../../pty/host-env/types'
 
 let preparedFolder: string | null = null
 

@@ -54,7 +54,7 @@ function Harness({
         onMarkRead={onMarkRead}
         onClear={onClear}
         inInbox
-        canJump={true}
+        canJump
         compactMode={false}
       />
     </TooltipProvider>

@@ -15,8 +15,6 @@ import type { ActivityThreadGroup, AgentPaneThread } from '../threads/activity-t
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { useToggleActivitySectionKind, type ActivitySectionKind } from '../activity-slack-agents'
 
-import './activity-thread-options-menu'
-
 export function EventTime({
   timestamp,
   compact = false,
