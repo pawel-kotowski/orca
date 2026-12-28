@@ -314,6 +314,7 @@ export const BackendRuntimeCoreIpcHostParamsSchema = lazyZodSchema(() =>
       action: BackendWindowHostActionSchema
     }),
     z.object({ op: z.literal('raiseWindow'), windowKey: z.string().min(1) }),
+    z.object({ op: z.literal('captureAgentShowWindow'), windowKey: z.string().min(1) }),
     z.object({ op: z.literal('shownVisibleWindow') })
   ])
 )

@@ -93,7 +93,8 @@ it("sends a move's sleep notices to the owner and to a window with only a pulled
       return true
     },
     sendToAllFull: () => false,
-    raiseWindow: () => {}
+    raiseWindow: () => {},
+    captureWindowPng: () => Promise.reject(new Error('renderer_unavailable'))
   })
 
   setNotifier.mock.calls[0]?.[0]?.workspaceSleepChanged?.({
@@ -166,7 +167,8 @@ it('still answers a reveal in a live window after another window closes with a r
       return true
     },
     sendToAllFull: () => false,
-    raiseWindow: () => {}
+    raiseWindow: () => {},
+    captureWindowPng: () => Promise.reject(new Error('renderer_unavailable'))
   })
   const notifier = setNotifier.mock.calls[0]?.[0]
   const stale = Promise.resolve(

@@ -29,7 +29,7 @@ async function reattachQuietCoordinator(report: RestoredReport): Promise<OrcaRun
     kill: vi.fn(),
     getForegroundProcess: async () => 'codex'
   })
-  syncSinglePty(runtime)
+  await syncSinglePty(runtime)
   const [terminal] = (await runtime.parts.queries.listTerminals()).terminals
   bindSinglePtyRun(db, terminal.handle)
   // The restarted runtime has seen no status from the surviving session.
@@ -40,13 +40,7 @@ async function reattachQuietCoordinator(report: RestoredReport): Promise<OrcaRun
 }
 
 function restoredStatusStartedAt(runtime: OrcaRuntimeService): number | null | undefined {
-  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test reads the runtime's PTY record directly.
-  const records = (
-    runtime as unknown as {
-      ptysById: Map<string, { lastAgentStatusStartedAtEpochMs: number | null }>
-    }
-  ).ptysById
-  return records.get('pty-1')?.lastAgentStatusStartedAtEpochMs
+  return runtime.parts.records.ptysById.get('pty-1')?.lastAgentStatusStartedAtEpochMs
 }
 
 describe('restored agent status start time', () => {

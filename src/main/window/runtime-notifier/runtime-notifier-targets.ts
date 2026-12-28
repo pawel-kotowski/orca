@@ -24,6 +24,10 @@ export type RuntimeNotifierWindowsPort = {
   sendToWindow: (target: PtyRendererDelivery, channel: WinCh, payload?: unknown) => boolean
   sendToAllFull: (channel: BroadcastCh, payload?: unknown) => boolean
   raiseWindow: (window: RuntimeNotifierWindow) => void
+  /** The window as a PNG for `orca show snap`; only the Electron host can capture it. */
+  captureWindowPng: (
+    window: RuntimeNotifierWindow
+  ) => Promise<{ png: Buffer; width: number; height: number }>
   worktreeIdForBrowserPage?: (browserPageId: string) => string | undefined
 }
 

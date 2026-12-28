@@ -3,6 +3,7 @@ import { getLoadedBrowserHub } from '../browser/hub/browser-hub-loader'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import type { PtyRendererDelivery } from '../runtime/terminal/pty/pty-host-bindings'
 import { focusExistingMainWindow } from './activation/focus-existing-window'
+import { captureAgentShowWindowPng } from './agent-show-window-relay'
 import {
   appWindowByKey,
   fullAppWindows,
@@ -185,6 +186,7 @@ export function createElectronRuntimeNotifierWindows(
       }
       return sent > 0
     },
+    captureWindowPng: captureAgentShowWindowPng,
     raiseWindow: (window) => {
       if (window.isDestroyed() || window.webContents.isDestroyed()) {
         return

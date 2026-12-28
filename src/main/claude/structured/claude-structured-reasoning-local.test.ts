@@ -44,11 +44,12 @@ describe('structured Claude reasoning (local)', () => {
       [{ type: 'thinking', thinking: 'Step 2 is on screen now.', signature: NARRATION_SIGNATURE }],
       5_000
     )
-    expect([...rows.values()]).toEqual([
+    // Upstream ships narration too (fb299f40b19): a reasoning row whose text the chat shows as narration.
+    expect([...rows.values()]).toMatchObject([
       {
         kind: 'message',
-        role: 'assistant',
-        blocks: [{ type: 'text', text: 'Step 2 is on screen now.' }]
+        role: 'reasoning',
+        blocks: [{ type: 'text', text: 'Step 2 is on screen now.', presentation: 'narration' }]
       }
     ])
     translator.dispose()

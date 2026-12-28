@@ -27,6 +27,7 @@ import { hasShownVisibleWindow } from '../../host/full-window-broadcast-port'
 import { subscribeSystemPowerLifecycle } from '../../power/system-power-lifecycle'
 import { reportProfileStateSaveDelay } from '../../startup/profile-startup/profile-state-save-delay'
 import { focusExistingMainWindow } from '../../window/activation/focus-existing-window'
+import { captureAgentShowWindowPng } from '../../window/agent-show-window-relay'
 import { appWindowByKey, windowOfSender } from '../../window/app-window-registry'
 import { sendToAllFullWindows, sendToSenderWindow } from '../../window/app-window-routing'
 import { onWslDistroLaunchSignal } from '../../wsl/discovery/wsl-distro-launch-signal'
@@ -191,6 +192,14 @@ export async function handleDesktopHostAction(
       })
     }
     return null
+  }
+  if (parsed.op === 'captureAgentShowWindow') {
+    const win = appWindowByKey(parsed.windowKey)?.window
+    if (!win || win.isDestroyed()) {
+      throw new Error('renderer_unavailable')
+    }
+    const { png, width, height } = await captureAgentShowWindowPng(win)
+    return { base64: png.toString('base64'), width, height }
   }
   if (parsed.op === 'shownVisibleWindow') {
     return Boolean(await hasShownVisibleWindow())

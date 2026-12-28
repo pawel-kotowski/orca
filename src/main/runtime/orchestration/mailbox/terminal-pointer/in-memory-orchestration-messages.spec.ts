@@ -4,6 +4,12 @@ import type { MessagePriority, MessageRow, MessageType } from '../../db/orchestr
 // Test message semantics in memory to avoid unrelated SQLite native ABI failures.
 export class InMemoryOrchestrationMessages {
   readonly crewChanges = new CrewChanges()
+  // Upstream's database groups these reads (dispatchLookup, structuredMailSends).
+  readonly dispatchLookup = { hasAnyDispatchContexts: (): boolean => this.hasAnyDispatchContexts() }
+  readonly structuredMailSends = {
+    getStructuredMailSendMailboxes: (): string[] => [],
+    getStructuredMailSendMailboxesForSession: (_sessionId: string): string[] => []
+  }
   // Upstream's crew wiring reads worker dock sources and the database's transaction flag; this fake has no rows behind either.
   readonly workerDockSources = {
     hasChanges: false,

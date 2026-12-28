@@ -195,10 +195,7 @@ export function ensureProcessRuntimeNotifier(
     captureWindowPng: () => {
       const mainWin = targets.resolveLiveWindow(MAIN_WINDOW_KEY)
       return mainWin
-        ? // Loaded on use: capture needs Electron, which the plain-Node backend that shares this notifier lacks.
-          import('../agent-show-window-relay').then((relay) =>
-            relay.captureAgentShowWindowPng(mainWin)
-          )
+        ? state.windows.captureWindowPng(mainWin)
         : Promise.reject(new Error('renderer_unavailable'))
     },
     openFile: (worktreeId, filePath, relativePath, runtimeEnvironmentId?, navigation?, position?) =>

@@ -41,6 +41,23 @@ type WindowEntry = {
   readonly notifications: ReturnType<typeof createRuntimeRendererNotificationSender>
 }
 
+/** The host's capture of a window, as `captureAgentShowWindow` returns it. */
+function decodeHostWindowPng(reply: unknown): { png: Buffer; width: number; height: number } {
+  if (
+    typeof reply === 'object' &&
+    reply !== null &&
+    'base64' in reply &&
+    typeof reply.base64 === 'string' &&
+    'width' in reply &&
+    typeof reply.width === 'number' &&
+    'height' in reply &&
+    typeof reply.height === 'number'
+  ) {
+    return { png: Buffer.from(reply.base64, 'base64'), width: reply.width, height: reply.height }
+  }
+  throw new Error('renderer_unavailable')
+}
+
 function createWindowDirectory(
   runtime: OrcaRuntimeService,
   coreIpcHost: BackendCoreIpcHost,
@@ -311,6 +328,14 @@ export function installBackendWindowRelays(deps: {
       if (windowKey) {
         void notifyHost({ op: 'raiseWindow', windowKey })
       }
+    },
+    // Electron owns the window, so the host captures it.
+    captureWindowPng: async (window) => {
+      const windowKey = dir.live(dir.entryOf.get(window))?.row.windowKey
+      if (!windowKey) {
+        throw new Error('renderer_unavailable')
+      }
+      return decodeHostWindowPng(await callHost({ op: 'captureAgentShowWindow', windowKey }))
     }
   }
 
