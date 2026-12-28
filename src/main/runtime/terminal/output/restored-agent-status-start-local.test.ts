@@ -5,12 +5,10 @@ import { agentHookServer } from '../../../agent-hooks/server/agent-hook-server'
 import '../../construction/test-context/runtime-test-module-registration.spec'
 import { OrcaRuntimeService } from '../../orca-runtime'
 import {
-  bindSinglePtyRun,
-  setInMemoryOrchestrationMessages,
   store,
   syncSinglePty
 } from '../../construction/test-context/orca-runtime-test-fixtures.spec.ts'
-import { InMemoryOrchestrationMessages } from '../../orchestration/mailbox/terminal-pointer/in-memory-orchestration-messages.spec'
+import { OrchestrationDb } from '../../orchestration/db/orchestration-db'
 
 // Local (glass build): kept in the CI-discovered .test.ts lane after upstream removed
 // orchestration-reattach-wake.test.ts (#39580).
@@ -20,9 +18,9 @@ type RestoredReport = Awaited<ReturnType<typeof agentHookServer.readRestoredAgen
 async function reattachQuietCoordinator(report: RestoredReport): Promise<OrcaRuntimeService> {
   const runtime = new OrcaRuntimeService(store)
   vi.spyOn(agentHookServer, 'readRestoredAgentStatus').mockResolvedValue(report)
-  const db = new InMemoryOrchestrationMessages()
+  const db = new OrchestrationDb(':memory:')
   const write = vi.fn().mockReturnValue(true)
-  setInMemoryOrchestrationMessages(runtime, db)
+  runtime.parts.crew.setOrchestrationDb(db)
   runtime.parts.ptyHost.setPtyController({
     write,
     writeWithSettlement: settledWriteStub(write),
@@ -31,7 +29,11 @@ async function reattachQuietCoordinator(report: RestoredReport): Promise<OrcaRun
   })
   await syncSinglePty(runtime)
   const [terminal] = (await runtime.parts.queries.listTerminals()).terminals
-  bindSinglePtyRun(db, terminal.handle)
+  db.runs.createRun({
+    objective: 'coordinate',
+    coordinatorHandle: terminal.handle,
+    coordinatorPaneKey: 'tab-1:pane:1'
+  })
   // The restarted runtime has seen no status from the surviving session.
   seedTerminalRestoreRecordsFromSpawnResult(runtime, { id: 'pty-1', isReattach: true })
   await vi.advanceTimersByTimeAsync(5_000)
