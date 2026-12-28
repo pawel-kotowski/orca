@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => ({
   projectAccount: null as { email: string } | null
 }))
 
-vi.mock('./native-chat-http-link-source-owner', () => ({
+vi.mock('@/lib/browser/navigation/native-chat-http-link-source-owner', () => ({
   resolveNativeChatHttpLinkSourceOwner: () => ({ kind: 'local' }),
   canNativeChatOpenOwnedBrowser: () => false
 }))

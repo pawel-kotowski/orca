@@ -16,7 +16,7 @@ vi.mock('@/lib/bot-catalog', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useBots: () => [{ id: 'bot-1', name: BOT_NAME }]
 }))
-vi.mock('@/components/bots/bot-workspace', async (importOriginal) => ({
+vi.mock('@/components/bots/workspaces/bot-workspace', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   findBotByWorkspace: (bots: readonly { name: string }[], workspaceId: string | null) =>
     workspaceId === BOT_HOME ? (bots[0] ?? null) : null
