@@ -16,7 +16,13 @@ const method = (name: string) => {
 function boxRuntime(window: unknown = null): OrcaRuntimeService {
   return {
     agentShowWindow: () => window,
-    resolveRuntimeFileTarget: async () => ({ worktree: { id: 'repo::/box/mos', path: '/box/mos' } })
+    parts: {
+      commands: {
+        resolveRuntimeFileTarget: async () => ({
+          worktree: { id: 'repo::/box/mos', path: '/box/mos' }
+        })
+      }
+    }
   } as unknown as OrcaRuntimeService
 }
 

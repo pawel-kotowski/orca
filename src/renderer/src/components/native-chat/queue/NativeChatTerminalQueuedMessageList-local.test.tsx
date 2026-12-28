@@ -53,7 +53,7 @@ afterEach(() => {
 describe('held messages in a terminal chat (local)', () => {
   it("shows Claude's Ctrl+Enter on the head card and a quiet line on each", () => {
     renderList('claude')
-    expect(screen.getByText('Queued')).toBeTruthy()
+    expect(screen.getByText('Queued • 2')).toBeTruthy()
     expect(
       screen.getByText('Goes when the turn ends · ⌃↵ on an empty box sends it now')
     ).toBeTruthy()

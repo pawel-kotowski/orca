@@ -42,6 +42,7 @@ async function seedFolder(): Promise<void> {
   store.setState(store.getInitialState(), true)
   store.setState({
     activeWorktreeId: 'folder:F',
+    startPages: [],
     repos: [repo('repo-1', '/repo'), repo('repo-2', '/other')],
     worktreesByRepo: {
       'repo-1': [makeWorktree({ id: CHILD, repoId: 'repo-1', path: '/repo' })],

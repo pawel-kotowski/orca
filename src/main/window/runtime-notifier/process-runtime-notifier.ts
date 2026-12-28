@@ -7,7 +7,7 @@ import { runWorktreeChangeInvalidators } from '../../workspaces/catalog/worktree
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import { agentLaunchWindowNotices } from '../renderer-relays/agent-launch-tab-publish-relay'
 import { requestAgentPaneActivityFromRenderer } from '../renderer-relays/agent-pane-activity-relay'
-import { captureAgentShowWindowPng, requestAgentShowFromRenderer } from '../agent-show-window-relay'
+import { requestAgentShowFromRenderer } from '../agent-show-window-request'
 import { requestSessionTabCloseFromRenderer } from '../renderer-relays/session-tab-close-request-relay'
 import { resumeSleepingAgentsInWindow } from '../renderer-relays/sleeping-mail-window-relay'
 import { requestTerminalPaneMoveFromRenderer } from '../renderer-relays/terminal-pane-move-request-relay'
@@ -195,7 +195,10 @@ export function ensureProcessRuntimeNotifier(
     captureWindowPng: () => {
       const mainWin = targets.resolveLiveWindow(MAIN_WINDOW_KEY)
       return mainWin
-        ? captureAgentShowWindowPng(mainWin)
+        ? // Loaded on use: capture needs Electron, which the plain-Node backend that shares this notifier lacks.
+          import('../agent-show-window-relay').then((relay) =>
+            relay.captureAgentShowWindowPng(mainWin)
+          )
         : Promise.reject(new Error('renderer_unavailable'))
     },
     openFile: (worktreeId, filePath, relativePath, runtimeEnvironmentId?, navigation?, position?) =>

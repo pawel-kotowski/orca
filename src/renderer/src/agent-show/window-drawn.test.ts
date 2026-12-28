@@ -9,6 +9,7 @@ function state(patch: Partial<AppState>): AppState {
     activeWorktreeId: 'wt-1',
     settings: { floatingTerminalEnabled: true },
     floatingWorkspacePanelOpen: false,
+    startPages: [],
     ...patch
   } as AppState
 }

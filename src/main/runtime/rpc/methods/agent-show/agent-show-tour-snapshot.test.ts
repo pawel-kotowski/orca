@@ -33,10 +33,14 @@ describe('agentShow.tourSnapshot', () => {
     writeFileSync(join(repo, 'a.ts'), 'export const now = 2\n')
     git(repo, 'commit', '-am', 'new')
     runtime = {
-      resolveRuntimeFileTarget: async () => ({
-        worktree: { id: `r::${repo}`, path: repo },
-        executionHostId: LOCAL_EXECUTION_HOST_ID
-      })
+      parts: {
+        commands: {
+          resolveRuntimeFileTarget: async () => ({
+            worktree: { id: `r::${repo}`, path: repo },
+            executionHostId: LOCAL_EXECUTION_HOST_ID
+          })
+        }
+      }
     } as unknown as OrcaRuntimeService
   })
   afterEach(async () => {
