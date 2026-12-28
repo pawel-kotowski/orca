@@ -6,9 +6,10 @@ const INSIGHT_HEADING = '★ Insight'
 const OPENING_START = `\`${INSIGHT_HEADING}`
 export const CLAUDE_INSIGHT_TITLE = 'Insight'
 // A rule without its closing backtick is still arriving.
-const OPENING_RULE = /^`★ Insight(?: ─{3,}`\s*| ?─*)$/
-const CLOSING_RULE = /^`─{3,}`\s*$/
-const PARTIAL_CLOSING_RULE = /^(?:`─*)?$/
+// Escaped: orcad bundles this file and refuses non-ASCII regexes.
+const OPENING_RULE = /^`\u2605 Insight(?: \u2500{3,}`\s*| ?\u2500*)$/
+const CLOSING_RULE = /^`\u2500{3,}`\s*$/
+const PARTIAL_CLOSING_RULE = /^(?:`\u2500*)?$/
 const GITHUB_ALERT_LINE = /^ {0,3}> {0,4}\[![a-z]+\]/i
 // Past this, an insight still missing its closing rule would quote and re-parse a whole streaming reply.
 const MAX_OPEN_INSIGHT_LINES = 100
