@@ -129,7 +129,7 @@ it('keeps what comes meanwhile as cards and sends it once the chat is back', asy
   hold()
   const mine = await sentWhileHeld('from the phone')
   const automation = await sentWhileHeld('the automation', true)
-  rig.host.wakeQueuedMessages(SESSION)
+  rig.host.queued.refresh(SESSION)
   await rig.host.serialize(SESSION, async () => {})
   expect((await rig.drafts()).map(({ messageId, state }) => [messageId, state])).toEqual([
     [mine, 'waiting'],

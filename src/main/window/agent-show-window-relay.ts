@@ -1,5 +1,5 @@
 import { tmpdir } from 'node:os'
-import { ipcMain, type BrowserWindow, type NativeImage } from 'electron'
+import { ipcMain, webContents, type BrowserWindow, type NativeImage } from 'electron'
 import type { AgentShowTourSnapshot } from '../../shared/agent-show/agent-show-tour-library'
 import { writeTourSnapshotFile } from '../agent-show/tours/tour-snapshot-file'
 import {
@@ -13,17 +13,23 @@ import type {
 } from '../../shared/agent-show/agent-show-window-relay'
 import { withPaintingWhileHidden } from '../plugins/view/plugin-view-capture'
 import { requestRendererReply } from './renderer-relays/renderer-reply-request'
+import type {
+  RendererRelayWindow,
+  RendererReplySource
+} from './renderer-relays/renderer-reply-source'
 
 // Why 20s: showing code may wait for an editor to mount and lay out before it reports visibility.
 const AGENT_SHOW_TIMEOUT_MS = 20_000
 
 export async function requestAgentShowFromRenderer(
-  mainWindow: BrowserWindow,
-  request: AgentShowWindowRequest
+  mainWindow: RendererRelayWindow,
+  request: AgentShowWindowRequest,
+  replySource: RendererReplySource
 ): Promise<AgentShowResult> {
   const reply = await requestRendererReply<AgentShowWindowReply>(mainWindow, {
     requestChannel: 'agentShow:request',
     replyChannel: 'agentShow:reply',
+    replySource,
     payload: request,
     timeoutMs: AGENT_SHOW_TIMEOUT_MS,
     timeoutError: 'agent_show_timeout'
@@ -31,7 +37,9 @@ export async function requestAgentShowFromRenderer(
   return reply.result
 }
 
-async function captureWindowImage(mainWindow: BrowserWindow): Promise<NativeImage> {
+async function captureWindowImage(
+  mainWindow: Pick<BrowserWindow, 'isDestroyed' | 'webContents'>
+): Promise<NativeImage> {
   if (mainWindow.isDestroyed() || mainWindow.webContents.isDestroyed()) {
     throw new Error('renderer_unavailable')
   }
@@ -42,9 +50,17 @@ async function captureWindowImage(mainWindow: BrowserWindow): Promise<NativeImag
 }
 
 export async function captureAgentShowWindowPng(
-  mainWindow: BrowserWindow
+  mainWindow: RendererRelayWindow
 ): Promise<{ png: Buffer; width: number; height: number }> {
-  const image = await captureWindowImage(mainWindow)
+  // The notifier holds the window by its delivery surface; capture needs Electron's own contents.
+  const contents = webContents.fromId(mainWindow.webContents.id)
+  if (!contents) {
+    throw new Error('renderer_unavailable')
+  }
+  const image = await captureWindowImage({
+    isDestroyed: () => mainWindow.isDestroyed(),
+    webContents: contents
+  })
   const { width, height } = image.getSize()
   return { png: image.toPNG(), width, height }
 }

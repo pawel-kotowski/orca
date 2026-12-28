@@ -49,6 +49,8 @@ function openMenu(thread: AgentPaneThread, canJump = true): void {
       onMarkUnread={vi.fn()}
       onMarkManyRead={vi.fn()}
       onMarkManyUnread={vi.fn()}
+      onClear={vi.fn()}
+      onClearMany={vi.fn()}
     >
       {() => <div data-testid="row">row</div>}
     </ActivityThreadContextMenu>

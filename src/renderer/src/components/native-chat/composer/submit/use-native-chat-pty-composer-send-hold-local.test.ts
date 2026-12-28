@@ -18,7 +18,7 @@ vi.mock('../../session/terminal/send/native-chat-runtime-send', () => ({
 vi.mock('../../session/terminal/send/native-chat-runtime-image-send', () => ({
   sendNativeChatMessageWithImageAttachments: mocks.sendNativeChatMessageWithImageAttachments
 }))
-vi.mock('../../drafts/native-chat-composer-draft-store', () => ({
+vi.mock('../../../../store/native-chat/drafts/native-chat-composer-draft-store', () => ({
   readNativeChatComposerDraft: () => ({ document: null, pastedTextFiles: [] })
 }))
 vi.mock('../pickers/native-chat-agent-reference-send', () => ({
@@ -31,7 +31,7 @@ vi.mock('../../paste/native-chat-composer-pasted-text-references', () => ({
 vi.mock('../../drafts/native-chat-launch-draft-send', () => ({
   resolveNativeChatLaunchDraftSend: () => ({ plan: null, sendOptions: { clearInput: '' } })
 }))
-vi.mock('../../telemetry/native-chat-telemetry', () => ({ emitNativeChatMessageSent: vi.fn() }))
+vi.mock('../../../../lib/agent-session/telemetry/native-chat-telemetry', () => ({ emitNativeChatMessageSent: vi.fn() }))
 vi.mock('../../../../store/index', () => {
   const state = { clearNativeChatLaunchDraft: vi.fn() }
   return { useAppStore: { getState: () => state } }
@@ -63,6 +63,7 @@ function renderSend(options: {
       sessionOptionsSurface: null,
       terminalTabId: 'tab-1',
       trackPendingSend: vi.fn(),
+      onCommandSent: vi.fn(),
       onOptimisticSend,
       setDraft,
       setCaret: vi.fn(),

@@ -1,7 +1,7 @@
 import type { RefObject } from 'react'
 import type { AgentType } from '../../../../../shared/agent-status/contracts/agent-status-types'
 import { useTranslate } from '@/i18n/use-translate'
-import { isMacPlatform } from '../pane/routing/native-chat-shortcut'
+import { isMacPlatform } from '../../../lib/keyboard/native-chat-shortcut'
 import { useNativeChatCtrlEnterSendsNow } from '../use-native-chat-ctrl-enter-sends-now'
 import { NativeChatQueuedMessageList } from './NativeChatQueuedMessageList'
 import type { QueuedMessageSteerShortcut } from './queued-message-steer-shortcut-local'

@@ -126,6 +126,7 @@ export function nextChatLaunchProfile(
 export const STRUCTURED_AGENT_SESSION_CHAT_CONTROL_METHODS = [
   defineMethod({
     name: 'agentSession.sendText',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: AgentSessionSendTextParams,
@@ -160,6 +161,7 @@ export const STRUCTURED_AGENT_SESSION_CHAT_CONTROL_METHODS = [
   }),
   defineMethod({
     name: 'agentSession.compactNow',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: AgentSessionChatControlParams,
@@ -185,6 +187,7 @@ export const STRUCTURED_AGENT_SESSION_CHAT_CONTROL_METHODS = [
   }),
   defineMethod({
     name: 'agentSession.stopTurn',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: AgentSessionChatControlParams,
@@ -199,7 +202,7 @@ export const STRUCTURED_AGENT_SESSION_CHAT_CONTROL_METHODS = [
       if (!running) {
         return { stopped: false }
       }
-      const result = await host.cancel(structuredCallerFor(ctx), {
+      const result = await host.mutations.cancel(structuredCallerFor(ctx), {
         envelope: envelope(host, sessionId, 'agentSession.cancel', {})
       })
       if (!result.ok) {
@@ -210,6 +213,7 @@ export const STRUCTURED_AGENT_SESSION_CHAT_CONTROL_METHODS = [
   }),
   defineMethod({
     name: 'agentSession.launchFacts',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: AgentSessionChatControlParams,
@@ -220,7 +224,7 @@ export const STRUCTURED_AGENT_SESSION_CHAT_CONTROL_METHODS = [
       if (!record) {
         throw new Error('agent_session_identity_required: no chat with this session id')
       }
-      const running = host.childAccountHome(sessionId)
+      const running = host.reads.childAccountHome(sessionId)
       const working = running !== undefined && record.lastTurn?.state === 'open'
       const openWork = running !== undefined && (await host.sessionOwesWork(sessionId))
       const cut = await (await host.journalReads(sessionId)).usageLimitCut().catch(() => null)
@@ -244,6 +248,7 @@ export const STRUCTURED_AGENT_SESSION_CHAT_CONTROL_METHODS = [
   }),
   defineMethod({
     name: 'agentSession.setLaunchProfile',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: AgentSessionSetLaunchProfileParams,
@@ -263,7 +268,7 @@ export const STRUCTURED_AGENT_SESSION_CHAT_CONTROL_METHODS = [
           record.provider
         )
       )
-      if (host.childAccountHome(sessionId) === undefined) {
+      if (host.reads.childAccountHome(sessionId) === undefined) {
         return { outcome: 'next_start' as const }
       }
       // Its agent stops now, or when its turn ends; the next message resumes it on the new launch.

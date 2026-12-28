@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({
   appendToNativeChatComposerDraft: vi.fn(),
   toastError: vi.fn()
 }))
-vi.mock('../drafts/native-chat-composer-draft-store', () => ({
+vi.mock('../../../store/native-chat/drafts/native-chat-composer-draft-store', () => ({
   appendToNativeChatComposerDraft: mocks.appendToNativeChatComposerDraft
 }))
 vi.mock('sonner', () => ({ toast: { error: mocks.toastError } }))

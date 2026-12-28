@@ -103,6 +103,9 @@ export type NativeChatContextMenuActions = {
   canExpandPane: boolean
   isPaneExpanded: boolean
   onToggleExpand: () => void
+  /** Local: the usage-limit row's Hand off; upstream dropped it from this menu. */
+  canContinueAgentSessionInNewSession?: boolean
+  onContinueAgentSessionInNewSession?: () => void
   onCopyAgentSessionContext: () => void
   onCopyTerminalId: () => void
   onCopyPaneId: () => void

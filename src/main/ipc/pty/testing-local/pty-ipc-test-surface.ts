@@ -1,4 +1,4 @@
-import type { PtyIpcSurface } from '../pty-host-bindings'
+import type { PtyIpcSurface } from '../../../runtime/terminal/pty/pty-host-bindings'
 import {
   handleMock,
   onMock,

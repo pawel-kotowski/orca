@@ -5,7 +5,7 @@ import type { NativeChatMessage } from '../../../../shared/native-chat/native-ch
 import { NativeChatActivityLine, type NativeChatActivityCell } from './NativeChatActivityLine'
 import { NativeChatWorkersStrip } from './NativeChatWorkersStrip'
 import { useNativeChatClaudeSubagentTranscripts } from './native-chat-claude-subagents-store'
-import { openNativeChatSubagent } from './subagents/native-chat-open-subagent'
+import { openNativeChatSubagent } from '../../lib/agent-session/navigation/native-chat-open-subagent'
 import { terminalChatBackgroundTasks } from './native-chat-terminal-background-tasks'
 import { nativeChatRunningWorkCell } from './native-chat-running-work-cells'
 import { usePublishActivityLinesHeight } from './use-publish-activity-lines-height'

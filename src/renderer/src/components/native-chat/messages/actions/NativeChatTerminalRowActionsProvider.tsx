@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { NativeChatForkContext, NativeChatForkedFromContext } from './native-chat-fork-context'
 import { NativeChatRewindContext } from './native-chat-rewind-context'
-import { useNativeChatTabOwnerWorktreeId } from '../../pane/ownership/use-native-chat-tab-owner'
+import { useNativeChatTabOwnerWorktreeId } from '../../../../lib/agent-session/tab-identity/use-native-chat-tab-owner'
 import type { NativeChatMessage } from '../../../../../../shared/native-chat/native-chat-types'
 import type { NativeChatLiveSession } from '../../session/terminal/read/native-chat-live-session-contract'
 import {

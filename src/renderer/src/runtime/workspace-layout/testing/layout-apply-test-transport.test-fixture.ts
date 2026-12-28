@@ -4,7 +4,7 @@
 //
 // Install it in a test file, before any import that reaches the RPC client:
 //   vi.mock('@/runtime/rpc/calls/runtime-rpc-call', async (importOriginal) =>
-//     (await import('@/runtime/layout-apply-test-transport.test-fixture'))
+//     (await import('@/runtime/workspace-layout/testing/layout-apply-test-transport.test-fixture'))
 //       .runtimeRpcClientWithLayoutApply(await importOriginal()))
 // and, for frames, `@/runtime/runtime-layout-client` with `runtimeLayoutClientWithTestFrames`.
 // Imports stay clear of the RPC client at runtime: a mock factory must not reach what it replaces.

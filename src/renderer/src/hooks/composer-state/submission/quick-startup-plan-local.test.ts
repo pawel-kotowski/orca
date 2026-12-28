@@ -16,6 +16,7 @@ function startup(
     settings: null,
     launchHost: { kind: 'known', platform: 'darwin', hostKind: 'local' },
     isRemote: false,
+    tabWindowsShell: undefined,
     telemetrySource: undefined,
     claudeAccountId,
     antigravityAccountId

@@ -4,7 +4,7 @@ import { AgentSessionTerminalHandoverParams } from '../../../../../../shared/rpc
 import { agentForksThroughChat } from '../../../../../../shared/agent-launch/startup/agent-resume-argv'
 import { adoptsCliConversations } from '../../../../../../shared/agent-session/view/structured-agent-cli-conversation-adoption'
 import { isNativeLocalLocation } from '../../../../../../shared/execution-host/execution-host'
-import { botOfSession } from '../../../../../bots/bot-session-tabs'
+import { botOfSession } from '../../../../../bots/chats/bot-session-tabs'
 import { recordConversationKey } from '../../../../../native-chat/conversation-adoption/structured-conversation-key'
 import {
   abandonStructuredChatTerminalHold,
@@ -165,6 +165,7 @@ async function beginForClient(
 export const STRUCTURED_AGENT_SESSION_TERMINAL_HANDOVER_METHODS = [
   defineMethod({
     name: 'agentSession.terminalHandover',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: AgentSessionTerminalHandoverParams,

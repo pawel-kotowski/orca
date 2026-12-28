@@ -7,7 +7,7 @@ import { acpStructuredLaunchPart } from '../acp/launch/acp-structured-launch-res
 import { acpStructuredAgentDefinition } from '../acp/session/acp-structured-agent-definitions'
 import { assertChatLaunchProfileAdmissible } from '../agent-launch/agent-launch-surface-factories'
 import { nextChatLaunchProfile } from '../runtime/rpc/methods/structured-sessions/conversation/structured-agent-session-chat-control'
-import { ANTIGRAVITY_LAUNCH_SPEC } from './antigravity-acp-launch-spec'
+import { ANTIGRAVITY_LAUNCH_SPEC } from './acp/antigravity-acp-launch-spec'
 import {
   antigravityChatProfileArgsRefusal,
   expandAntigravityChatProfileEnv,

@@ -15,7 +15,7 @@ import {
 import { readNativeChatTranscript } from '../../../../../main/native-chat/transcript-reader'
 import { mergeClaudeSubagents } from '../../../../../shared/native-chat/transcript/native-chat-claude-subagent-merge'
 import { NativeChatSubagentTranscripts } from './NativeChatSubagentTranscripts'
-import { openNativeChatSubagent } from './native-chat-open-subagent'
+import { openNativeChatSubagent } from '../../../lib/agent-session/navigation/native-chat-open-subagent'
 import { NativeChatSubagentSheetLayer } from './NativeChatSubagentSheetLayer'
 import { installNativeChatMessageListTestViewport } from '../viewport/virtualization/native-chat-message-list-test-viewport-local'
 import type { NativeChatLiveSession } from '../session/terminal/read/native-chat-live-session-contract'

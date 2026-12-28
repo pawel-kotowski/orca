@@ -29,7 +29,7 @@ vi.mock('@/lib/source-control/graph/git-graph-tab', () => ({
   openGitGraph: calls.openGitGraph,
   gitGraphUpdateMessage: () => 'Update Orca on host'
 }))
-vi.mock('@/components/floating-terminal/workspace/floating-workspace-panel-reveal', () => ({
+vi.mock('@/store/workspaces/floating/floating-workspace-panel-reveal', () => ({
   hideFloatingWorkspacePanel: () => {
     calls.hideFloating()
     state.floatingVisible = false
@@ -118,7 +118,7 @@ describe('opening a project Git Graph shows it', () => {
 
   it("the bot Home's Git Graph button shows it too", async () => {
     setActivityHidesWorkbench(true)
-    await openBotMainProjectGitGraph({ id: 'bot', mainProject: 'orca' })
+    await openBotMainProjectGitGraph({ id: 'bot', hostId: 'local', mainProject: 'orca' })
     expect(calls.openGitGraph).toHaveBeenCalledWith('orca::main')
     expect(activityHidesWorkbench()).toBe(false)
   })

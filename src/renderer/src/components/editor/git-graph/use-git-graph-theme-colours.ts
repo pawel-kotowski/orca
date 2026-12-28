@@ -39,7 +39,8 @@ export function useGitGraphThemeColours(): React.CSSProperties | undefined {
     // On a dark background the bright variants read better; a light theme's plain ones are its
     // darker, readable set. `plain` is the other set, for more distinct palette entries.
     const pick = (hue: Hue, plain = false): string | undefined => {
-      const brightKey = `bright${hue[0]!.toUpperCase()}${hue.slice(1)}` as const
+      const brightKey =
+        `bright${hue[0]!.toUpperCase()}${hue.slice(1)}` as `bright${Capitalize<Hue>}`
       const bright = theme[brightKey] as string | undefined
       const normal = theme[hue] as string | undefined
       return dark !== plain ? (bright ?? normal) : (normal ?? bright)

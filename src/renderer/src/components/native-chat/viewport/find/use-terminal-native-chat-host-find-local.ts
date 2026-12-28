@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { AgentType } from '../../../../../../shared/agent-status/contracts/agent-status-types'
 import type { AgentJournalRenderItem } from '../../../../../../shared/agent-session/journal/agent-session-journal-types'
 import type { NativeChatMessage } from '../../../../../../shared/native-chat/native-chat-types'
@@ -102,6 +102,17 @@ export function useTerminalNativeChatHostFind({
       )
   }, [agent, sessionId, transcriptPath, runtimeEnvironmentId, pagesByOrder])
 
+  // A failed or unanswered host count falls back to counting the drawn rows, as structured chats do.
+  const [response, setResponse] = useState<{ search: typeof search; available: boolean }>()
+  const setHostAvailable = useCallback(
+    (available: boolean) =>
+      setResponse((last) =>
+        last?.search === search && last.available === available ? last : { search, available }
+      ),
+    [search]
+  )
+  const localFallback = response?.search === search ? !response.available : false
+
   return useMemo(() => {
     if (!search) {
       return null
@@ -136,12 +147,14 @@ export function useTerminalNativeChatHostFind({
     }
     return {
       search,
+      localFallback,
+      setHostAvailable,
       // The host folds smart quotes and final sigma (terminal-chat-transcript-find-local.ts).
-      foldSearchVariants: true,
+      foldSearchVariants: localFallback ? ('turkish-i' as const) : true,
       items,
       liveItems: items,
       openAt,
       returnToLive: () => latest.current.returnToLive?.()
     }
-  }, [search, items])
+  }, [search, items, localFallback, setHostAvailable])
 }

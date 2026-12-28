@@ -17,7 +17,12 @@ describe('tool sentence rows (local)', () => {
     ['Grep', { pattern: 'TODO', path: '/repo' }, 'TODO'],
     ['Bash', { command: 'pnpm test' }, 'pnpm test']
   ])('draws a %s step quieter than the agent’s own words', (name, input, target) => {
-    render(<NativeChatToolLine block={{ type: 'tool-call', name, input, state: 'completed' }} />)
+    render(
+      <NativeChatToolLine
+        block={{ type: 'tool-call', name, input, state: 'completed' }}
+        hasDiffRow={false}
+      />
+    )
     expect(screen.getByText(target, { selector: 'span:not(.sr-only)' })).toHaveClass(
       'text-chat-foreground-faint'
     )
@@ -33,6 +38,7 @@ describe('tool sentence rows (local)', () => {
           state: 'completed'
         }}
         result={{ type: 'tool-result', output: 'all passed' }}
+        hasDiffRow={false}
       />
     )
     expect(screen.getByRole('button')).toHaveTextContent('Run the suite')
@@ -53,6 +59,7 @@ describe('tool sentence rows (local)', () => {
           state: 'completed'
         }}
         result={{ type: 'tool-result', output: '{}' }}
+        hasDiffRow={false}
       />
     )
     fireEvent.click(screen.getByRole('button'))

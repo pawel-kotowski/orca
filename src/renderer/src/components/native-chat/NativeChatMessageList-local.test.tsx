@@ -9,12 +9,14 @@ import type {
   AgentJournalItemBody,
   AgentJournalRenderItem
 } from '../../../../shared/agent-session/journal/agent-session-journal-types'
-import { projectStructuredQuestionMessages } from '../../../../shared/native-chat/transcript/messages/structured-agent-question-projection'
+import { createStructuredQuestionProjection } from '../../../../shared/native-chat/transcript/messages/structured-agent-question-projection'
 import { NativeChatMessageList } from './NativeChatMessageList'
 import { installNativeChatMessageListTestViewport } from './viewport/virtualization/native-chat-message-list-test-viewport-local'
 import type { NativeChatLiveSession } from './session/terminal/read/native-chat-live-session-contract'
 
 // Moved from the live-reasoning suite upstream retired (#41617).
+
+const { messages: projectStructuredQuestionMessages } = createStructuredQuestionProjection()
 
 function item(
   itemId: string,

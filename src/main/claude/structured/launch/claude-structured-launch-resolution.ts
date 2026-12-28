@@ -166,7 +166,8 @@ export function claudeStructuredLaunchPart(
     )
     const launchArgs = await deps.resolveLaunchArgs()
     const profile = await chatProfile.claudeChatLaunchProfileParts(
-      deps.launchProfile?.(record.sessionId)
+      deps.launchProfile?.(record.sessionId),
+      claudeChildHomePath(sources)
     )
     const flags = await launchFlags
     const { thinkingDisplayArgs, visuals, promptSuggestions, refused } = flags

@@ -58,7 +58,7 @@ export function claudeChatProfileArgsRefusal(args: readonly string[]): string | 
     }
   }
   try {
-    claudeStructuredLaunchArgs(withoutToolLists(args).rest)
+    claudeStructuredLaunchArgs(withoutToolLists(args).rest, undefined)
   } catch (error) {
     return error instanceof Error ? error.message : String(error)
   }
@@ -117,13 +117,14 @@ function withoutToolLists(args: readonly string[]): {
 /** The profile's parts for one start; its system prompt file is read now, so a rewrite applies. */
 export async function claudeChatLaunchProfileParts(
   profile: ChatLaunchProfile | null | undefined,
+  homePath: string | undefined,
   readText: (path: string) => Promise<string> = (path) => readFile(path, 'utf8')
 ): Promise<ClaudeChatLaunchProfileParts> {
   if (!profile) {
     return EMPTY
   }
   const { rest, lists } = withoutToolLists(profile.args ?? [])
-  const parsed = claudeStructuredLaunchArgs(rest)
+  const parsed = claudeStructuredLaunchArgs(rest, homePath)
   const prompt = profile.appendSystemPromptFile
     ? (await readText(profile.appendSystemPromptFile)).trim()
     : ''

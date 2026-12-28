@@ -19,7 +19,7 @@ import {
   withClaudeProfileTerminalEnv
 } from './profiles/routing/claude-profile-terminal-env'
 
-vi.mock('../startup/shell-environment/login-shell-environment', () => ({
+vi.mock('../shell-environment/login-shell-environment', () => ({
   resolveLoginShellEnvironment: () => Promise.resolve({})
 }))
 

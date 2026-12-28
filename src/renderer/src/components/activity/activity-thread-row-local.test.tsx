@@ -10,7 +10,7 @@ import { ActivityThreadRow } from './thread-list/activity-thread-row'
 import type { AgentPaneThread } from './threads/activity-thread-types'
 import { makeRepo, makeTab, makeWorktree } from './development/activity-test-fixtures-local'
 
-globalThis.IS_REACT_ACT_ENVIRONMENT = true
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 
 // Local-only: an Inbox card's one corner slot, a bell while unread and an X once seen (6d1e5ffd23).
 

@@ -1,7 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { useAppStore } from '@/store'
 import { openWorkspaceTabId } from '@/lib/open-workspace-tab'
-import { hideFloatingWorkspacePanel } from '@/components/floating-terminal/workspace/floating-workspace-panel-reveal'
+import { hideFloatingWorkspacePanel } from '@/store/workspaces/floating/floating-workspace-panel-reveal'
 import { selectFloatingWorkspacePanelVisible } from '@/store/workspaces/floating/floating-workspace-panel-selector'
 
 // Why: in the activity view the main area can step aside, like the floating workspace hides:

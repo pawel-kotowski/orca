@@ -22,10 +22,10 @@ vi.mock('../credentials/credential-file-io', () => ({
 vi.mock('../../shared/app-lifecycle/app-environment', () => ({
   getAppEnvironment: () => ({ getPath: () => mocks.home })
 }))
-vi.mock('./native-credential-backend', () => ({
+vi.mock('./credentials/native-credential-backend', () => ({
   isAntigravityFileStorageHost: () => false
 }))
-vi.mock('./native-account-host', () => ({
+vi.mock('./accounts/native-account-host', () => ({
   getAntigravityAccountVaultPath: () => '/tmp/vault',
   getAntigravityAccountService: async () => ({
     readSelection: async () => ({
@@ -38,7 +38,7 @@ vi.mock('./native-account-host', () => ({
   })
 }))
 
-import { prepareAntigravityAccountForLaunch } from './native-account-launch'
+import { prepareAntigravityAccountForLaunch } from './accounts/native-account-launch'
 
 beforeEach(() => {
   mocks.exists = true

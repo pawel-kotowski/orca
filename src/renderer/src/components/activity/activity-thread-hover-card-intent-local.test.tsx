@@ -11,7 +11,7 @@ import {
   ACTIVITY_HOVER_CARD_REST_MS
 } from './thread-preview/activity-thread-hover-card-intent'
 
-globalThis.IS_REACT_ACT_ENVIRONMENT = true
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 
 // Local-only: a card whose right half has its own job opens its chat from the left half only
 // (a0774308f4).

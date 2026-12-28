@@ -9,7 +9,7 @@ import type {
   ProviderRateLimits,
   RateLimitWindow
 } from '../../../../shared/agent-usage/rate-limits/rate-limit-types'
-import { formatRateLimitWindowChipLabel } from '../../../../shared/agent-usage/rate-limits/rate-limit-window-label'
+import { formatRateLimitWindowChipLabel } from '../status-bar/usage/rate-limit-window-localized-label'
 import { clampUsedPercent } from '../../../../shared/agent-usage/display/usage-percentage-display'
 import { NativeChatMeter } from './native-chat-meter'
 import {

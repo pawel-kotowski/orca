@@ -108,7 +108,7 @@ export const NATIVE_CHAT_METHODS = [
     handler: async (params, { runtime, signal }) => {
       const { agent, sessionId, transcriptPath, ...input } = params
       const path = nativeChatTranscriptPathOnExecutionHost(
-        runtime.getAgentProviderSessionRows(),
+        runtime.parts.agents.getAgentProviderSessionRows(),
         sessionId,
         transcriptPath
       )
@@ -128,7 +128,7 @@ export const NATIVE_CHAT_METHODS = [
     handler: async (params, { runtime }) =>
       readNativeChatClaudeSubagents(params, (sessionId, requested) =>
         nativeChatTranscriptPathOnExecutionHost(
-          runtime.getAgentProviderSessionRows(),
+          runtime.parts.agents.getAgentProviderSessionRows(),
           sessionId,
           requested
         )
@@ -143,7 +143,7 @@ export const NATIVE_CHAT_METHODS = [
     handler: async (params, { runtime }) =>
       forkNativeChatClaudeTranscript(params, (sessionId, requested) =>
         nativeChatTranscriptPathOnExecutionHost(
-          runtime.getAgentProviderSessionRows(),
+          runtime.parts.agents.getAgentProviderSessionRows(),
           sessionId,
           requested
         )
@@ -156,7 +156,9 @@ export const NATIVE_CHAT_METHODS = [
     callers: { phone: 'execution-host', teammate: 'refused' },
     params: NativeChatClaudeSessionLogin,
     handler: async (params, { runtime }) =>
-      readClaudeSessionLogin(params, { rows: () => runtime.getAgentProviderSessionRows() })
+      readClaudeSessionLogin(params, {
+        rows: () => runtime.parts.agents.getAgentProviderSessionRows()
+      })
   }),
   defineMethod({
     name: 'nativeChat.claudeLogins',

@@ -12,7 +12,7 @@ import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { NativeChatRemoteAccountSwitch } from './native-chat-account-switch'
 import { queueClaudeRestartsAtTurnEnd } from './native-chat-account-restart-at-turn-end'
 
-globalThis.IS_REACT_ACT_ENVIRONMENT = true
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 
 const ROBOTEC = '/home/p/.claude'
 const PERSONAL = '/home/p/.claude-logins/personal'

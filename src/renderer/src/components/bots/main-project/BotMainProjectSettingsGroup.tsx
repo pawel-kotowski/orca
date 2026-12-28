@@ -15,7 +15,7 @@ import { useAppStore } from '@/store'
 import type { Bot } from '../../../../../shared/bot-types'
 import type { BotUpdateParams } from '../../../../../shared/rpc-contract/bots-params'
 import { SettingsInsetGroup, SettingsInsetRow } from '../settings-view/BotSettingsRows'
-import { setBotSettingsPlace, useBotSettingsPlace } from '../settings-view/bot-settings-place'
+import { setBotSettingsPlace, useBotSettingsPlace } from '../../../lib/bots/settings/bot-settings-place'
 import { botMainProject, botMainProjectChoices } from './bot-main-project-local'
 
 const NONE = '__none__'
@@ -39,7 +39,7 @@ export function BotMainProjectSettingsGroup({
   const current = botMainProject(bot, repos)
   const title = t('local.bots.mainProject.title', 'Main project')
   // The Home's Git Graph button, with no main project yet, lands here with the picker open.
-  const place = useBotSettingsPlace('panel', bot.id)
+  const place = useBotSettingsPlace('panel', bot)
   const focus = place?.focus === 'main-project'
   const [open, setOpen] = useState(false)
   const rowRef = useRef<HTMLDivElement | null>(null)

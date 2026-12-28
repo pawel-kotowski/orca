@@ -6,7 +6,7 @@ import { listClaudeProjectSessions } from '../claude/claude-project-sessions'
 import { readNativeChatClaudeSubagents } from '../native-chat/native-chat-claude-subagents-read'
 import { forkNativeChatClaudeTranscript } from '../native-chat/native-chat-claude-terminal-fork'
 import { readClaudeSessionEffortSettings } from '../claude/claude-session-effort'
-import { claudeSessionRecordDirs } from './pty/host-env/live-claude-session-holder'
+import { claudeSessionRecordDirs } from '../pty/host-env/live-claude-session-holder'
 import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
 import { readClaudeSessionLogin } from '../claude-accounts/session-login/claude-session-login-read'
 

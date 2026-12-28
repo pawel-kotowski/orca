@@ -6,7 +6,7 @@ import { resolveEditorOpenTargetGroupId } from '@/store/slices/editor/tabs/edito
 import {
   getEditorViewLanguage,
   getMarkdownViewModes
-} from '@/components/editor/view-mode/markdown-preview-controls'
+} from '@/lib/editor/view-state/markdown-view-modes'
 import { resolveCodeTarget } from './code-target-group'
 import { rememberStageTab } from './code-stage-tabs'
 import { describeBackgroundTab } from './code-fit-report'

@@ -13,7 +13,7 @@ import {
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import type { AgentType } from '../../../../../shared/agent-status/contracts/agent-status-types'
-import { appendToNativeChatComposerDraft } from '../drafts/native-chat-composer-draft-store'
+import { appendToNativeChatComposerDraft } from '../../../store/native-chat/drafts/native-chat-composer-draft-store'
 import type { StructuredAgentSessionQueuedMessagesController } from './use-structured-agent-session-queued-messages'
 import type { NativeChatMessage } from '../../../../../shared/native-chat/native-chat-types'
 import {

@@ -5,7 +5,7 @@ import { useWorkerAutoClose } from '@/runtime/agent-orchestration/worker-auto-cl
 import { useTranslate } from '@/i18n/use-translate'
 import { PaneTopBanner } from '../../terminal-pane/appearance/pane-top-banner/PaneTopWarningBanner'
 import { workerAutoCloseBannerProps } from '../../terminal-pane/worker-lifetime/worker-auto-close-banner'
-import { useNativeChatTabOwnerWorktreeId } from '../pane/ownership/use-native-chat-tab-owner'
+import { useNativeChatTabOwnerWorktreeId } from '../../../lib/agent-session/tab-identity/use-native-chat-tab-owner'
 
 /** A temporary orchestration worker's terminal, in Chat UI: when it closes, with Keep open.
  *  The pane's own banner (WorkerAutoCloseBanner) sits under the chat's cover, so this shows

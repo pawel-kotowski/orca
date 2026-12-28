@@ -49,7 +49,7 @@ export type ClosedChatTakeoverHost = {
     }
   }
   serialize: <T>(sessionId: string, run: () => Promise<T>) => Promise<T>
-  childAccountHome: (sessionId: string) => unknown
+  reads: { childAccountHome: (sessionId: string) => unknown }
   sessionStarting: (sessionId: string) => boolean
 }
 
@@ -107,7 +107,7 @@ export async function takeOverClosedChatConversation(
       local: isNativeLocalLocation(record.location),
       tabOpen: host.deps.store.isSessionTabVisible?.(ownerId) ?? true,
       agentRunning:
-        host.childAccountHome(ownerId) !== undefined ||
+        host.reads.childAccountHome(ownerId) !== undefined ||
         host.sessionStarting(ownerId) ||
         record.lease.claimStatus === 'live'
     })

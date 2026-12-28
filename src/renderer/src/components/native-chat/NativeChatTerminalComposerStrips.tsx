@@ -8,7 +8,7 @@ import { useTerminalChatWorkerApprovalParty } from './worker-approvals/use-termi
 import { NativeChatThreadGoalBanner } from './session/goals/NativeChatThreadGoalBanner'
 import { terminalChatThreadGoal } from './session/goals/terminal-chat-thread-goal'
 import { NativeChatTerminalWorkerLifetimeStrip } from './worker-lifetime/NativeChatTerminalWorkerLifetimeStrip'
-import type { NativeChatComposerHandle } from './composer/native-chat-composer-types'
+import type { NativeChatComposerHandle } from '@/store/native-chat/mounted-composers/native-chat-composer-handle'
 import type { NativeChatMessage } from '../../../../shared/native-chat/native-chat-types'
 import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 

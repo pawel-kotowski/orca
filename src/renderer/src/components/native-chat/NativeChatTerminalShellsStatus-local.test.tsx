@@ -5,14 +5,14 @@ import '@testing-library/jest-dom/vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('./subagents/native-chat-open-subagent', () => ({ openNativeChatSubagent: vi.fn() }))
+vi.mock('../../lib/agent-session/navigation/native-chat-open-subagent', () => ({ openNativeChatSubagent: vi.fn() }))
 import { useAppStore } from '@/store'
 import type { NativeChatMessage } from '../../../../shared/native-chat/native-chat-types'
 import type { NativeChatSubagentTranscript } from '../../../../shared/native-chat/native-chat-subagent-transcripts'
 import { NativeChatTerminalShellsStatus } from './NativeChatTerminalShellsStatus'
 import { publishNativeChatClaudeSubagents } from './native-chat-claude-subagents-store'
 import { terminalChatBackgroundTasks } from './native-chat-terminal-background-tasks'
-import { openNativeChatSubagent } from './subagents/native-chat-open-subagent'
+import { openNativeChatSubagent } from '../../lib/agent-session/navigation/native-chat-open-subagent'
 import { acceptedAgentStatuses } from '@/store/slices/agent-status/status-ownership/accepted-agent-statuses'
 import { makeAgentStatusEntry } from '@/runtime/sync-runtime-graph/testing/sync-runtime-graph-test-harness'
 

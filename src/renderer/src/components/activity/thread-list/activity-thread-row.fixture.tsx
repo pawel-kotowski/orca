@@ -195,7 +195,6 @@ function openCardWithPorts(expanded: boolean) {
           onSelect={() => {}}
           onJump={() => {}}
           onMarkRead={() => {}}
-          onMarkUnread={() => {}}
         />
       </div>
     )

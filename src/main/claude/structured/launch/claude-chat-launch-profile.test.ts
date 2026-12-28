@@ -25,6 +25,7 @@ describe('claude chat launch profile', () => {
         appendSystemPromptFile: '/state/system.md',
         claudeConfigDir: '/home/me/.claude-logins/backup'
       },
+      undefined,
       async (path) => `prompt from ${path}\n`
     )
     expect(parts.extraArgs).toEqual({

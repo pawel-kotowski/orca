@@ -58,24 +58,21 @@ async function createRuntime(rows: AgentStatusIpcPayload[]): Promise<OrcaRuntime
   const runtime = new OrcaRuntimeService(store as never, undefined, {
     getAgentStatusSnapshot: () => rows
   })
-  const internals = runtime as unknown as {
-    resolveTerminalWorkspaceLaunchScope: (selector: string) => Promise<unknown>
-  }
-  vi.spyOn(internals, 'resolveTerminalWorkspaceLaunchScope').mockResolvedValue({
+  vi.spyOn(runtime.parts.catalog, 'resolveTerminalWorkspaceLaunchScope').mockResolvedValue({
     id: WORKTREE_ID,
     path: REPO.path,
     connectionId: null,
     repo: REPO,
     folderWorkspace: null
   })
-  runtime.setPtyController({
+  runtime.parts.ptyHost.setPtyController({
     // Main owns the layout: a terminal reaches its pane only through the PTY host's binding commit.
     spawn: committingSpawn(runtime, vi.fn().mockResolvedValue({ id: PTY_ID })),
     write: () => true,
     kill: () => true,
     getForegroundProcess: async () => null
   })
-  await runtime.createTerminal(`id:${WORKTREE_ID}`, {
+  await runtime.parts.launches.createTerminal(`id:${WORKTREE_ID}`, {
     tabId: TAB_ID,
     leafId: LEAF_ID,
     launchAgent: 'claude',
@@ -87,7 +84,7 @@ async function createRuntime(rows: AgentStatusIpcPayload[]): Promise<OrcaRuntime
 async function publishedStatus(
   runtime: OrcaRuntimeService
 ): Promise<Record<string, unknown> | undefined> {
-  const result = await runtime.listMobileSessionTabs(`id:${WORKTREE_ID}`)
+  const result = await runtime.parts.tabs.listMobileSessionTabs(`id:${WORKTREE_ID}`)
   const tab = result.tabs[0]
   return tab?.type === 'terminal'
     ? (tab.agentStatus as unknown as Record<string, unknown> | undefined)
@@ -107,7 +104,7 @@ describe('mobile session tabs: an agent held open by its own background work', (
   it('stays monitoring under the idle title Claude paints just after its Stop hook', async () => {
     const runtime = await createRuntime([monitoringStopRow(T0)])
     vi.setSystemTime(T0 + 1_500)
-    runtime.onPtyData(PTY_ID, CLAUDE_IDLE_TITLE, T0 + 1_500)
+    runtime.parts.ingestion.onPtyData(PTY_ID, CLAUDE_IDLE_TITLE, T0 + 1_500)
 
     vi.setSystemTime(T0 + 2_000)
     expect(await publishedStatus(runtime)).toEqual(
@@ -118,7 +115,7 @@ describe('mobile session tabs: an agent held open by its own background work', (
   it('stays monitoring after half an hour without a hook', async () => {
     const runtime = await createRuntime([monitoringStopRow(T0)])
     vi.setSystemTime(T0 + 1_500)
-    runtime.onPtyData(PTY_ID, CLAUDE_IDLE_TITLE, T0 + 1_500)
+    runtime.parts.ingestion.onPtyData(PTY_ID, CLAUDE_IDLE_TITLE, T0 + 1_500)
 
     vi.setSystemTime(T0 + 40 * MINUTE)
     expect(await publishedStatus(runtime)).toEqual(
@@ -129,7 +126,7 @@ describe('mobile session tabs: an agent held open by its own background work', (
   it('ends with the monitoring window', async () => {
     const runtime = await createRuntime([monitoringStopRow(T0)])
     vi.setSystemTime(T0 + 1_500)
-    runtime.onPtyData(PTY_ID, CLAUDE_IDLE_TITLE, T0 + 1_500)
+    runtime.parts.ingestion.onPtyData(PTY_ID, CLAUDE_IDLE_TITLE, T0 + 1_500)
 
     vi.setSystemTime(T0 + 25 * 60 * MINUTE)
     expect(await publishedStatus(runtime)).not.toEqual(
@@ -140,7 +137,7 @@ describe('mobile session tabs: an agent held open by its own background work', (
   it('ends when the agent exits to its shell', async () => {
     const runtime = await createRuntime([monitoringStopRow(T0)])
     vi.setSystemTime(T0 + 5 * MINUTE)
-    runtime.onPtyData(PTY_ID, '\x1b]0;zsh\x07', T0 + 5 * MINUTE)
+    runtime.parts.ingestion.onPtyData(PTY_ID, '\x1b]0;zsh\x07', T0 + 5 * MINUTE)
 
     vi.setSystemTime(T0 + 6 * MINUTE)
     expect(await publishedStatus(runtime)).not.toEqual(

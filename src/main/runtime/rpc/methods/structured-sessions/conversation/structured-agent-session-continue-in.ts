@@ -47,6 +47,7 @@ export function continueInRefusal(
 
 export const STRUCTURED_AGENT_SESSION_CONTINUE_IN_METHOD = defineMethod({
   name: 'agentSession.continueIn',
+  callers: { phone: 'refused', teammate: 'refused' },
   permission: 'workspace',
   share: 'not-shared',
   params: AgentSessionContinueInParams,

@@ -25,7 +25,7 @@ import {
 } from './activity-chat-preview-host'
 import type { AgentPaneThread } from './threads/activity-thread-types'
 
-globalThis.IS_REACT_ACT_ENVIRONMENT = true
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 
 function show(paneKey: string): void {
   act(() =>

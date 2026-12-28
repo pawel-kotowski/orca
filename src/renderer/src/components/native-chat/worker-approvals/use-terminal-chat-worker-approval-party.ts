@@ -1,5 +1,5 @@
 import { useTerminalCrewIdentity } from './use-terminal-crew-identity-local'
-import { useNativeChatTabOwnerWorktreeId } from '../pane/ownership/use-native-chat-tab-owner'
+import { useNativeChatTabOwnerWorktreeId } from '../../../lib/agent-session/tab-identity/use-native-chat-tab-owner'
 import { useNativeChatPanePtyId } from '../usage/terminal/use-native-chat-terminal-usage-limit-continue'
 import { isWorkerApprovalsTerminalParty } from '../../../../../shared/orchestration/worker-approvals-party'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'

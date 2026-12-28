@@ -45,7 +45,7 @@ export function terminalChatFindRows(
       itemId: message.id,
       sequence: sequence!,
       // Smart quotes and final sigma fold as upstream's Find does (#61140).
-      text: findFoldedText(nativeChatFindText(source), true)
+      text: findFoldedText(nativeChatFindText(source, message.drawnMarkdown !== undefined), true)
     })
   }
   return rows.sort((a, b) => a.sequence - b.sequence)

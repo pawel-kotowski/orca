@@ -5,6 +5,7 @@ import { claudeConfigDirEnv } from '../../claude-accounts/session-login/claude-h
 import { claudeStateFileAsync } from '../../claude-accounts/sign-in/claude-account-folder'
 import type { AgentHookServer } from '../server/agent-hook-server'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
+import type { RuntimeParts } from '../../runtime/parts/runtime-part-list'
 import { antigravityIdleCompactionLimitSpent } from './idle-compaction-account-limit'
 import { resolveAntigravityTranscriptPath } from './idle-compaction-antigravity-facts-local'
 import { readIdleCompactionSessionFacts } from './idle-compaction-session-facts'
@@ -13,11 +14,8 @@ import { IDLE_COMPACTION_MIN_TOKENS, IdleCompactionScheduler } from './idle-comp
 
 type IdleCompactionRuntime = Pick<
   OrcaRuntimeService,
-  | 'getTerminalHandleForPaneKey'
-  | 'readTerminalMailHold'
-  | 'sendTerminalAgentPrompt'
-  | 'getUsageRateLimits'
->
+  'getTerminalHandleForPaneKey' | 'getUsageRateLimits'
+> & { readonly parts: Pick<RuntimeParts, 'mail' | 'input'> }
 
 async function readJson(path: string): Promise<Record<string, unknown> | null> {
   try {
@@ -112,14 +110,14 @@ export function installIdleCompaction(
       if (!runtime) {
         return 'no_runtime'
       }
-      return runtime.readTerminalMailHold(handle)?.kind ?? null
+      return runtime.parts.mail.readTerminalMailHold(handle)?.kind ?? null
     },
     sendCompact: async (handle) => {
       const runtime = getRuntime()
       if (!runtime) {
         throw new Error('no_runtime')
       }
-      const sent = await runtime.sendTerminalAgentPrompt(handle, '/compact', {
+      const sent = await runtime.parts.input.sendTerminalAgentPrompt(handle, '/compact', {
         inputKind: 'driving',
         acceptQueued: true,
         observationTimeoutMs: 0,

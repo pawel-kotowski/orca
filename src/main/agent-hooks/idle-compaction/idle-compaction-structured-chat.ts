@@ -6,7 +6,7 @@ import { agentSessionConversationCommandFields } from '../../../shared/agent-ses
 import { structuredAgentSessionPayloadFingerprint } from '../../../shared/agent-session/lifecycle/operations/structured-agent-session-mutation'
 import { getStructuredAgentSessionHost } from '../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import { structuredAgentSessionProviderSessionMetadata } from '../../native-chat/agent-session-wire/publication/history/structured-agent-session-history-result'
-import { isBotGroupMemberSession } from '../../../shared/bots/bot-group'
+import { isBotGroupMemberSession } from '../../../shared/bots/groups/bot-group'
 import { structuredChatTerminalHold } from '../../runtime/agent-session/ownership/structured-chat-terminal-holds'
 import { resolveSessionFilePath } from '../../native-chat/session-file-resolver'
 import { mintAgentSessionOperationId } from '../../runtime/orchestration/mailbox/structured-pointer/structured-pointer-operation-id'

@@ -211,6 +211,7 @@ export function NativeChatToolRun({
         <NativeChatToolLine
           block={soleCall.call}
           result={soleCall.result}
+          hasDiffRow={false}
           disclosureKey={disclosureId === undefined ? undefined : `sole:${disclosureId}`}
         />
         <NativeChatImageAttachments

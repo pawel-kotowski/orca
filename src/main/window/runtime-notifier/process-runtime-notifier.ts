@@ -189,7 +189,7 @@ export function ensureProcessRuntimeNotifier(
     agentShow: (request) => {
       const mainWin = targets.resolveLiveWindow(MAIN_WINDOW_KEY)
       return mainWin
-        ? requestAgentShowFromRenderer(mainWin, request)
+        ? requestAgentShowFromRenderer(mainWin, request, state.windows.replySource)
         : Promise.reject(new Error('renderer_unavailable'))
     },
     captureWindowPng: () => {

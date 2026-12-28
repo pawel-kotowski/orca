@@ -5,7 +5,7 @@ type RemovalRuntimePrototype = {
   removeManagedWorktree: (
     selector: string,
     options?: RemoveManagedWorktreeOptions
-  ) => Promise<RemoveWorktreeResult>
+  ) => Promise<RemoveWorktreeResult & { warning?: string }>
 }
 
 /** Await background deletion like current clients so assertions see final state; callers may still pass false. */

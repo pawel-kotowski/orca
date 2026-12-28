@@ -120,10 +120,10 @@ import {
 } from '../../browser/installation/runtime-browser-commands-factory'
 import { setRuntimeDesktopSurface } from '../runtime-desktop-surface'
 import { setRuntimeTerminalUnavailableCause } from '../../terminal/launch/native-terminal-availability'
-import { OrcaRuntimeService as runtimeMockOrcaRuntimeService } from '../../orca-runtime'
 
 import * as worktreeChangeInvalidators from '../../../workspaces/catalog/worktree-change-invalidators'
 import { awaitBackgroundRemovalsInRuntimeTests } from '../../workspaces/removal/orca-runtime-background-removal-test-support'
+import { RuntimeWorkspacesPart } from '../../workspaces/runtime-workspaces-part'
 import {
   _resetPendingWorktreeRemovalsForTests,
   _settlePendingWorktreeRemovalsForTests
@@ -131,7 +131,7 @@ import {
 import { _resetCanonicalRepoKeyCacheForTests } from '../../../git/repositories/canonical-repo-key'
 import { setWorktreeRemovalRecordsDirectory } from '../../../workspaces/removal/worktree-removal-table'
 
-awaitBackgroundRemovalsInRuntimeTests(runtimeMockOrcaRuntimeService.prototype)
+awaitBackgroundRemovalsInRuntimeTests(RuntimeWorkspacesPart.prototype)
 
 function resetRuntimeTestMocks(): void {
   _resetCanonicalRepoKeyCacheForTests()

@@ -52,7 +52,7 @@ const removeWorktreeLinkedPathsMock: ReturnType<typeof vi.fn> = vi.hoisted(() =>
 const findExistingWorktreeSymlinkPathsMock: TestMock = vi.hoisted(() => vi.fn())
 const resolveLocalGitUsernameMock: TestMock = vi.hoisted(() => vi.fn(async () => ''))
 
-vi.mock('../../ipc/worktrees/linked-paths/worktree-symlinks', () => ({
+vi.mock('../../workspaces/linked-paths/worktree-symlinks', () => ({
   createWorktreeCopiedPaths: vi.fn(),
   createWorktreeLinkedPaths: vi.fn(),
   createWorktreeSharedPaths: vi.fn(),
@@ -84,7 +84,7 @@ export function acknowledgeAgentPromptSubmit(
   data: string
 ): void {
   if (data === '\r') {
-    runtime.onPtyData(ptyId, '\x1b]0;Codex working\x07', Date.now())
+    runtime.parts.ingestion.onPtyData(ptyId, '\x1b]0;Codex working\x07', Date.now())
   }
 }
 
@@ -333,7 +333,7 @@ vi.mock('../../workspace-hooks/effective-hook-config', () => ({
   getEffectiveSetupRunPolicy: vi.fn().mockReturnValue('auto')
 }))
 
-vi.mock('../../ipc/worktrees/paths/worktree-logic', async (importOriginal) => {
+vi.mock('../../workspaces/paths/worktree-logic', async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>
   return {
     ...actual,
@@ -342,17 +342,17 @@ vi.mock('../../ipc/worktrees/paths/worktree-logic', async (importOriginal) => {
   }
 })
 
-vi.mock('../../ipc/filesystem/access/filesystem-auth', () => ({
+vi.mock('../../filesystem/access/filesystem-auth', () => ({
   resolveAuthorizedPath: vi.fn(async (pathValue: string) => pathValue)
 }))
 
-vi.mock('../../ipc/worktrees/removal/registered-worktree-roots-cache', () => ({
+vi.mock('../../workspaces/authorized-roots/registered-worktree-roots-cache', () => ({
   invalidateAuthorizedRootsCache: invalidateAuthorizedRootsCacheMock,
   getRegisteredWorktreeRootsRevision: () => 0,
   registerWorktreeRootsForRepo: vi.fn()
 }))
 
-vi.mock('../../ipc/worktrees/removal/registered-worktree-roots-scoped-invalidation', () => ({
+vi.mock('../../workspaces/authorized-roots/registered-worktree-roots-scoped-invalidation', () => ({
   invalidateAuthorizedRootsCacheForRepo: invalidateAuthorizedRootsCacheMock
 }))
 

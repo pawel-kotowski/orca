@@ -10,7 +10,8 @@ import { isFolderRepo } from '../../../../../shared/repository/repo-kind'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import type { Worktree } from '../../../../../shared/worktree/types'
 import type { Bot } from '../../../../../shared/bot-types'
-import { setBotSettingsPlace } from '../settings-view/bot-settings-place'
+import { botSettingsKey, setBotSettingsPlace } from '../../../lib/bots/settings/bot-settings-place'
+import type { BotRef } from '@/lib/bot-hosts'
 
 /** Projects a bot's main project can be: Git projects only, since a plain folder has no graph. */
 export function botMainProjectChoices(repos: readonly Repo[]): Repo[] {
@@ -35,14 +36,14 @@ export function botMainProjectWorkspace(
 }
 
 /** Opens the bot's settings in its panel with the Main project picker open. */
-export function openBotMainProjectSetting(bot: Pick<Bot, 'id'>): void {
-  setBotSettingsPlace('panel', { botId: bot.id, page: null, focus: 'main-project' })
+export function openBotMainProjectSetting(bot: BotRef): void {
+  setBotSettingsPlace('panel', { botKey: botSettingsKey(bot), page: null, focus: 'main-project' })
   useAppStore.getState().setRightSidebarTab('bot-activity')
 }
 
 /** Shows the project's workspace and opens its Git Graph there; without a main project, its setting. */
 export async function openBotMainProjectGitGraph(
-  bot: Pick<Bot, 'id' | 'mainProject'>
+  bot: BotRef & Pick<Bot, 'mainProject'>
 ): Promise<void> {
   const state = useAppStore.getState()
   const repo = botMainProject(bot, state.repos)

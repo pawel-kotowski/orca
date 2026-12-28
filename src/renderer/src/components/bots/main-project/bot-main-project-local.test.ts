@@ -26,7 +26,10 @@ vi.mock('@/lib/source-control/graph/git-graph-tab', () => ({
   openGitGraph: calls.openGitGraph,
   gitGraphUpdateMessage: () => 'Update Orca on host'
 }))
-vi.mock('../settings-view/bot-settings-place', () => ({ setBotSettingsPlace: calls.place }))
+vi.mock('../../../lib/bots/settings/bot-settings-place', () => ({
+  setBotSettingsPlace: calls.place,
+  botSettingsKey: (bot: { id: string }) => bot.id
+}))
 vi.mock('sonner', () => ({ toast: { error: calls.toastError } }))
 
 import {
@@ -70,16 +73,16 @@ describe('bot main project', () => {
   })
 
   it('shows the main checkout and opens its Git Graph', async () => {
-    await openBotMainProjectGitGraph({ id: 'b1', mainProject: 'mac' })
+    await openBotMainProjectGitGraph({ id: 'b1', hostId: 'local', mainProject: 'mac' })
     expect(calls.activate).toHaveBeenCalledWith('mac::main')
     expect(calls.openGitGraph).toHaveBeenCalledWith('mac::main')
     expect(calls.place).not.toHaveBeenCalled()
   })
 
   it('without a main project opens the setting with its picker open', async () => {
-    await openBotMainProjectGitGraph({ id: 'b1' })
+    await openBotMainProjectGitGraph({ id: 'b1', hostId: 'local' })
     expect(calls.place).toHaveBeenCalledWith('panel', {
-      botId: 'b1',
+      botKey: 'b1',
       page: null,
       focus: 'main-project'
     })
@@ -89,11 +92,11 @@ describe('bot main project', () => {
 
   it('says so when the project has no workspace, and when the graph cannot open', async () => {
     state.worktreesByRepo = {}
-    await openBotMainProjectGitGraph({ id: 'b1', mainProject: 'mac' })
+    await openBotMainProjectGitGraph({ id: 'b1', hostId: 'local', mainProject: 'mac' })
     expect(calls.toastError).toHaveBeenCalledWith('mac has no workspace open in Orca')
     state.worktreesByRepo = { mac: [worktree('mac::main', true)] }
     calls.openGitGraph.mockResolvedValueOnce(false)
-    await openBotMainProjectGitGraph({ id: 'b1', mainProject: 'mac' })
+    await openBotMainProjectGitGraph({ id: 'b1', hostId: 'local', mainProject: 'mac' })
     expect(calls.toastError).toHaveBeenLastCalledWith('Update Orca on host')
   })
 })

@@ -9,7 +9,7 @@ vi.mock('../../../../store/index', () => {
   const state = { activeWorktreeId: null, activeWorkspaceExecutionHostId: null }
   return { useAppStore: { getState: () => state } }
 })
-vi.mock('../../pane/ownership/native-chat-tab-owner', () => ({
+vi.mock('../../../../lib/agent-session/tab-identity/native-chat-tab-owner', () => ({
   findNativeChatTabOwnerWorktreeId: () => 'wt-terminal'
 }))
 vi.mock('../../../right-sidebar/ai-vault/scope/ai-vault-panel-workspace', () => ({

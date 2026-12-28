@@ -50,7 +50,7 @@ describe('workerApprovalMailboxes', () => {
   it("streams a terminal coordinator's worker approval with its worker", () => {
     const { db, deps, run, assign, handles } = fixture()
     const dispatch = assign('term_worker')
-    db.insertMessage({
+    db.messages.insertMessage({
       id: approvalReportId(dispatch.id, 'apr_1', 'open'),
       from: 'term_worker',
       to: `run:${run.id}`,

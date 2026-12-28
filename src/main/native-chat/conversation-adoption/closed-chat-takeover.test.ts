@@ -65,7 +65,7 @@ function fakeHost(records: AgentSessionRecord[], open = new Set<string>()) {
       )
       return next
     },
-    childAccountHome: () => undefined,
+    reads: { childAccountHome: () => undefined },
     sessionStarting: () => false
   }
   return { host, byId }

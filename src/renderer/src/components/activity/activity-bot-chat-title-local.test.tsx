@@ -16,7 +16,7 @@ vi.mock('@/lib/bot-catalog', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useBots: () => [{ id: 'bot-1', name: BOT_NAME }]
 }))
-vi.mock('@/components/bots/workspaces/bot-workspace', async (importOriginal) => ({
+vi.mock('@/lib/bots/workspaces/bot-workspace', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   findBotByWorkspace: (bots: readonly { name: string }[], workspaceId: string | null) =>
     workspaceId === BOT_HOME ? (bots[0] ?? null) : null
@@ -31,7 +31,7 @@ import { ActivityThreadRow } from './thread-list/activity-thread-row'
 import type { AgentPaneThread } from './threads/activity-thread-types'
 import { makeTab, makeWorktree } from './development/activity-test-fixtures-local'
 
-globalThis.IS_REACT_ACT_ENVIRONMENT = true
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 
 function botChat(chatId: string, title: string, workspaceId = BOT_HOME): AgentPaneThread {
   const tabId = structuredAgentSessionTabId(chatId)

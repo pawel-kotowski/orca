@@ -4,7 +4,7 @@ import React, { type ComponentProps } from 'react'
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('../pane/routing/native-chat-shortcut', () => ({ isMacPlatform: () => true }))
+vi.mock('../../../lib/keyboard/native-chat-shortcut', () => ({ isMacPlatform: () => true }))
 // Upstream's queued card reads the signed-in profile from the store (NativeChatTypedByTag): an
 // empty store reads as no other typist.
 vi.mock('@/store/index', async () => ({

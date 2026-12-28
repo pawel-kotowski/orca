@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
-import { getSameNameFolderHint } from './panel/header/editor-labels'
+import { getSameNameFolderHint } from '../../store/slices/editor/presentation/editor-labels'
 
 function open(relativePath: string, extra: Partial<OpenFile> = {}): OpenFile {
   return {

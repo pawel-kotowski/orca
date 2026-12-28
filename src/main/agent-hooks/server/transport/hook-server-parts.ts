@@ -5,7 +5,7 @@ import {
 } from '#shared/agent-hook-listener/transport/agent-hook-transport-interference'
 import { clearAgentToolCallInputs } from '../../tool-events/agent-tool-input-cache'
 import { ClaudePermissionHookHolds } from '../claude/claude-permission-hook-hold'
-import { MoveToInbox } from '../ingest/move-to-inbox'
+import { MoveToInbox } from '../ingest/server-move-to-inbox'
 import type { StatusIngestParts } from '../ingest/status-ingest-parts'
 import type { PaneStatusParts } from '../panes/pane-status-parts'
 import { RestoredStatus } from '../persistence/restored-status'

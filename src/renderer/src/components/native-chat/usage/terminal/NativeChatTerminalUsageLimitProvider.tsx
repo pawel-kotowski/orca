@@ -9,7 +9,7 @@ import {
   NativeChatOrcaStopContext,
   type NativeChatOrcaStopView
 } from '../../messages/notices/native-chat-orca-stop-context'
-import type { NativeChatComposerHandle } from '../../composer/native-chat-composer-types'
+import type { NativeChatComposerHandle } from '@/store/native-chat/mounted-composers/native-chat-composer-handle'
 import type { NativeChatComposerNotice } from '../../composer/controls/native-chat-composer-notice'
 import { UsageLimitActionsContext, type UsageLimitActions } from '../NativeChatUsageLimitActions'
 import { switchChatAccount } from '../../native-chat-account-switch'

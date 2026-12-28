@@ -6,7 +6,7 @@ import { useAppStore } from '@/store'
 import { acceptedAgentStatuses } from '@/store/slices/agent-status/status-ownership/accepted-agent-statuses'
 import { NativeChatAccountSwitch } from './native-chat-account-switch'
 
-globalThis.IS_REACT_ACT_ENVIRONMENT = true
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 
 const saved: [string, string][] = []
 vi.mock('@/lib/workspace-claude-account', () => ({

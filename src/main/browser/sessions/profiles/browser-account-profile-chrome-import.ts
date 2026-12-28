@@ -8,10 +8,8 @@ import {
   readChromeProfileInfoCache,
   type ChromeProfileAccount
 } from '../../../chrome/chrome-profile-link'
-import {
-  detectInstalledBrowsers,
-  selectBrowserProfile
-} from '../../../browser/cookies/sources/browser-cookie-detection'
+import { selectBrowserProfile } from '../../../browser/cookies/sources/browser-cookie-detection'
+import { detectInstalledBrowsers } from '../../../browser/cookies/sources/installed-browser-detection'
 import { browserSessionRegistry } from './browser-session-registry'
 
 /** The Chrome account a profile's owner stands for: the subscription by email and short name, or the Mac owner. */

@@ -27,11 +27,11 @@ vi.mock('../../../store', () => ({
     subscribe: () => () => {}
   }
 }))
-vi.mock('@/components/terminal-pane/input/focus/focus-terminal-tab-surface', () => ({
+vi.mock('@/lib/pane-manager/pane-focus/focus-terminal-tab-surface', () => ({
   focusTerminalTabSurface: vi.fn()
 }))
 
-import { registerTerminalPresentationIpcBridge } from './terminal-presentation-ipc-bridge'
+import { registerTerminalPresentationIpcBridge } from '../../../app-shell/ipc-events/terminal/terminal-presentation-ipc-bridge'
 
 const WORKTREE = 'repo1::/repo1/main'
 

@@ -1,4 +1,4 @@
-import { isMacPlatform } from '../../pane/routing/native-chat-shortcut'
+import { isMacPlatform } from '../../../../lib/keyboard/native-chat-shortcut'
 import type { NativeChatComposerSendState } from './native-chat-composer-send-state'
 
 /** Claude's send-now chord as the box names it: Control on a Mac too, never Command. */

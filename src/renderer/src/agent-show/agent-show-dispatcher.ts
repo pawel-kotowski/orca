@@ -1,7 +1,7 @@
 import type { AgentShowContext } from '../../../shared/agent-show/agent-show-contract'
 import { useAppStore } from '@/store/index'
 import { revealWorkspaceSurface } from '@/lib/workspace/activation/workspace-surface-reveal'
-import { hideFloatingWorkspacePanel } from '@/components/floating-terminal/workspace/floating-workspace-panel-reveal'
+import { hideFloatingWorkspacePanel } from '@/store/workspaces/floating/floating-workspace-panel-reveal'
 import { isFloatingWorkspaceId } from '../../../shared/workspace/identity/floating-workspace-worktree'
 import { clearCodeMarks, showCode, showFile } from './code/show-code'
 import { clearTreeMarks, showTree } from './tree/show-tree'

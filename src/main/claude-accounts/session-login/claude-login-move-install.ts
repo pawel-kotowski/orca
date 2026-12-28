@@ -13,7 +13,8 @@ import { grantClaudeWorkspaceTrust } from '../../claude/configuration/claude-fol
 import { resolveLocalClaudeTrustConfigAsync } from '../../claude/configuration/claude-folder-trust-file-async'
 import { holdTerminalInputForLoginMove } from '../../runtime/terminal/input/terminal-input-admission'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
-import { claudeSessionRecordDirs } from '../../ipc/pty/host-env/live-claude-session-holder'
+import type { RuntimeParts } from '../../runtime/parts/runtime-part-list'
+import { claudeSessionRecordDirs } from '../../pty/host-env/live-claude-session-holder'
 import { claudeConfigDirEnv, readClaudeHostLogins } from './claude-host-logins-read'
 import { ClaudeLoginMover } from './claude-login-move'
 import { CLAUDE_PICKED_LOGINS_FILE, ClaudePickedLogins } from './claude-picked-logins'
@@ -27,13 +28,8 @@ import {
 
 type MoveRuntime = Pick<
   OrcaRuntimeService,
-  | 'readClaudeMoveTerminal'
-  | 'readClaudeMoveForeground'
-  | 'readClaudeMoveLaunch'
-  | 'readTerminal'
-  | 'sendTerminal'
-  | 'getAgentProviderSessionRows'
->
+  'readClaudeMoveTerminal' | 'readClaudeMoveForeground' | 'readClaudeMoveLaunch'
+> & { readonly parts: Pick<RuntimeParts, 'queries' | 'input' | 'agents'> }
 
 /** Claude's prompt at its usage limit: its footer, or the menu it asks with (also limit-move's). */
 const LIMIT_PROMPT = /Usage limit reached\s*\u00b7\s*limit resets|Stop and wait for limit to reset/i
@@ -76,8 +72,8 @@ async function stopProcess(pid: number): Promise<boolean> {
 
 function createMover(runtime: MoveRuntime): ClaudeLoginMover {
   const userData = getAppEnvironment().getPath('userData')
-  const rows = (): ReturnType<MoveRuntime['getAgentProviderSessionRows']> =>
-    runtime.getAgentProviderSessionRows()
+  const rows = (): ReturnType<RuntimeParts['agents']['getAgentProviderSessionRows']> =>
+    runtime.parts.agents.getAgentProviderSessionRows()
   return new ClaudeLoginMover({
     logins: (preferred) => readClaudeHostLogins({ rows }, preferred),
     terminal: (handle) => {
@@ -89,7 +85,10 @@ function createMover(runtime: MoveRuntime): ClaudeLoginMover {
     },
     foreground: (handle) => runtime.readClaudeMoveForeground(handle),
     waitsAtLimit: async (handle) => {
-      const { tail } = await runtime.readTerminal(handle, { screen: true, limit: SCREEN_TAIL })
+      const { tail } = await runtime.parts.queries.readTerminal(handle, {
+        screen: true,
+        limit: SCREEN_TAIL
+      })
       return LIMIT_PROMPT.test(tail.join('\n'))
     },
     process: async (sessionId) => {
@@ -151,7 +150,7 @@ function createMover(runtime: MoveRuntime): ClaudeLoginMover {
       }
     },
     type: async (handle, _ptyId, line) => {
-      const sent = await runtime.sendTerminal(
+      const sent = await runtime.parts.input.sendTerminal(
         handle,
         { text: line, enter: true },
         { inputKind: 'driving', inputSource: 'login-move' }
@@ -197,7 +196,7 @@ export async function readClaudeLoginsForChat(
     : null
   return {
     logins: await readClaudeHostLogins(
-      { rows: () => runtime.getAgentProviderSessionRows() },
+      { rows: () => runtime.parts.agents.getAgentProviderSessionRows() },
       current
     ),
     movingTo: terminal?.session ? moverOf(runtime).movingTo(terminal.session.id) : null,

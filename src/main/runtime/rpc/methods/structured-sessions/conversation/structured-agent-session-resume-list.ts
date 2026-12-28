@@ -19,6 +19,7 @@ export const STRUCTURED_AGENT_SESSION_RESUME_LIST_METHODS = [
   defineMethod({
     /** What a terminal chat's Resume lists: the Claude conversations of this chat's own folder. */
     name: 'agentSession.resumeList',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: AgentSessionResumeListParams,

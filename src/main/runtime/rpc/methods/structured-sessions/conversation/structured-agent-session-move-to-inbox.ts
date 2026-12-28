@@ -6,6 +6,7 @@ import { requireRenameStructuredHost } from '../creation/structured-agent-sessio
 export const STRUCTURED_AGENT_SESSION_MOVE_TO_INBOX_METHODS = [
   defineMethod({
     name: 'agentSession.moveToInbox',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: MoveToInboxParams,

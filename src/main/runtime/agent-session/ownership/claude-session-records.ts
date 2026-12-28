@@ -6,7 +6,7 @@ import { promisify } from 'node:util'
 import { getAppEnvironment } from '../../../../shared/app-lifecycle/app-environment'
 import { getClaudeObservedConfigDirs } from '../../../claude-accounts/profiles/routing/claude-profile-installed-router'
 import { PS_TIMEOUT_MS } from '../../../../shared/process-observation/tables/process-table-ps-capture'
-import { claudeSessionRecordDirs } from '../../../ipc/pty/host-env/live-claude-session-holder'
+import { claudeSessionRecordDirs } from '../../../pty/host-env/live-claude-session-holder'
 
 export type ClaudeSessionRecord = { pid: number; sessionId: string | null }
 

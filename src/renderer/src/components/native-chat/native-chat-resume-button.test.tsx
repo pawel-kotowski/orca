@@ -8,7 +8,7 @@ import { acceptedAgentStatuses } from '@/store/slices/agent-status/status-owners
 import { NativeChatAccountScopeProvider } from './native-chat-account-usage'
 import { NativeChatResumeButton } from './native-chat-resume-button'
 
-globalThis.IS_REACT_ACT_ENVIRONMENT = true
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 
 const sent: [string, string][] = []
 vi.mock('./session/terminal/send/native-chat-runtime-send', () => ({

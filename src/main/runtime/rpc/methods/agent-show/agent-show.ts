@@ -35,7 +35,7 @@ async function showInWindow(
   if (!window?.agentShow && !relay.hasVolunteer()) {
     throw new Error('renderer_unavailable')
   }
-  const { worktree } = await runtime.resolveRuntimeFileTarget(params.worktree)
+  const { worktree } = await runtime.parts.commands.resolveRuntimeFileTarget(params.worktree)
   const context = {
     worktreeId: worktree.id,
     worktreePath: worktree.path,
@@ -87,13 +87,15 @@ async function tourWorktree(
   runtime: OrcaRuntimeService,
   selector: string
 ): Promise<{ path: string; local: boolean }> {
-  const { worktree, executionHostId } = await runtime.resolveRuntimeFileTarget(selector)
+  const { worktree, executionHostId } =
+    await runtime.parts.commands.resolveRuntimeFileTarget(selector)
   return { path: worktree.path, local: executionHostId === LOCAL_EXECUTION_HOST_ID }
 }
 
 export const AGENT_SHOW_METHODS = [
   defineMethod({
     name: 'agentShow.request',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: AgentShowRequestParams,
@@ -102,6 +104,7 @@ export const AGENT_SHOW_METHODS = [
   defineMethod({
     // A connected desktop's answer to a request this windowless server relayed to it.
     name: 'agentShow.relayResult',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: AgentShowRelayResultParams,
@@ -120,6 +123,7 @@ export const AGENT_SHOW_METHODS = [
   defineMethod({
     // Captures the window without showing, raising or focusing it.
     name: 'agentShow.snap',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: AgentShowSnapParams,
@@ -128,6 +132,7 @@ export const AGENT_SHOW_METHODS = [
   defineMethod({
     // Compiles a tour and compares its steps with the stamped commit; the CLI sends the text it read.
     name: 'agentShow.tourLoad',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: AgentShowTourLoadParams,
@@ -143,6 +148,7 @@ export const AGENT_SHOW_METHODS = [
   }),
   defineMethod({
     name: 'agentShow.tourStamp',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: AgentShowTourStampParams,
@@ -157,6 +163,7 @@ export const AGENT_SHOW_METHODS = [
   defineMethod({
     // The Tours panel's list: the worktree's docs/tours, each checked against today's code.
     name: 'agentShow.tours',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: AgentShowToursParams,
@@ -168,6 +175,7 @@ export const AGENT_SHOW_METHODS = [
   defineMethod({
     // A stale step's file as it was at the stamped commit, for "as it was".
     name: 'agentShow.tourSnapshot',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: AgentShowTourSnapshotParams,

@@ -23,14 +23,14 @@ async function reattachQuietCoordinator(report: RestoredReport): Promise<OrcaRun
   const db = new InMemoryOrchestrationMessages()
   const write = vi.fn().mockReturnValue(true)
   setInMemoryOrchestrationMessages(runtime, db)
-  runtime.setPtyController({
+  runtime.parts.ptyHost.setPtyController({
     write,
     writeWithSettlement: settledWriteStub(write),
     kill: vi.fn(),
     getForegroundProcess: async () => 'codex'
   })
   syncSinglePty(runtime)
-  const [terminal] = (await runtime.listTerminals()).terminals
+  const [terminal] = (await runtime.parts.queries.listTerminals()).terminals
   bindSinglePtyRun(db, terminal.handle)
   // The restarted runtime has seen no status from the surviving session.
   seedTerminalRestoreRecordsFromSpawnResult(runtime, { id: 'pty-1', isReattach: true })

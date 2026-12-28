@@ -15,7 +15,7 @@ import type {
   NativeChatVisualNoteMessage,
   NativeChatVisualNotePick
 } from '../../../../../../../shared/native-chat/visuals/native-chat-visual-note-bridge'
-import type { NativeChatVisualOwner } from '../native-chat-visual-owner'
+import type { NativeChatVisualOwner } from '../../../../../lib/agent-session/tab-identity/native-chat-visual-owner'
 import { NativeChatVisualFrame } from '../NativeChatVisualFrame'
 import {
   nativeChatVisualShareKey,

@@ -12,7 +12,7 @@ import { agentSessionFailureFact } from '../../../../../../shared/agent-session/
 import { structuredAgentSessionStatusBlock } from '../../../../../../shared/agent-session/view/structured-agent-session-status-block'
 import type { NativeChatMessage } from '../../../../../../shared/native-chat/native-chat-types'
 import { NATIVE_CHAT_USAGE_LIMIT_CONTINUE_MESSAGE } from '../../../../../../shared/native-chat/transcript/continuation/native-chat-usage-limit-cut'
-import type { NativeChatComposerHandle } from '../../composer/native-chat-composer-types'
+import type { NativeChatComposerHandle } from '@/store/native-chat/mounted-composers/native-chat-composer-handle'
 import { useNativeChatDockJoinedCard } from '../../pane/dock/native-chat-dock-joined-card'
 import { NativeChatTerminalUsageLimitProvider } from './NativeChatTerminalUsageLimitProvider'
 import {

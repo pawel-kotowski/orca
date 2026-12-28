@@ -131,6 +131,7 @@ export const DECLARED_RPC_CALLERS: Readonly<Record<string, RpcMethodCallers>> = 
     phone: 'execution-host',
     teammate: { class: 'scoped', hostWindow: 'none' }
   },
+  'agentSession.claudeAccount': { phone: 'refused', teammate: 'refused' },
   'agentSession.close': {
     phone: 'execution-host',
     teammate: { class: 'scoped', hostWindow: 'none' }
@@ -139,10 +140,12 @@ export const DECLARED_RPC_CALLERS: Readonly<Record<string, RpcMethodCallers>> = 
     phone: 'execution-host',
     teammate: { class: 'scoped', hostWindow: 'none' }
   },
+  'agentSession.compactNow': { phone: 'refused', teammate: 'refused' },
   'agentSession.continuationContext': {
     phone: 'refused',
     teammate: { class: 'scoped', hostWindow: 'none' }
   },
+  'agentSession.continueIn': { phone: 'refused', teammate: 'refused' },
   'agentSession.continueInterrupted': {
     phone: 'execution-host',
     teammate: { class: 'scoped', hostWindow: 'none' }
@@ -196,6 +199,7 @@ export const DECLARED_RPC_CALLERS: Readonly<Record<string, RpcMethodCallers>> = 
     phone: 'execution-host',
     teammate: { class: 'scoped', hostWindow: 'none' }
   },
+  'agentSession.launchFacts': { phone: 'refused', teammate: 'refused' },
   'agentSession.liveTextShown': {
     phone: 'execution-host',
     teammate: { class: 'scoped', hostWindow: 'none' }
@@ -224,6 +228,7 @@ export const DECLARED_RPC_CALLERS: Readonly<Record<string, RpcMethodCallers>> = 
     phone: 'execution-host',
     teammate: { class: 'scoped', hostWindow: 'none' }
   },
+  'agentSession.moveToInbox': { phone: 'refused', teammate: 'refused' },
   'agentSession.options': {
     phone: 'execution-host',
     teammate: { class: 'scoped', hostWindow: 'none' }
@@ -289,6 +294,7 @@ export const DECLARED_RPC_CALLERS: Readonly<Record<string, RpcMethodCallers>> = 
   'agentSession.restartResumable': { phone: 'execution-host', teammate: 'refused' },
   'agentSession.restartResumableDismiss': { phone: 'execution-host', teammate: 'refused' },
   'agentSession.restartResume': { phone: 'refused', teammate: 'refused' },
+  'agentSession.resumeList': { phone: 'refused', teammate: 'refused' },
   'agentSession.resumeUsageLimitContinue': {
     phone: 'execution-host',
     teammate: { class: 'scoped', hostWindow: 'none' }
@@ -313,6 +319,9 @@ export const DECLARED_RPC_CALLERS: Readonly<Record<string, RpcMethodCallers>> = 
     phone: 'execution-host',
     teammate: { class: 'scoped', hostWindow: 'none' }
   },
+  'agentSession.sendText': { phone: 'refused', teammate: 'refused' },
+  'agentSession.setClaudeAccount': { phone: 'refused', teammate: 'refused' },
+  'agentSession.setLaunchProfile': { phone: 'refused', teammate: 'refused' },
   'agentSession.setOption': {
     phone: 'execution-host',
     teammate: { class: 'scoped', hostWindow: 'none' }
@@ -330,6 +339,7 @@ export const DECLARED_RPC_CALLERS: Readonly<Record<string, RpcMethodCallers>> = 
     phone: 'refused',
     teammate: { class: 'scoped', hostWindow: 'none' }
   },
+  'agentSession.stopTurn': { phone: 'refused', teammate: 'refused' },
   'agentSession.subscribe': {
     phone: 'execution-host',
     teammate: { class: 'scoped', hostWindow: 'none' }
@@ -347,6 +357,7 @@ export const DECLARED_RPC_CALLERS: Readonly<Record<string, RpcMethodCallers>> = 
     teammate: { class: 'filtered', hostWindow: 'none' },
     viewWindow: 'quiet-stream'
   },
+  'agentSession.terminalHandover': { phone: 'refused', teammate: 'refused' },
   'agentSession.threadGoal': {
     phone: 'execution-host',
     teammate: { class: 'scoped', hostWindow: 'none' }
@@ -388,6 +399,13 @@ export const DECLARED_RPC_CALLERS: Readonly<Record<string, RpcMethodCallers>> = 
     phone: 'refused',
     teammate: { class: 'own', hostWindow: 'none' }
   },
+  'agentShow.relayResult': { phone: 'refused', teammate: 'refused' },
+  'agentShow.request': { phone: 'refused', teammate: 'refused' },
+  'agentShow.snap': { phone: 'refused', teammate: 'refused' },
+  'agentShow.tourLoad': { phone: 'refused', teammate: 'refused' },
+  'agentShow.tourSnapshot': { phone: 'refused', teammate: 'refused' },
+  'agentShow.tourStamp': { phone: 'refused', teammate: 'refused' },
+  'agentShow.tours': { phone: 'refused', teammate: 'refused' },
   'agentTeams.prepareLaunch': { phone: 'execution-host', teammate: 'refused' },
   'agentTeams.tmuxCompat': { phone: 'execution-host', teammate: 'refused' },
   'aiVault.deleteSession': { phone: 'refused', teammate: 'refused' },
@@ -2173,6 +2191,12 @@ export const DECLARED_RPC_CALLERS: Readonly<Record<string, RpcMethodCallers>> = 
   'mobileWeb.bundle.localeCatalog': { phone: 'paired-desktop', teammate: 'refused' },
   'mobileWeb.bundle.manifest': { phone: 'paired-desktop', teammate: 'refused' },
   'mobileWeb.bundle.range': { phone: 'paired-desktop', teammate: 'refused' },
+  'nativeChat.claudeLogins': { phone: 'refused', teammate: 'refused' },
+  'nativeChat.claudeSessionLogin': { phone: 'execution-host', teammate: 'refused' },
+  'nativeChat.findInTranscript': { phone: 'execution-host', teammate: 'refused' },
+  'nativeChat.forkClaudeTranscript': { phone: 'execution-host', teammate: 'refused' },
+  'nativeChat.moveClaudeLogin': { phone: 'refused', teammate: 'refused' },
+  'nativeChat.readClaudeSubagents': { phone: 'execution-host', teammate: 'refused' },
   'nativeChat.readSession': {
     phone: 'execution-host',
     teammate: { class: 'scoped', hostWindow: 'none' }

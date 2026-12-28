@@ -7,7 +7,7 @@ import {
   installPtyIpc,
   type InstallPtyIpcArgs
 } from '../register-handlers'
-import type { PtyRendererDelivery } from '../session'
+import type { PtyRendererDelivery } from '../../../runtime/terminal/pty/pty-host-bindings'
 
 export function registerPtyHandlers(
   mainWindow?: PtyRendererDelivery,

@@ -259,7 +259,8 @@ function applyChatPaletteHues(style: NativeChatAppearanceStyle, theme: PaletteTh
   }
   const dark = theme.background ? !isTerminalBackgroundLight(theme.background) : true
   for (const hue of CHAT_HUES) {
-    const bright = `bright${hue[0]!.toUpperCase()}${hue.slice(1)}` as const
+    const bright =
+      `bright${hue[0]!.toUpperCase()}${hue.slice(1)}` as `bright${Capitalize<typeof hue>}`
     const value = (dark ? (theme[bright] ?? theme[hue]) : (theme[hue] ?? theme[bright])) as
       | string
       | undefined

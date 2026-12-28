@@ -19,7 +19,7 @@ import { callAntigravityAccounts } from '@/runtime/provider-accounts/sign-in/run
 import { openAntigravitySignInSettings } from '@/components/provider-accounts/open-antigravity-sign-in-settings'
 import { saveWorkspaceAntigravityAccount } from '@/lib/workspace-antigravity-account-local'
 import { workspaceAntigravityAccountId } from '../../../../shared/antigravity-workspace-account'
-import { formatRateLimitWindowChipLabel } from '../../../../shared/agent-usage/rate-limits/rate-limit-window-label'
+import { formatRateLimitWindowChipLabel } from '../status-bar/usage/rate-limit-window-localized-label'
 import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import type { NativeChatAccountScope } from './native-chat-account-scope'
 import { useNativeChatAntigravityAuth } from './antigravity-auth/native-chat-antigravity-auth'

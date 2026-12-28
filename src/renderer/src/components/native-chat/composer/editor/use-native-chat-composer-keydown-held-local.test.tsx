@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, renderHook, screen } from '@testing-library
 import { describe, expect, it, vi } from 'vitest'
 import { useNativeChatComposerKeyDown } from './use-native-chat-composer-keydown'
 
-vi.mock('../../pane/routing/native-chat-shortcut', () => ({ isMacPlatform: () => true }))
+vi.mock('../../../../lib/keyboard/native-chat-shortcut', () => ({ isMacPlatform: () => true }))
 
 function pressCtrlEnter(draft: string, steerHead: (() => boolean) | undefined) {
   const send = vi.fn()

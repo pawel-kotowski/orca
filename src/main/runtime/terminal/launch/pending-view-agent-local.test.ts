@@ -31,7 +31,7 @@ function headlessHost(): { runtime: Runtime } {
     getSettings: () => ({ ...store.getSettings(), disabledTuiAgents: [], agentCmdOverrides: {} })
   })
   let next = 0
-  runtime.setPtyController({
+  runtime.parts.ptyHost.setPtyController({
     spawn: committingSpawn(
       runtime,
       vi.fn(async () => ({ id: `pty-${++next}` }))
@@ -44,7 +44,7 @@ function headlessHost(): { runtime: Runtime } {
 }
 
 async function publishedTerminalTabs(runtime: Runtime) {
-  const result = await runtime.listMobileSessionTabs(`id:${TEST_WORKTREE_ID}`)
+  const result = await runtime.parts.tabs.listMobileSessionTabs(`id:${TEST_WORKTREE_ID}`)
   return result.tabs.flatMap((tab) => (tab.type === 'terminal' ? [tab] : []))
 }
 
@@ -76,7 +76,8 @@ describe('a host-started CLI agent asks the desktop that shows it for its view',
       createdWithAgent: 'claude',
       ports: {
         canSpawn: true,
-        createTerminal: (selector, options) => runtime.createTerminal(selector, options),
+        createTerminal: (selector, options) =>
+          runtime.parts.launches.createTerminal(selector, options),
         pasteDraft: vi.fn(),
         sendFollowup: vi.fn(),
         provision: vi.fn(async () => ({ setupSpawned: false, setupTerminalHandle: null })),
@@ -94,7 +95,7 @@ describe('a host-started CLI agent asks the desktop that shows it for its view',
     ['codex --yolo', 'codex']
   ])('orca terminal create --command %s', async (command, agent) => {
     const { runtime } = headlessHost()
-    await runtime.createTerminal(`id:${TEST_WORKTREE_ID}`, { command })
+    await runtime.parts.launches.createTerminal(`id:${TEST_WORKTREE_ID}`, { command })
 
     const [tab] = await publishedTerminalTabs(runtime)
     expect(tab?.pendingViewAgent).toBe(agent)
@@ -110,7 +111,7 @@ describe('a host-started CLI agent asks the desktop that shows it for its view',
     ]
   ] as const)('not %s', async (_name, options) => {
     const { runtime } = headlessHost()
-    await runtime.createTerminal(`id:${TEST_WORKTREE_ID}`, { ...options })
+    await runtime.parts.launches.createTerminal(`id:${TEST_WORKTREE_ID}`, { ...options })
 
     const [tab] = await publishedTerminalTabs(runtime)
     expect(tab).toBeDefined()
@@ -119,10 +120,10 @@ describe('a host-started CLI agent asks the desktop that shows it for its view',
 
   it('stops asking once a desktop sets the view', async () => {
     const { runtime } = headlessHost()
-    await runtime.createTerminal(`id:${TEST_WORKTREE_ID}`, { command: 'claude' })
+    await runtime.parts.launches.createTerminal(`id:${TEST_WORKTREE_ID}`, { command: 'claude' })
     const [before] = await publishedTerminalTabs(runtime)
 
-    await runtime.setMobileSessionTabProps(`id:${TEST_WORKTREE_ID}`, {
+    await runtime.parts.tabEdits.setMobileSessionTabProps(`id:${TEST_WORKTREE_ID}`, {
       tabId: before!.parentTabId,
       viewMode: 'chat'
     })
@@ -139,8 +140,10 @@ describe('a host-started CLI agent asks the desktop that shows it for its view',
     )
     runtime.setNotifier({ revealTerminalSession } as never)
 
-    await runtime.createTerminal(`id:${TEST_WORKTREE_ID}`, { command: 'claude-as personal' })
-    await runtime.createTerminal(`id:${TEST_WORKTREE_ID}`, {
+    await runtime.parts.launches.createTerminal(`id:${TEST_WORKTREE_ID}`, {
+      command: 'claude-as personal'
+    })
+    await runtime.parts.launches.createTerminal(`id:${TEST_WORKTREE_ID}`, {
       command: 'claude',
       launchAgent: 'claude'
     })

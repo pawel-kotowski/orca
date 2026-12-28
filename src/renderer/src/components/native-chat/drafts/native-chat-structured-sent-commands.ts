@@ -13,7 +13,7 @@ export function noteNativeChatStructuredSentCommand(scopeKey: string, command: s
   nextId += 1
   commandsByScope.set(scopeKey, [
     ...(commandsByScope.get(scopeKey) ?? NONE),
-    { id: `structured-${nextId}`, command, sentAt: Date.now() }
+    { id: `structured-${nextId}`, command, sentAt: Date.now(), clearsThrough: null }
   ])
   listeners.forEach((listener) => listener())
 }

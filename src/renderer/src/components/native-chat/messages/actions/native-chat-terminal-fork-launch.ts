@@ -4,7 +4,7 @@ import { useAppStore } from '@/store/index'
 import { translate } from '@/i18n/i18n'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { launchAiVaultSessionAndReveal } from '@/lib/agent-session/resume/history/launch-ai-vault-session-and-reveal'
-import { appendToNativeChatComposerDraft } from '../../drafts/native-chat-composer-draft-store'
+import { appendToNativeChatComposerDraft } from '../../../../store/native-chat/drafts/native-chat-composer-draft-store'
 import { makePaneKey } from '../../../../../../shared/workspace-layout/stable-pane-id'
 import type { TerminalPaneLayoutNode } from '../../../../../../shared/workspace-layout/terminal-tab-types'
 import type {

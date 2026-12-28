@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { act, createElement, useRef } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { useNativeChatComposerRevealFocus } from './use-native-chat-composer-reveal-focus'
-import type { NativeChatComposerHandle } from '../native-chat-composer-types'
+import type { NativeChatComposerHandle } from '@/store/native-chat/mounted-composers/native-chat-composer-handle'
 
 // Local-only test (upstream removed its reveal-focus suite): a message box the user collapsed
 // behind the corner button stays collapsed when its pane is revealed.

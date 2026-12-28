@@ -10,14 +10,15 @@ describe('native chat quiet rows match ran-steps font size (text-xs)', () => {
   it('renders reasoning rows at text-xs instead of normal AI prose text-sm', () => {
     const { container } = render(
       <NativeChatReasoningRow
-        message={{
-          id: 'reasoning-1',
-          role: 'reasoning',
-          state: 'completed',
-          timestamp: 1000,
-          completedAt: 2000
-        }}
-        markdown="Checking files"
+        thoughts={[
+          {
+            id: 'reasoning-1',
+            role: 'reasoning',
+            blocks: [{ type: 'text', text: 'Checking files' }],
+            timestamp: 1000,
+            source: 'transcript'
+          }
+        ]}
       />
     )
     const button = container.querySelector('button')

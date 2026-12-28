@@ -33,7 +33,7 @@ vi.mock('@/lib/agent-session/open/bot-thread-open-lifecycle', () => ({
 vi.mock('@/lib/workspace/activation/worktree-activation', () => ({
   activateAndRevealWorkspace: mocks.activateAndRevealWorkspace
 }))
-vi.mock('@/components/floating-terminal/workspace/floating-workspace-availability', () => ({
+vi.mock('@/store/workspaces/floating/floating-workspace-availability', () => ({
   floatingWorkspaceUnavailableReason: () => null
 }))
 

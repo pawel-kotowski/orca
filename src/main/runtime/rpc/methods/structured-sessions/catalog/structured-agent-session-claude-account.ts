@@ -29,7 +29,7 @@ async function claudeChat(sessionId: string, ctx: RpcContext) {
         host,
         record,
         router,
-        runningHome: agentSessionAccountHomePath(host.childAccountHome(sessionId) ?? null)
+        runningHome: agentSessionAccountHomePath(host.reads.childAccountHome(sessionId) ?? null)
       }
     : null
 }
@@ -37,6 +37,7 @@ async function claudeChat(sessionId: string, ctx: RpcContext) {
 export const STRUCTURED_AGENT_SESSION_CLAUDE_ACCOUNT_METHODS = [
   defineMethod({
     name: 'agentSession.claudeAccount',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'workspace',
     share: 'not-shared',
     params: AgentSessionClaudeAccountParams,
@@ -84,6 +85,7 @@ export const STRUCTURED_AGENT_SESSION_CLAUDE_ACCOUNT_METHODS = [
   }),
   defineMethod({
     name: 'agentSession.setClaudeAccount',
+    callers: { phone: 'refused', teammate: 'refused' },
     permission: 'accounts-admin',
     share: 'not-shared',
     params: AgentSessionSetClaudeAccountParams,
@@ -110,7 +112,7 @@ export const STRUCTURED_AGENT_SESSION_CLAUDE_ACCOUNT_METHODS = [
           router,
           hasAccount: (id) => isHostClaudeAccount(settings(), id),
           saveWorkspaceAccount: (workspaceId, id) =>
-            ctx.runtime.clientSettings.update({
+            ctx.runtime.parts.commands.clientSettings.update({
               claudeAccountByWorktreeId: withClaudeAccountEntry(
                 settings().claudeAccountByWorktreeId,
                 workspaceId,
