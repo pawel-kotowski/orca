@@ -1,5 +1,6 @@
 import type { NativeChatConversationSummary } from '../../../../shared/native-chat/transcript/native-chat-conversation-summary'
 import type { AgentPaneThread } from './threads/activity-thread-types'
+import { isQuietTurnEnd } from '../../../../shared/agent-status/lifecycle/agent-quiet-turn'
 
 /**
  * A card whose transcript Orca cannot read (a closed or finished session, another agent) still
@@ -10,9 +11,12 @@ import type { AgentPaneThread } from './threads/activity-thread-types'
 export function activityThreadFallbackSummary(
   thread: AgentPaneThread
 ): NativeChatConversationSummary {
-  const entry = thread.currentAgentEntry ?? thread.paneEntry ?? thread.latestEvent?.entry ?? null
+  const own = thread.currentAgentEntry ?? thread.paneEntry ?? null
+  // A silent turn is no news: the card keeps the turn before it.
+  const entry = (own && isQuietTurnEnd(own) ? thread.latestEvent?.entry : own) ?? own
   const prompt = entry?.prompt?.trim() || thread.paneTitle.trim() || null
-  const said = entry?.lastAssistantMessage?.trim() || thread.responsePreview.trim() || null
+  const words = entry && !isQuietTurnEnd(entry) ? entry.lastAssistantMessage?.trim() : ''
+  const said = words || thread.responsePreview.trim() || null
   const working = thread.currentAgentState !== null
   return {
     firstPrompt: prompt,

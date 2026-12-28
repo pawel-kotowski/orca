@@ -1,4 +1,5 @@
 import { agentShownMessage } from '#shared/agent-status/presentation/agent-shown-message'
+import { isQuietTurnEnd } from '../../../../../shared/agent-status/lifecycle/agent-quiet-turn'
 import type { AgentStateHistoryEntry } from '../../../../../shared/agent-status/lifecycle/agent-state-history'
 import type {
   AgentStatusEntry,
@@ -207,7 +208,10 @@ export function getActivityThreadStatusPreview(
   if (toolPreview) {
     return toolPreview
   }
-  const assistant = usefulAssistantReply(entry.lastAssistantMessage ?? '', entry)
+  // A silent turn shows the reply before it, never its marker.
+  const assistant = isQuietTurnEnd(entry)
+    ? ''
+    : usefulAssistantReply(entry.lastAssistantMessage ?? '', entry)
   if (assistant) {
     return assistant
   }

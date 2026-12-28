@@ -15,6 +15,8 @@ export type AgentStateHistoryEntry = {
   /** The main agent's own status when this state was left, copied with `interrupted` by
    *  `agentVerdictFields`; read the verdict through `agentMainAgentVerdict`. */
   mainAgent?: AgentMainAgentStatus
+  /** This `done` ended a turn whose whole reply was the silent marker: no news (agent-quiet-turn.ts). */
+  quiet?: true
 }
 
 /** Maximum number of history entries kept per agent to bound memory. */

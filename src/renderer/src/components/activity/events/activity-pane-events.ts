@@ -1,4 +1,5 @@
 import { isHistoricalActivityState } from './activity-event-state'
+import { isQuietTurnEnd } from '../../../../../shared/agent-status/lifecycle/agent-quiet-turn'
 import type { AgentStateHistoryEntry } from '../../../../../shared/agent-status/lifecycle/agent-state-history'
 import type {
   AgentStatusEntry,
@@ -38,7 +39,7 @@ export function newestActivityHistoryEntries(
 ): AgentStateHistoryEntry[] {
   const newest: AgentStateHistoryEntry[] = []
   for (let i = history.length - 1; i >= 0 && newest.length < cap; i -= 1) {
-    if (isHistoricalActivityState(history[i].state)) {
+    if (isHistoricalActivityState(history[i].state) && history[i].quiet !== true) {
       newest.push(history[i])
     }
   }
@@ -63,7 +64,12 @@ export function buildPaneActivityEvents(args: PaneEventInputs): ActivityEvent[] 
   const events = buildUnclearedPaneEvents(args)
   // Why: Paweł wants every open agent listed. Clearing hides its past, not the open tab, so an
   // open agent with nothing left after the cutoff keeps one stand-in event (under Standing by).
-  if (events.length > 0 || !args.agentAlive || args.clearedAt <= 0) {
+  // A silent turn is no news, but the open agent it came from stays listed the same way.
+  if (
+    events.length > 0 ||
+    !args.agentAlive ||
+    (args.clearedAt <= 0 && !isQuietTurnEnd(args.entry))
+  ) {
     return events
   }
   const entry = args.entry
@@ -139,7 +145,7 @@ function buildUnclearedPaneEvents(args: PaneEventInputs): ActivityEvent[] {
     args.liveState === 'working' || isHistoricalActivityState(args.entry.state)
       ? args.entry.state
       : null
-  if (currentState === null || args.entry.sessionBoundary === true) {
+  if (currentState === null || args.entry.sessionBoundary === true || isQuietTurnEnd(args.entry)) {
     return events
   }
   if (args.entry.stateStartedAt <= args.clearedAt) {

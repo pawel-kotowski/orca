@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { isQuietTurnEnd } from '../../../../../shared/agent-status/lifecycle/agent-quiet-turn'
 
 import { migrationUnsupportedToAgentStatusEntry } from '../../../../../shared/agent-status/presentation/migration-unsupported-agent-entry'
 import { useAppStoreWithHostStatuses } from '@/store/slices/runtime-status/views/use-runtime-status-view'
@@ -49,6 +50,7 @@ export function countActivityUnread(source: ActivityUnreadCountSource, now = Dat
     for (const history of entry.stateHistory) {
       if (
         isHistoricalActivityState(history.state) &&
+        history.quiet !== true &&
         counts(history.state) &&
         mutedAt < history.startedAt
       ) {
@@ -60,6 +62,7 @@ export function countActivityUnread(source: ActivityUnreadCountSource, now = Dat
       (isHistoricalActivityState(entry.state) ||
         (live && freshActivityLiveAgentState(entry, now) === 'working')) &&
       entry.sessionBoundary !== true &&
+      !isQuietTurnEnd(entry) &&
       counts(entry.state) &&
       mutedAt < entry.stateStartedAt
     ) {
