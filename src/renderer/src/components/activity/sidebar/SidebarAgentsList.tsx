@@ -4,7 +4,6 @@ import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
 import { SidebarActivityBadge, useSidebarActivitySummary } from './sidebar-activity-badge'
 import { activityThreadStatusId } from '@/components/activity/threads/activity-thread-presentation'
 import { agentListStatusNeedsYou } from '../../../../../shared/agent-status/presentation/agent-list-status'
-import { Collapse } from '@/components/ui/collapse'
 import { Input } from '@/components/ui/input'
 import { useAppStore } from '@/store'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
@@ -209,8 +208,8 @@ function SidebarAgentsListBody({
       className="flex min-h-0 flex-1 flex-col"
       style={botsShown ? { minHeight: ACTIVITY_LIST_MIN_HEIGHT } : undefined}
     >
-      <Collapse open={showSearch} className="shrink-0">
-        <div className="border-b border-border px-2 py-1.5">
+      {showSearch ? (
+        <div className="shrink-0 border-b border-border px-2 py-1.5">
           <Input
             ref={activityFilterInputRef}
             value={query}
@@ -228,7 +227,7 @@ function SidebarAgentsListBody({
             aria-label={t('auto.components.activity.ActivityPrototypePage.search', 'Search')}
           />
         </div>
-      </Collapse>
+      ) : null}
       {followsConversation && !partsBarHidden ? <ActivityCardPartsBar /> : null}
       <ActivityWorkersContext.Provider value={workers}>
         <ActivityInboxFactsContext.Provider value={inboxFacts}>

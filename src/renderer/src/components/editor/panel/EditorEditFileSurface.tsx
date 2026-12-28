@@ -1,6 +1,5 @@
 /* eslint-disable max-lines -- Why: an upstream file at its limit that the local build's code notes push a line over; the ratchet does not run on local/orca-glass. */
 import { useMemo } from 'react'
-import { Collapse } from '@/components/ui/collapse'
 import { useTranslate } from '@/i18n/use-translate'
 import type { MarkdownViewMode, OpenFile } from '@/store/slices/editor/types/open-file'
 import type { PendingEditorReveal } from '@/store/slices/editor/types/pending-editor-reveal'
@@ -188,14 +187,14 @@ export function EditorEditFileSurface({
     if (fileContent.isImage) {
       return (
         <div className="flex h-full min-h-0 flex-col">
-          <Collapse open={activeFile.externalMutation === 'changed'}>
+          {activeFile.externalMutation === 'changed' ? (
             <ExternalFileChangeBanner
               file={activeFile}
               currentContent=""
               reloadContent={reloadContent}
               binary
             />
-          </Collapse>
+          ) : null}
           <div className="min-h-0 flex-1">
             <ImageViewer
               content={fileContent.content}
@@ -229,14 +228,14 @@ export function EditorEditFileSurface({
   }
 
   const currentContent = editBuffer ?? fileContent.content
-  const externalChangeBanner = (
-    <CustomEditorExternalChangeBanner
-      open={activeFile.externalMutation === 'changed'}
-      file={activeFile}
-      currentContent={currentContent}
-      reloadContent={reloadContent}
-    />
-  )
+  const externalChangeBanner =
+    activeFile.externalMutation === 'changed' ? (
+      <CustomEditorExternalChangeBanner
+        file={activeFile}
+        currentContent={currentContent}
+        reloadContent={reloadContent}
+      />
+    ) : null
 
   if (isChangesMode) {
     const changesView = (
@@ -254,12 +253,14 @@ export function EditorEditFileSurface({
         onSave={isMarkdown ? markdownDocuments.mdSave : handleSave}
       />
     )
-    // Keep a stable flex-column wrapper so async banners never remount ChangesModeView.
-    return (
+    // ChangesModeView sizes itself with flex-1, which a block parent ignores.
+    return externalChangeBanner ? (
       <div className="flex flex-1 min-h-0 flex-col">
         {externalChangeBanner}
         <div className="flex min-h-0 flex-1 flex-col">{changesView}</div>
       </div>
+    ) : (
+      changesView
     )
   }
 
@@ -402,15 +403,13 @@ export function EditorEditFileSurface({
           purpose={monacoLanguage === 'plaintext' ? 'open' : 'editor'}
         />
       )}
-      <ConflictBanner
-        file={activeFile}
-        entry={activeConflictEntry}
-        conflictNavigation={
-          activeFile.conflict
-            ? getConflictNavigation(activeFile, currentContent, viewStateScopeId)
-            : undefined
-        }
-      />
+      {activeFile.conflict && (
+        <ConflictBanner
+          file={activeFile}
+          entry={activeConflictEntry}
+          conflictNavigation={getConflictNavigation(activeFile, currentContent, viewStateScopeId)}
+        />
+      )}
       <div className="min-h-0 flex-1 relative">{editorSurface}</div>
     </div>
   )

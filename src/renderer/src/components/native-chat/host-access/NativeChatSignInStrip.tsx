@@ -1,5 +1,4 @@
 import { useNativeChatStructuredSurface } from '../native-chat-account-scope'
-import { Collapse } from '@/components/ui/collapse'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
@@ -139,10 +138,9 @@ export function NativeChatSignInStrip(props: {
     >
       <NativeChatInstallTile agent={agent} failed={false} large={false} />
       <div className="min-w-0 flex-1">
-        <Collapse open={signIn.ownFlow}>
+        {signIn.ownFlow ? (
           <AntigravityChatSignInFlowPanel signIn={signIn} title={title} />
-        </Collapse>
-        <Collapse open={!signIn.ownFlow}>
+        ) : (
           <div className="flex min-h-9 items-center gap-3">
             <div className="min-w-0 flex-1">
               {title}
@@ -159,7 +157,7 @@ export function NativeChatSignInStrip(props: {
               />
             )}
           </div>
-        </Collapse>
+        )}
       </div>
     </div>
   )

@@ -1,5 +1,4 @@
 import type { RefObject } from 'react'
-import { Collapse } from '@/components/ui/collapse'
 import {
   KEPT_PROMPT_VIEWS,
   useNativeChatViewState
@@ -125,23 +124,15 @@ export function NativeChatStructuredPromptCard({
     <>
       {joinsCard ? null : <NativeChatDockDetachedCardSlot card={joined} />}
       {/* Folded, the card stays mounted, so a partly answered question survives. */}
-      <div data-native-chat-dock-contents className="contents">
-        <Collapse open={!collapsed} keepMounted flexColumn className="min-h-0 shrink">
-          {card}
-        </Collapse>
+      <div data-native-chat-dock-contents hidden={collapsed} inert={collapsed} className="contents">
+        {card}
       </div>
-      <div data-native-chat-dock-contents className="contents">
-        <Collapse open={collapsed} className="shrink-0">
-          {/* With no message box below (a subagent's view is open), the strip keeps the card's bottom gutter. */}
-          <div className={stripStandsAlone ? 'shrink-0 bg-chat-pane pb-4' : undefined}>
-            <NativeChatPromptStrip
-              card={strip}
-              onExpand={fold.expand}
-              takeFocus={stripStandsAlone}
-            />
-          </div>
-        </Collapse>
-      </div>
+      {collapsed ? (
+        // With no message box below (a subagent's view is open), the strip keeps the card's bottom gutter.
+        <div className={stripStandsAlone ? 'shrink-0 bg-chat-pane pb-4' : 'contents'}>
+          <NativeChatPromptStrip card={strip} onExpand={fold.expand} takeFocus={stripStandsAlone} />
+        </div>
+      ) : null}
     </>
   )
 }
