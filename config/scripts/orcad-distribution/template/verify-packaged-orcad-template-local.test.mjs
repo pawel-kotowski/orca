@@ -6,8 +6,8 @@ import { afterEach, describe, expect, it } from 'vitest'
 import {
   ORCAD_TEMPLATE_MANIFEST_FILENAME,
   ORCAD_TEMPLATE_TARGETS_DIR
-} from '../../../../src/shared/orcad-artifacts.ts'
-import { writeOrcadTemplateTestFixture } from './orcad-template-test-fixture.mjs'
+} from '../../../../src/shared/remote-runtime/orcad-distribution/orcad-artifacts.ts'
+import { writeOrcadTemplateTestFixture } from './orcad-template-test-fixture-local.mjs'
 
 const require = createRequire(import.meta.url)
 const { verifyPackagedOrcadTemplate } = require('./verify-packaged-orcad-template.cjs')
