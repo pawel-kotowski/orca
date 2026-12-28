@@ -211,7 +211,7 @@ it("draws one reply's background Agent calls as one subagent run, not also as a 
   }
   // Upstream's subagent views: an entry opens the subagent's own view, which shows its steps; since
   // the 2026-12-01 merge that view is a sheet sliding up over the pane, not the conversation's place.
-  fireEvent.click(screen.getByRole('button', { name: 'Open Queue/stop-tasks parity survey' }))
+  fireEvent.click(screen.getByRole('button', { name: /^Open Queue\/stop-tasks parity survey, / }))
   expect(screen.getByText('Report: Queue/stop-tasks parity survey')).toBeInTheDocument()
   // The calls' rows leave no empty slot behind: every drawn row has something in it.
   for (const slot of document.querySelectorAll('[data-index]')) {

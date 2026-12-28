@@ -142,6 +142,6 @@ it("draws one reply's parallel subagents as one run that opens to each one's ste
   }
   // Upstream's subagent views: an entry opens the subagent's own view, which shows its steps; since
   // the 2026-12-01 merge that view is a sheet sliding up over the pane, not the conversation's place.
-  fireEvent.click(screen.getByRole('button', { name: 'Open Queue survey' }))
+  fireEvent.click(screen.getByRole('button', { name: /^Open Queue survey, Working/ }))
   expect(screen.getByText('Report: Queue survey')).toBeInTheDocument()
 })

@@ -47,7 +47,8 @@ describe('withNativeChatTerminalForkDivider', () => {
       sourceSessionId: 'source-id',
       sourceName: 'Fix the build',
       sourceForked: false,
-      sourceMissing: false
+      sourceMissing: false,
+      sourceKeepsSchedules: false
     })
   })
 

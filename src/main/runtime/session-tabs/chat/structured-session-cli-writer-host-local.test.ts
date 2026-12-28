@@ -103,6 +103,7 @@ function runtime() {
     terminalRunFacts: { readLastInputAt: () => state.inputAt },
     getAgentProviderSessionRows: () => state.rows,
     getPtyRecordForPaneKey: getPtyForPane,
+    readHookCliWriterObservationFn: readHookCliWriterObservation,
     cliWriterGuard: new StructuredSessionCliWriterGuard({
       getAgentProviderSessionRows: () => state.rows as never,
       readHookCliWriterObservation,

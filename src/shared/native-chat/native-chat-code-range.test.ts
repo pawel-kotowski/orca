@@ -37,7 +37,8 @@ type Node = { type: string; value?: string; url?: string; children?: Node[] }
 
 function linkedRoutes(text: Node): unknown[] {
   const tree: Node = { type: 'root', children: [{ type: 'paragraph', children: [text] }] }
-  linkNativeChatFilePaths(tree, () => true)
+  // The host confirms only the real path, not the spaced guess "See src/app.ts".
+  linkNativeChatFilePaths(tree, (link) => link.pathText === 'src/app.ts')
   return (tree.children?.[0]?.children ?? [])
     .filter((node) => node.type === 'link')
     .map((node) => ({
