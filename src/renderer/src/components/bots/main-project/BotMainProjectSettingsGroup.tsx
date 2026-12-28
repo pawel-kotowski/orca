@@ -15,7 +15,10 @@ import { useAppStore } from '@/store'
 import type { Bot } from '../../../../../shared/bot-types'
 import type { BotUpdateParams } from '../../../../../shared/rpc-contract/bots-params'
 import { SettingsInsetGroup, SettingsInsetRow } from '../settings-view/BotSettingsRows'
-import { setBotSettingsPlace, useBotSettingsPlace } from '../../../lib/bots/settings/bot-settings-place'
+import {
+  setBotSettingsPlace,
+  useBotSettingsPlace
+} from '../../../lib/bots/settings/bot-settings-place'
 import { botMainProject, botMainProjectChoices } from './bot-main-project-local'
 
 const NONE = '__none__'

@@ -1,5 +1,5 @@
 import { partialRuntimeStore } from './runtime-store-partial-fixture'
-import { OrcaRuntimeService } from '../../orca-runtime'
+import type { OrcaRuntimeService } from '../../orca-runtime'
 import '../../terminal/launch/spawned-pty-env-fixtures'
 import './runtime-test-module-registration.spec'
 import {

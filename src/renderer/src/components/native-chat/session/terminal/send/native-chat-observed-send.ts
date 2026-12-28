@@ -69,7 +69,9 @@ export function sendNativeChatObservedWrites(
         }
         const send = async (): Promise<void> => {
           const data =
-            write.afterPasteOf === undefined ? write.data : (options.submitKey ?? (await submitInput))
+            write.afterPasteOf === undefined
+              ? write.data
+              : (options.submitKey ?? (await submitInput))
           if (data === null || isCancelled()) {
             return
           }

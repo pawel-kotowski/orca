@@ -31,7 +31,9 @@ vi.mock('../../paste/native-chat-composer-pasted-text-references', () => ({
 vi.mock('../../drafts/native-chat-launch-draft-send', () => ({
   resolveNativeChatLaunchDraftSend: () => ({ plan: null, sendOptions: { clearInput: '' } })
 }))
-vi.mock('../../../../lib/agent-session/telemetry/native-chat-telemetry', () => ({ emitNativeChatMessageSent: vi.fn() }))
+vi.mock('../../../../lib/agent-session/telemetry/native-chat-telemetry', () => ({
+  emitNativeChatMessageSent: vi.fn()
+}))
 vi.mock('../../../../store/index', () => {
   const state = { clearNativeChatLaunchDraft: vi.fn() }
   return { useAppStore: { getState: () => state } }

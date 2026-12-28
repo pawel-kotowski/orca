@@ -1,6 +1,9 @@
 import { useCallback, useRef } from 'react'
 import type { editor } from 'monaco-editor'
-import type { DiskMatch, EditorRevealExtent } from '@/store/slices/editor/types/pending-editor-reveal'
+import type {
+  DiskMatch,
+  EditorRevealExtent
+} from '@/store/slices/editor/types/pending-editor-reveal'
 import { MAX_REVEAL_CONTENT_WAIT_FRAMES, performReveal } from './monaco-reveal'
 import { locateDiskMatch } from './monaco-reveal-range'
 

@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const platform = vi.hoisted(() => ({ mac: true }))
-vi.mock('../../../../lib/keyboard/native-chat-shortcut', () => ({ isMacPlatform: () => platform.mac }))
+vi.mock('../../../../lib/keyboard/native-chat-shortcut', () => ({
+  isMacPlatform: () => platform.mac
+}))
 
 import { withNativeChatTerminalSendNow } from './native-chat-terminal-send-now-state'
 import type { NativeChatComposerSendState } from './native-chat-composer-send-state'
