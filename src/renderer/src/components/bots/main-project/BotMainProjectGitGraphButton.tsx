@@ -6,12 +6,13 @@ import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import type { Bot } from '../../../../../shared/bot-types'
+import type { BotRef } from '@/lib/bot-hosts'
 import { openBotMainProjectGitGraph, useBotMainProject } from './bot-main-project-local'
 
 export function BotMainProjectGitGraphButton({
   bot
 }: {
-  bot: Pick<Bot, 'id' | 'mainProject'>
+  bot: BotRef & Pick<Bot, 'mainProject'>
 }): React.JSX.Element {
   const t = useTranslate()
   const project = useBotMainProject(bot)
