@@ -86,6 +86,9 @@ export async function wakeReturnedStructuredChat(
   return outcome
 }
 
+/** The host's own press of a card's Send once a terminal gave the chat back. */
+export const TERMINAL_RETURN_CALLER_KEY = 'trusted-local:terminal-return'
+
 /** The host's own press of a card's Send. */
 export function returnedChatSend(
   deps: Pick<StructuredAgentSessionHostDeps, 'store'>,
@@ -93,7 +96,7 @@ export function returnedChatSend(
   messageId: string
 ) {
   return [
-    { callerKey: 'trusted-local:terminal-return' },
+    { callerKey: TERMINAL_RETURN_CALLER_KEY },
     {
       messageId,
       envelope: {

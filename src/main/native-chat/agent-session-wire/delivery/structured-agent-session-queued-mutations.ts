@@ -50,6 +50,7 @@ import type {
   AgentSessionTurnContext,
   TurnOutcome
 } from '../operations/structured-agent-session-turns'
+import { TERMINAL_RETURN_CALLER_KEY } from './structured-agent-session-returned-chat'
 
 function invalid(message: string): {
   ok: false
@@ -162,9 +163,12 @@ export async function sendQueuedStructuredAgentMessage(
       // A returned card's Retry follows the staged switch, as its dispatch below does.
       const staged = row.state === 'returned' && record?.stagedTargetSelection
       const sent = staged ? { ...row, targetSelection: staged } : row
-      const limited = queuedCardLeavesProvider(context, record, sent)
-        ? null
-        : await usageLimitRefusal(context, ctx, record)
+      // Local: a conversation that went on in a terminal is past its limit there.
+      const limited =
+        queuedCardLeavesProvider(context, record, sent) ||
+        caller.callerKey === TERMINAL_RETURN_CALLER_KEY
+          ? null
+          : await usageLimitRefusal(context, ctx, record)
       if (limited) {
         return limited
       }
