@@ -2,7 +2,6 @@ import type React from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { openWorkspaceTabId } from '@/lib/open-workspace-tab'
 import {
-  clearActivityThread,
   dismissActivityReachOut,
   isClearableActivityThread,
   restoreActivityThreadToInbox
@@ -43,6 +42,8 @@ export function ActivityThreadVirtualRow({
   onMarkThreadUnread,
   onMarkThreadsRead,
   onMarkThreadsUnread,
+  onClearThread,
+  onClearThreads,
   canJumpToWorkspace,
   canMarkThreadUnread,
   compactMode,
@@ -62,6 +63,8 @@ export function ActivityThreadVirtualRow({
   onMarkThreadUnread: (thread: AgentPaneThread) => void
   onMarkThreadsRead: ContextMenuProps['onMarkManyRead']
   onMarkThreadsUnread: ContextMenuProps['onMarkManyUnread']
+  onClearThread: ContextMenuProps['onClear']
+  onClearThreads: ContextMenuProps['onClearMany']
   canJumpToWorkspace: (thread: AgentPaneThread) => boolean
   canMarkThreadUnread: (thread: AgentPaneThread) => boolean
   compactMode: boolean
@@ -146,6 +149,8 @@ export function ActivityThreadVirtualRow({
       onMarkUnread={onMarkThreadUnread}
       onMarkManyRead={onMarkThreadsRead}
       onMarkManyUnread={onMarkThreadsUnread}
+      onClear={onClearThread}
+      onClearMany={onClearThreads}
     >
       {(menuOpen) => (
         // Wrap the row: stacking two Radix triggers on its hover target would compose their refs.
@@ -165,7 +170,7 @@ export function ActivityThreadVirtualRow({
               !inInbox
                 ? undefined
                 : isClearableActivityThread(item.thread)
-                  ? clearActivityThread
+                  ? onClearThread
                   : inboxFacts.reachingOut.has(item.thread.paneKey)
                     ? dismissActivityReachOut
                     : undefined

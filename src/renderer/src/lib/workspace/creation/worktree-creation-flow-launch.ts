@@ -60,6 +60,7 @@ export async function launchCreatedWorktreeInWindow(args: {
 
   let activation: ActivateAndRevealResult | false = false
   let primaryTabId: string | null = null
+  let setupTabId: string | undefined
   if (shouldActivateOnCompletion && !structuredLaunch) {
     try {
       const prepared = prepareCreatedWorktreeActivation({
@@ -123,7 +124,10 @@ export async function launchCreatedWorktreeInWindow(args: {
       structuredLaunch,
       backendSpawned,
       onCreationHost,
-      activateCreatedTabs: Boolean(crossWindowHandoff)
+      activateCreatedTabs: Boolean(crossWindowHandoff),
+      onSetupTabCreated: (tabId) => {
+        setupTabId = tabId
+      }
     })
   }
 
@@ -139,6 +143,7 @@ export async function launchCreatedWorktreeInWindow(args: {
         shouldActivateOnCompletion,
         activation,
         primaryTabId,
+        ...(setupTabId ? { setupTabId } : {}),
         ...(crossWindowHandoff ? { crossWindowHandoff } : {})
       })
     } catch (error) {
@@ -205,6 +210,7 @@ export async function launchCreatedWorktreeFromCrossWindowPayload(
     ...(payload.agentLaunchRoute ? { agentLaunchRoute: payload.agentLaunchRoute } : {}),
     ...(payload.requestedSurface ? { requestedSurface: payload.requestedSurface } : {}),
     ...(payload.launchInputs ? { launchInputs: payload.launchInputs } : {}),
+    ...(payload.terminalCommand ? { startup: { command: payload.terminalCommand } } : {}),
     ...(payload.issueCommand ? { issueCommand: payload.issueCommand } : {}),
     pendingFirstAgentMessageRename: false,
     note: '',

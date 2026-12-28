@@ -1,4 +1,5 @@
-import type { AgentStatusEntry } from './agent-status-types'
+import type { AgentStatusEntry, AgentType } from './agent-status-types'
+import { isClaudeLeadAwaitingWatchedShell } from '../lifecycle/agent-lead-status-fold'
 
 /** Retain explicit status past this threshold so silent hook streams decay working dots back to active. */
 export const AGENT_STATUS_STALE_AFTER_MS = 30 * 60 * 1000
@@ -66,6 +67,7 @@ export function isFreshNonDoneAgentStatus(
         | 'mirroredEvidenceReceivedAt'
         | 'restoredUnconfirmed'
         | 'structuredHostOwned'
+        | 'mainAgent'
       >
     | undefined,
   now = Date.now(),
@@ -85,13 +87,16 @@ export function isAgentStatusFresh(
     | 'restoredUnconfirmed'
     | 'structuredHostOwned'
   > &
-    Partial<Pick<AgentStatusEntry, 'state' | 'workingMode'>>,
+    Partial<Pick<AgentStatusEntry, 'state' | 'workingMode' | 'mainAgent'>> & {
+      agentType?: AgentType | null
+    },
   now = Date.now(),
   staleAfterMs = AGENT_STATUS_STALE_AFTER_MS
 ): boolean {
   return (
     entry.restoredUnconfirmed !== true &&
     (entry.structuredHostOwned === true ||
+      isClaudeLeadAwaitingWatchedShell(entry) ||
       now - agentStatusEvidenceObservedAt(entry) <= agentStatusStaleAfterMs(entry, staleAfterMs))
   )
 }

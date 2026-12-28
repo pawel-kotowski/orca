@@ -3,22 +3,24 @@ import { createPortal } from 'react-dom'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { NativeChatViewSwitchButton } from '../native-chat/NativeChatViewSwitchButton'
 import { floatingLauncherShift } from '../native-chat/native-chat-corner-buttons-layout'
-import type { TerminalPaneController } from './controller/use-terminal-pane-controller'
+import type { TerminalPaneGroups } from './controller/terminal-pane-groups'
 
 /** The agent terminal's corner switch to its own terminal-backed Chat UI (not an SDK chat). */
 export function TerminalPaneChatSwitchPortal({
-  controller
-}: {
-  controller: TerminalPaneController
-}): React.JSX.Element | null {
-  const {
-    activePane,
-    activePaneIsChatLeaf,
-    isActive,
-    isChatEligibleForLeaf,
-    terminalContentVisible,
-    toggleNativeChatForLeaf
-  } = controller
+  tabSurface,
+  appearance,
+  activeView,
+  chatView,
+  chat
+}: Pick<
+  TerminalPaneGroups,
+  'tabSurface' | 'appearance' | 'activeView' | 'chatView' | 'chat'
+>): React.JSX.Element | null {
+  const { isActive } = tabSurface
+  const { terminalContentVisible } = appearance
+  const { activePane } = activeView
+  const { activePaneIsChatLeaf } = chatView
+  const { isChatEligibleForLeaf, toggleNativeChatForLeaf } = chat
   const leafId = activePane?.leafId ?? null
   if (
     !isActive ||

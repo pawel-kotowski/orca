@@ -103,6 +103,7 @@ export const NATIVE_CHAT_METHODS = [
     name: 'nativeChat.findInTranscript',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'execution-host', teammate: 'refused' },
     params: NativeChatFindInTranscript,
     handler: async (params, { runtime, signal }) => {
       const { agent, sessionId, transcriptPath, ...input } = params
@@ -122,6 +123,7 @@ export const NATIVE_CHAT_METHODS = [
     name: 'nativeChat.readClaudeSubagents',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'execution-host', teammate: 'refused' },
     params: NativeChatReadClaudeSubagents,
     handler: async (params, { runtime }) =>
       readNativeChatClaudeSubagents(params, (sessionId, requested) =>
@@ -136,6 +138,7 @@ export const NATIVE_CHAT_METHODS = [
     name: 'nativeChat.forkClaudeTranscript',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'execution-host', teammate: 'refused' },
     params: NativeChatForkClaudeTranscript,
     handler: async (params, { runtime }) =>
       forkNativeChatClaudeTranscript(params, (sessionId, requested) =>
@@ -150,6 +153,7 @@ export const NATIVE_CHAT_METHODS = [
     name: 'nativeChat.claudeSessionLogin',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'execution-host', teammate: 'refused' },
     params: NativeChatClaudeSessionLogin,
     handler: async (params, { runtime }) =>
       readClaudeSessionLogin(params, { rows: () => runtime.getAgentProviderSessionRows() })
@@ -158,6 +162,7 @@ export const NATIVE_CHAT_METHODS = [
     name: 'nativeChat.claudeLogins',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: NativeChatClaudeLogins,
     handler: async (params, { runtime }) => readClaudeLoginsForChat(runtime, params)
   }),
@@ -165,6 +170,7 @@ export const NATIVE_CHAT_METHODS = [
     name: 'nativeChat.moveClaudeLogin',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: NativeChatMoveClaudeLogin,
     handler: async (params, { runtime }) => moveChatClaudeLogin(runtime, params)
   }),
@@ -172,6 +178,7 @@ export const NATIVE_CHAT_METHODS = [
     name: 'nativeChat.readSession',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'execution-host', teammate: { class: 'scoped', hostWindow: 'none' } },
     params: NativeChatSession,
     handler: async (params, { runtime, clientKind, signal }) => {
       const limit = params.limit ?? MOBILE_NATIVE_CHAT_DEFAULT_WINDOW
@@ -181,7 +188,7 @@ export const NATIVE_CHAT_METHODS = [
           agent: params.agent,
           sessionId: params.sessionId,
           transcriptPath: nativeChatTranscriptPathOnExecutionHost(
-            runtime.getAgentProviderSessionRows(),
+            runtime.parts.agents.getAgentProviderSessionRows(),
             params.sessionId,
             params.transcriptPath
           ),
@@ -211,6 +218,7 @@ export const NATIVE_CHAT_METHODS = [
     name: 'nativeChat.subscribe',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'execution-host', teammate: { class: 'scoped', hostWindow: 'none' } },
     params: NativeChatSession,
     handler: async (
       params,
@@ -264,7 +272,7 @@ export const NATIVE_CHAT_METHODS = [
         agent: params.agent,
         sessionId: params.sessionId,
         transcriptPath: nativeChatTranscriptPathOnExecutionHost(
-          runtime.getAgentProviderSessionRows(),
+          runtime.parts.agents.getAgentProviderSessionRows(),
           params.sessionId,
           params.transcriptPath
         ),
@@ -376,6 +384,7 @@ export const NATIVE_CHAT_METHODS = [
     name: 'nativeChat.unsubscribe',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'execution-host', teammate: { class: 'own', hostWindow: 'none' } },
     params: NativeChatUnsubscribe,
     handler: async (params, { runtime, connectionId }) => {
       const connection = connectionId ?? 'local'

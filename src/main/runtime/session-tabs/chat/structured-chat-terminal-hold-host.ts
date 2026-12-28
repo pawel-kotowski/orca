@@ -1,4 +1,3 @@
-/* eslint-disable max-lines -- Why: an upstream file at its limit that the local build (local/orca-glass) pushes a line over; the ratchet does not run on this branch. */
 import type { AgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-record'
 import type { StructuredAgentId } from '../../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
@@ -39,21 +38,41 @@ import {
   terminalsOfOtherConversations,
   type TerminalHoldReads
 } from './structured-chat-terminal-hold-reads'
-import { OrcaRuntimeWithGetWorktreePs } from '../../workspaces/process-listing/workspace-process-listing'
+import { confirmRunTerminalShellAlone } from '../../terminal/lifecycle/run-terminal-client-use'
+import type { PtyHost } from '../../terminal/lifecycle/pty-host-contract'
+import type { TerminalRecords } from '../../terminal/records/terminal-records-contract'
+import type { PaneAgents } from '../../agent-session/status/pane-agents-contract'
+import type { RuntimeHost } from '../../construction/runtime-host-contract'
+import type { RuntimeEvents } from '../../events/runtime-events-contract'
+import type { AgentMail } from '../../orchestration/mailbox/agent-mail-contract'
+import type { StructuredSessionCliWriterGuard } from './structured-session-cli-writer-guard'
 
 const TERMINAL_HOLD_CHECK_MS = 2_000
 const TERMINAL_START_CHECK_MS = 250
 
+/** What the holds read of the terminals, the chats and their mail. */
+export type StructuredChatTerminalHoldsDeps = {
+  host: Pick<RuntimeHost, 'inputs'>
+  records: Pick<TerminalRecords, 'getPtyRecordForPaneKey' | 'ptysById' | 'terminalRunFacts'>
+  agents: Pick<PaneAgents, 'getAgentProviderSessionRows'>
+  ptyHost: Pick<PtyHost, 'ptyController' | 'getPtyLivenessVerdict'>
+  events: Pick<RuntimeEvents, 'subscriptions'>
+  mail: Pick<AgentMail, 'structuredSessionMail'>
+  cliWriterGuard: Pick<StructuredSessionCliWriterGuard, 'assertAdoptionWritersExited'>
+  ensureStructuredAgentSessionHost(): Promise<void>
+}
+
 /** Local: chats handed to a terminal, and the proofs that end a hold. */
-export abstract class OrcaRuntimeWithStructuredChatTerminalHolds extends OrcaRuntimeWithGetWorktreePs {
-  protected override async assertStructuredChatAcquireAdmissible(
-    record: AgentSessionRecord
-  ): Promise<void> {
+export class StructuredChatTerminalHolds {
+  constructor(private readonly deps: StructuredChatTerminalHoldsDeps) {}
+
+  /** Upstream's writer check, and a chat handed to a terminal is refused too. */
+  async assertStructuredChatAcquireAdmissible(record: AgentSessionRecord): Promise<void> {
     const key = chatConversation(record)
     if (!key) {
       return
     }
-    await this.assertStructuredAdoptionTerminalWritersExited(key.agent, key.id)
+    await this.deps.cliWriterGuard.assertAdoptionWritersExited(key.agent, key.id)
     if (await this.structuredChatHeld(record.sessionId, key)) {
       throw agentSessionRefusalError('agent_session_conflict', {
         reason: 'conversationHeldElsewhere'
@@ -61,13 +80,8 @@ export abstract class OrcaRuntimeWithStructuredChatTerminalHolds extends OrcaRun
     }
   }
 
-  /** Where a chat in this workspace would run: for a takeover, which only a chat here may make. */
-  async structuredAgentSessionLocationOfWorkspace(worktreeSelector: string) {
-    return this.structuredSessionLocations.resolve(worktreeSelector)
-  }
-
   /** A chat that is not held starts as upstream's does. */
-  protected async structuredChatHeld(
+  private async structuredChatHeld(
     sessionId: string,
     key: { agent: StructuredAgentId; id: string }
   ): Promise<boolean> {
@@ -126,18 +140,18 @@ export abstract class OrcaRuntimeWithStructuredChatTerminalHolds extends OrcaRun
     reads?: TerminalHoldReads,
     agentsOnly = false
   ): Promise<boolean> {
-    for (const row of this.getAgentProviderSessionRows()) {
+    for (const row of this.deps.agents.getAgentProviderSessionRows()) {
       if (row.structuredHost || !namesCliConversation(row, key.agent, key.id)) {
         continue
       }
-      const judged = await this.readHookCliWriterObservationFn?.(row)?.presence()
+      const judged = await this.deps.host.inputs.readHookCliWriterObservation?.(row)?.presence()
       if (judged === 'exited') {
         continue
       }
       if (judged === 'live') {
         return true
       }
-      const pty = this.getPtyRecordForPaneKey(row.paneKey)
+      const pty = this.deps.records.getPtyRecordForPaneKey(row.paneKey)
       const { pane } = await this.readHoldPane(
         {
           ptyId: pty?.ptyId ?? null,
@@ -169,7 +183,7 @@ export abstract class OrcaRuntimeWithStructuredChatTerminalHolds extends OrcaRun
   }
 
   private async readHoldTerminals(): Promise<TerminalHoldReads> {
-    const listed = this.ptyController?.listProcesses?.(LOCAL_EXECUTION_HOST_ID)
+    const listed = this.deps.ptyHost.ptyController?.listProcesses?.(LOCAL_EXECUTION_HOST_ID)
     const processes = listed ? await listed.catch(() => null) : null
     const daemon = processes ? await readLiveDaemonSessions().catch(() => null) : null
     return {
@@ -185,8 +199,9 @@ export abstract class OrcaRuntimeWithStructuredChatTerminalHolds extends OrcaRun
     reads: TerminalHoldReads
   ) {
     return readTerminalHoldPane(terminal, conversationId, reads, {
-      shellAloneOnWindows: (ptyId) => this.confirmTerminalShellAlone(ptyId),
-      verdict: (ptyId) => this.ptyLivenessVerdictByPtyId.get(ptyId)?.verdict
+      shellAloneOnWindows: (ptyId) =>
+        confirmRunTerminalShellAlone(this.deps.ptyHost.ptyController, ptyId),
+      verdict: (ptyId) => this.deps.ptyHost.getPtyLivenessVerdict(ptyId) ?? undefined
     })
   }
 
@@ -200,17 +215,22 @@ export abstract class OrcaRuntimeWithStructuredChatTerminalHolds extends OrcaRun
     const { conversationId: id, terminals } = hold
     const inputAt = () =>
       terminals.map(({ ptyId }) =>
-        ptyId === null ? null : this.terminalRunFacts.readLastInputAt(ptyId)
+        ptyId === null ? null : this.deps.records.terminalRunFacts.readLastInputAt(ptyId)
       )
     const inputBefore = inputAt()
     const reads = await this.readHoldTerminals()
     const anywhere = reads.table.runsAnywhere(
       { agent: hold.agent, id },
-      await terminalsOfOtherConversations(hold, reads, this.getAgentProviderSessionRows(), {
-        ptyId: (row) => this.getPtyRecordForPaneKey(row.paneKey)?.ptyId,
-        live: async (row) =>
-          (await this.readHookCliWriterObservationFn?.(row)?.presence()) === 'live'
-      })
+      await terminalsOfOtherConversations(
+        hold,
+        reads,
+        this.deps.agents.getAgentProviderSessionRows(),
+        {
+          ptyId: (row) => this.deps.records.getPtyRecordForPaneKey(row.paneKey)?.ptyId,
+          live: async (row) =>
+            (await this.deps.host.inputs.readHookCliWriterObservation?.(row)?.presence()) === 'live'
+        }
+      )
     )
     const panes: TerminalHoldPane[] = []
     for (const terminal of terminals) {
@@ -242,7 +262,7 @@ export abstract class OrcaRuntimeWithStructuredChatTerminalHolds extends OrcaRun
   /** Its launch command started and finished too soon to be seen (not signed in, not installed): the
    *  shell ran a command, and the launch is among what it was given. */
   private launchCommandEnded(terminal: StructuredChatHoldTerminal, id: string): boolean {
-    const pty = terminal.ptyId === null ? undefined : this.ptysById.get(terminal.ptyId)
+    const pty = terminal.ptyId === null ? undefined : this.deps.records.ptysById.get(terminal.ptyId)
     return (
       pty?.commandPaint?.ranCommand === true &&
       [...pty.tailBuffer.toArray(), pty.tailPartialLine].join('').replace(/\s/g, '').includes(id)
@@ -259,7 +279,7 @@ export abstract class OrcaRuntimeWithStructuredChatTerminalHolds extends OrcaRun
       }
       this.resuming.add(sessionId)
       try {
-        await this.ensureStructuredAgentSessionHost()
+        await this.deps.ensureStructuredAgentSessionHost()
         const host = getStructuredAgentSessionHost()
         const outcome = await host?.wakeReturnedSession(sessionId, entry)
         if (outcome === 'done') {
@@ -268,7 +288,7 @@ export abstract class OrcaRuntimeWithStructuredChatTerminalHolds extends OrcaRun
           noteStructuredChatReturnSent(sessionId, entry)
         }
         if (outcome !== 'later' || !entry.sent) {
-          this.structuredSessionMail.redrive(sessionId)
+          this.deps.mail.structuredSessionMail.redrive(sessionId)
         }
       } catch (error) {
         console.warn('[chat-terminal] waking a returned chat failed', sessionId, error)
@@ -281,9 +301,9 @@ export abstract class OrcaRuntimeWithStructuredChatTerminalHolds extends OrcaRun
   private terminalHoldWatch: ReturnType<typeof setTimeout> | null = null
 
   /** While any chat is handed over, from startup on: gives it back once its terminal is done. */
-  protected startStructuredChatTerminalHolds(): void {
+  start(): void {
     onStructuredChatTerminalHoldEnded((ended) => {
-      this.cleanupSubscription(chatTerminalHandoverSubscription(ended.hold.token))
+      this.deps.events.subscriptions.cleanup(chatTerminalHandoverSubscription(ended.hold.token))
       void this.resumeReturnedChats().then(() => this.watchStructuredChatTerminalHolds())
     })
     const first = setTimeout(() => this.watchStructuredChatTerminalHolds(), TERMINAL_HOLD_CHECK_MS)
@@ -319,7 +339,7 @@ export abstract class OrcaRuntimeWithStructuredChatTerminalHolds extends OrcaRun
       return (
         hold?.phase === 'opening' ||
         hold?.terminals.some(({ ptyId, ran }) => {
-          const pty = ptyId === null || ran ? undefined : this.ptysById.get(ptyId)
+          const pty = ptyId === null || ran ? undefined : this.deps.records.ptysById.get(ptyId)
           return (
             pty !== undefined &&
             Date.now() - (pty.lastOutputAt ?? Date.now()) < TERMINAL_HOLD_CHECK_MS

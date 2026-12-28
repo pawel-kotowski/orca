@@ -2,7 +2,7 @@ import { mkdtemp, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import type { EnrichedAgentHookEventPayload } from '../server/server-types'
+import type { EnrichedAgentHookEventPayload } from '../server/rows/status-row-types'
 import {
   claudeSessionFacts,
   codexSessionFacts,

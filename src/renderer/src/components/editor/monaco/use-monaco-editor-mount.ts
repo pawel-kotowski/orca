@@ -4,7 +4,7 @@ import type { OnMount } from '@monaco-editor/react'
 import { useAppStore } from '@/store/index'
 import { registerFileSearchSelectedTextProvider } from '@/lib/files/search/file-search-selection'
 import { syncContentOnMount } from '../model-lifetime/buffer-text/monaco-content-sync'
-import { getModelText } from '../model-lifetime/buffer-text/monaco-model-file-text'
+import { getModelText } from '@/lib/editor/monaco/monaco-model-file-text'
 import { toEditorModelUri } from '@/lib/editor/monaco/editor-model-uri'
 import { withProgrammaticContentSync } from '../model-lifetime/buffer-text/monaco-programmatic-sync'
 import { createMarkdownDocLinkDecorationController } from '../markdown-source-tools/monaco/monaco-markdown-doc-link-decorations'
@@ -257,6 +257,7 @@ export function useMonacoEditorMount(params: MonacoEditorMountParams): OnMount {
           target.line,
           target.column,
           reveal.matchLength,
+          reveal.diskMatch,
           () => {
             reveal.onApplied?.()
             if (useAppStore.getState().pendingEditorReveal === reveal) {

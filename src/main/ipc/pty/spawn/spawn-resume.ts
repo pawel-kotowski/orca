@@ -10,8 +10,9 @@ import {
   suppressSavedResumeLaunch,
   type ResumeSpawnAdmission,
   type ResumeSpawnRefusal
-} from '../host-env/saved-resume-admission'
-import { refuseIfRunningElsewhere } from '../host-env/live-claude-session-holder'
+} from '../../../pty/host-env/saved-resume-admission'
+import { followMovedClaudeResume } from '../../../pty/host-env/claude-saved-resume'
+import { refuseIfRunningElsewhere } from '../../../pty/host-env/live-claude-session-holder'
 
 /** Capture the acquired pane's source once; only the physical-fresh branch judges its launch. */
 export async function prepareSavedPtyResume(
@@ -28,7 +29,8 @@ export async function prepareSavedPtyResume(
         }
       : null
   await captureSavedResumeCleanup(
-    ctx.deps.runtime,
+    ctx.deps.runtime?.parts.agents,
+    ctx.deps.runtime?.parts.resume,
     ctx.deps.store,
     facts.savedResumePaneKey ?? null,
     captured,
@@ -36,8 +38,24 @@ export async function prepareSavedPtyResume(
   )
   return async (inherited?: ResumeSpawnRefusal): Promise<void> => {
     ctx.spawnOptions.env = { ...ctx.spawnOptions.env }
+    // An ensured claim names the saved session, so its launch may not become another one's.
+    const moved =
+      inherited || args.agentSessionEnsure
+        ? null
+        : await followMovedClaudeResume(
+            ctx.deps.runtime,
+            ctx.deps.runtime?.parts.resume.agentSessionResumeClaims,
+            args,
+            ctx.expectedWslDistro,
+            ctx.spawnOptions,
+            facts.savedResumePaneKey ?? null
+          )
+    if (moved) {
+      ctx.movedResumeClaim = moved.claim
+    }
     ctx.resumeAdmission =
       inherited ??
+      moved?.admission ??
       (await chooseSavedResumeFreshLaunch(
         ctx.deps.runtime,
         args,

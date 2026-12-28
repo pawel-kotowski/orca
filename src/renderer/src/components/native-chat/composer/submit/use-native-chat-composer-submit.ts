@@ -8,13 +8,13 @@ import type { NativeChatPickerItem } from '../../../../../../shared/native-chat/
 import type { NativeChatComposerSendIntent } from './native-chat-composer-send-intent'
 import type { NativeChatStructuredComposerTransport } from './native-chat-structured-composer-transport'
 import type { NativeChatStructuredComposerSend } from './use-native-chat-structured-composer-send'
-import type { NativeChatComposerImageAttachment } from '../../attachments/chips/native-chat-image-attachment'
+import type { NativeChatComposerImageAttachment } from '@/store/native-chat/attachments/native-chat-image-attachment'
 import { nativeChatImagesHoldSend } from '../../attachments/chips/native-chat-image-reattach'
 import type { NativeChatPtySendDelivery } from './use-native-chat-pty-composer-send'
 import {
   clearNativeChatComposerDraftIfUnchanged,
   readNativeChatComposerDraft
-} from '../../drafts/native-chat-composer-draft-store'
+} from '@/store/native-chat/drafts/native-chat-composer-draft-store'
 import {
   isBareStructuredAgentSessionGoalCommand,
   isStructuredAgentSessionHostCommand
@@ -58,6 +58,7 @@ export function useNativeChatComposerSubmit(args: {
   textareaRef: RefObject<NativeChatComposerInput | null>
   imageAttachments: readonly NativeChatComposerImageAttachment[]
   disabled: boolean
+  preparingDrop: boolean
   /** The draft names a bot chat that can't take it (or isn't checked yet): Enter keeps it. */
   held?: boolean
   /** Reason shown on Enter when a picked bot chat holds Send. */
@@ -78,7 +79,7 @@ export function useNativeChatComposerSubmit(args: {
 } {
   const { caret, disabled, draft, draftScopeKey, imageAttachments, sendPty, sendStructured } = args
   const held = args.held === true
-  const heldReason = args.heldReason
+  const { heldReason, preparingDrop } = args
   const { agent, orcaCommands, setCaret, setDraft, structuredTransport, submitEmpty, textareaRef } =
     args
   const reportedMentionHold = useRef(false)
@@ -225,8 +226,8 @@ export function useNativeChatComposerSubmit(args: {
       // Local: a structured chat's Ctrl+Enter is the alternate send, which its host decides.
       const intent: NativeChatComposerSendIntent | undefined =
         structuredTransport && pressed?.sendNow ? { alternate: true } : pressed
-      // Before goal mode too: a navigation command must never become an objective.
-      if (orcaCommands?.consume(draft)) {
+      // Even /btw must see the pending chips before deciding whether the draft is text-only.
+      if (preparingDrop || orcaCommands?.consume(draft)) {
         return
       }
       if (held) {
@@ -279,6 +280,7 @@ export function useNativeChatComposerSubmit(args: {
       held,
       heldReason,
       imageAttachments,
+      preparingDrop,
       sendPty,
       sendStructured,
       setCaret,

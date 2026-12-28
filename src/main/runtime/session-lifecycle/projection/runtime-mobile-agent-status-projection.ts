@@ -10,6 +10,7 @@ import {
   agentStatusAuthorityObservedAt,
   agentStatusStaleAfterMs
 } from '../../../../shared/agent-status/contracts/agent-status-freshness'
+import { isClaudeLeadAwaitingWatchedShell } from '#shared/agent-status/lifecycle/agent-lead-status-fold'
 import type { AgentStatusEntry } from '../../../../shared/agent-status/contracts/agent-status-types'
 import type { AgentProviderSessionMetadata } from '../../../../shared/agent-session/lifecycle/agent-session-resume'
 import {
@@ -25,6 +26,7 @@ import type {
   RuntimePtyWorktreeRecord
 } from '../../terminal/records/runtime-terminal-state-records'
 import { codexAsyncQuestionOutlivesWorkingTitle } from './codex-async-question-title-hold'
+import { publishedSessionFields } from './published-session-fields'
 
 export function renewRuntimeMobileAgentStatusFromPtyTitle(
   status: AgentStatusEntry | null,
@@ -105,8 +107,7 @@ export function renewRuntimeMobileAgentStatusFromPtyTitle(
     ...(status.worktreeId ? { worktreeId: status.worktreeId } : {}),
     ...(status.tabId ? { tabId: status.tabId } : {}),
     ...(status.terminalTitle ? { terminalTitle: status.terminalTitle } : {}),
-    ...(status.providerSession ? { providerSession: status.providerSession } : {}),
-    ...(status.orcaSessionId !== undefined ? { orcaSessionId: status.orcaSessionId } : {}),
+    ...publishedSessionFields(status),
     ...(state === 'done' ? completedTurnFields(status) : {})
   })
   const titleConfirmsState =
@@ -197,7 +198,8 @@ export function selectRuntimeHookAgentRowForPane(
     if (
       entry.agentType &&
       (entry.providerSessionOnly !== true ||
-        (entry.agentType === 'pi' && entry.providerSession != null)) &&
+        // A resumed idle Pi has only its resume-only row (#10814); after its exit that row stays for resume alone.
+        (entry.agentType === 'pi' && entry.providerSession != null && entry.agentEnded !== true)) &&
       (entry.paneSleep ||
         (entry.evidenceObservedAt ?? entry.receivedAt) >= now - agentStatusStaleAfterMs(entry)) &&
       (!agent || entry.receivedAt > agent.receivedAt)
@@ -216,6 +218,7 @@ export function selectRuntimeHookAgentRowForPane(
       entry.restoredUnconfirmed !== true &&
       // Why per row: a monitoring row is silent by design until its work ends (24 h window).
       (entry.paneSleep ||
+        isClaudeLeadAwaitingWatchedShell(entry) ||
         (entry.evidenceObservedAt ?? entry.receivedAt) >= now - agentStatusStaleAfterMs(entry)) &&
       (!live || entry.receivedAt > live.receivedAt)
     ) {

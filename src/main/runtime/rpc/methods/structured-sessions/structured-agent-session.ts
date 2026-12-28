@@ -88,17 +88,24 @@ export const STRUCTURED_AGENT_SESSION_METHODS = [
     name: 'agentSession.rewind',
     permission: 'workspace',
     share: 'not-shared',
+    // "Rewind to here"; phones offer it only where AGENT_SESSION_PHONE_REWIND_RUNTIME_CAPABILITY says so.
+    callers: { phone: 'execution-host', teammate: { class: 'scoped', hostWindow: 'none' } },
     params: RewindParams,
     handler: async (params, ctx) => {
       requireStructuredCapability(ctx)
       await ensureHostInstalled(ctx)
-      return requireSessionHost(ctx, params.envelope.sessionId).rewind(callerFor(ctx), params)
+      return requireSessionHost(ctx, params.envelope.sessionId).mutations.rewind(
+        callerFor(ctx),
+        params
+      )
     }
   }),
   defineMethod({
     name: 'agentSession.rewindCheckpoint',
     permission: 'workspace',
     share: 'not-shared',
+    // File-checkpoint availability for "Rewind files too"; gated on AGENT_SESSION_REWIND_FILES_RUNTIME_CAPABILITY.
+    callers: { phone: 'execution-host', teammate: { class: 'scoped', hostWindow: 'none' } },
     params: RewindCheckpointParams,
     handler: async (params, ctx) => {
       requireStructuredCapability(ctx)
@@ -114,6 +121,7 @@ export const STRUCTURED_AGENT_SESSION_METHODS = [
     name: 'agentSession.conversationCommand',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'execution-host', teammate: { class: 'scoped', hostWindow: 'none' } },
     params: ConversationCommandParams,
     handler: runConversationCommandForClient
   }),
@@ -121,6 +129,7 @@ export const STRUCTURED_AGENT_SESSION_METHODS = [
     name: 'agentSession.createSupport',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'execution-host', teammate: { class: 'scoped', hostWindow: 'none' } },
     params: CreateSupportParams,
     handler: handleStructuredAgentSessionCreateSupport
   }),
@@ -129,6 +138,7 @@ export const STRUCTURED_AGENT_SESSION_METHODS = [
     requires: ['accounts'],
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'execution-host', teammate: { class: 'scoped', hostWindow: 'none' } },
     params: CreateParams,
     handler: refusingStructuredAgentSessionCreatesClosedFirst(handleStructuredAgentSessionCreate)
   }),
@@ -136,6 +146,7 @@ export const STRUCTURED_AGENT_SESSION_METHODS = [
     name: 'agentSession.ensure',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'execution-host', teammate: { class: 'scoped', hostWindow: 'none' } },
     params: AttachParams,
     handler: async (params, ctx) => attachClientSuppliedLocation(params, ctx)
   }),
@@ -143,6 +154,7 @@ export const STRUCTURED_AGENT_SESSION_METHODS = [
     name: 'agentSession.send',
     permission: 'workspace',
     share: SHARE_BY_ENVELOPE_SESSION,
+    callers: { phone: 'execution-host', teammate: { class: 'scoped', hostWindow: 'none' } },
     params: SendParams,
     handler: sendStructuredAgentSessionForClient
   }),
@@ -154,6 +166,7 @@ export const STRUCTURED_AGENT_SESSION_METHODS = [
     name: 'agentSession.sleepWorkspace',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'refused', teammate: { class: 'scoped', hostWindow: 'none' } },
     params: SleepWorkspaceParams,
     handler: async (params, ctx) => {
       requireStructuredCapability(ctx)
@@ -162,7 +175,7 @@ export const STRUCTURED_AGENT_SESSION_METHODS = [
       const member =
         list === 'host'
           ? undefined
-          : (sessionId: string) => ctx.runtime.chatTabPerson(sessionId) === list
+          : (sessionId: string) => ctx.runtime.parts.chats.chatTabPerson(sessionId) === list
       if (params.markAsleep) {
         return (await requireInstalledHost(ctx)).sleepWorkspace(
           params.workspaceId,
@@ -226,6 +239,7 @@ export const STRUCTURED_AGENT_SESSION_METHODS = [
     name: 'agentSession.find',
     permission: 'workspace',
     share: SHARE_BY_SESSION,
+    callers: { phone: 'refused', teammate: { class: 'scoped', hostWindow: 'none' } },
     params: FindParams,
     handler: async ({ sessionId, ...input }, ctx) => {
       const host = await requireInstalledHost(ctx, sessionId)
@@ -243,6 +257,7 @@ export const STRUCTURED_AGENT_SESSION_METHODS = [
     name: 'agentSession.history',
     permission: 'workspace',
     share: SHARE_BY_SESSION,
+    callers: { phone: 'execution-host', teammate: { class: 'scoped', hostWindow: 'none' } },
     params: HistoryParams,
     handler: async (params, ctx) => {
       const host = await requireInstalledHost(ctx, params.sessionId)
@@ -263,7 +278,7 @@ export const STRUCTURED_AGENT_SESSION_METHODS = [
             ctx
           ),
           ctx,
-          host.sessionAgent(params.sessionId)
+          host.reads.sessionAgent(params.sessionId)
         ),
         ctx
       )
@@ -275,6 +290,7 @@ export const STRUCTURED_AGENT_SESSION_METHODS = [
     name: 'agentSession.unsubscribe',
     permission: 'workspace',
     share: SHARE_BY_SESSION,
+    callers: { phone: 'execution-host', teammate: { class: 'scoped', hostWindow: 'none' } },
     params: UnsubscribeParams,
     handler: async (params, ctx) => {
       requireStructuredCleanupHost(ctx)

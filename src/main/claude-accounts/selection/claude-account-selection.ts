@@ -5,12 +5,14 @@ import type {
   ClaudeRateLimitAccountsState
 } from '../../../shared/agent-accounts/managed-account-types'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
+import { defaultProviderAccountOrder } from '#shared/agent-accounts/provider-account-order'
 import {
   normalizeManagedAccountDisplayName,
   withManagedAccountDisplayName
 } from '../../../shared/agent-accounts/managed-account-display-names'
 import type { RateLimitService } from '../../rate-limits/service/rate-limit-service'
 import { clearUnsharedClaudeHomeHolds } from '../../rate-limits/providers/claude/claude-usage-holds'
+import type { DefaultLogin, SelectionRouter } from './claude-listing-logins'
 import { claudeStateFile, readClaudeFolderLogin } from '../sign-in/claude-account-folder'
 import { invalidateClaudeLoginRenewalChecks } from '../runtime-auth/claude-login-renewal-due'
 import { savedWslClaudeAccountHome } from '../profiles/wsl/claude-profile-wsl-paths'
@@ -62,14 +64,7 @@ export type ClaudeAccountRuntime = Pick<
   ClaudeRuntimeAuthService,
   'syncForCurrentSelection' | 'publishAll' | 'removeAccountFolder' | 'prepareAccountFolder'
 > & {
-  router: Pick<
-    ClaudeRuntimeAuthService['router'],
-    | 'accountHome'
-    | 'userConfigDir'
-    | 'systemDefaultHome'
-    | 'copiedLoginIntoSystemDefault'
-    | 'coveredBySystemDefault'
-  >
+  router: SelectionRouter
 }
 
 export type ClaudeAccountUsage = Pick<
@@ -94,14 +89,14 @@ export class ClaudeAccountSelection {
     (outcome) => this.selectionApplied(outcome)
   )
 
-  list(mode?: 'folders'): ClaudeRateLimitAccountsState {
+  list(mode?: 'folders', prefetched?: DefaultLogin): ClaudeRateLimitAccountsState {
     if (!mode) {
       this.pruneSelection()
     }
     const settings = this.store.getSettings()
     const selection = normalizeClaudeRuntimeSelection(settings)
-    const accounts = settings.claudeManagedAccounts
-      .map((account): ClaudeManagedAccountSummary => {
+    const accounts = defaultProviderAccountOrder(
+      settings.claudeManagedAccounts.map((account): ClaudeManagedAccountSummary => {
         try {
           return this.summarize(account, mode)
         } catch (error) {
@@ -109,24 +104,26 @@ export class ClaudeAccountSelection {
           return { ...this.savedSummary(account), needsSignIn: true }
         }
       })
-      .sort((a, b) => b.updatedAt - a.updatedAt)
+    )
     const { router } = this.runtimeAuth
     const userConfigDir = router.userConfigDir()
-    // Local: read with no managed accounts too, for systemLoginEmail.
-    const login = mode ? null : readClaudeFolderLogin(claudeStateFile(userConfigDir), 5_000)
-    const systemDefault = accounts.length ? login : null
+    const observed =
+      !accounts.length && prefetched?.configDir === userConfigDir ? prefetched : undefined
+    const login = mode
+      ? null
+      : observed
+        ? observed.login
+        : readClaudeFolderLogin(claudeStateFile(userConfigDir), 5_000)
+    const copied = login && (observed?.copied ?? router.copiedLoginIntoSystemDefault())
     return {
       accounts,
       activeAccountId: selection.host,
-      activeAccountIdsByRuntime: selection,
+      activeAccountIdsByRuntime: { host: selection.host, wsl: selection.wsl },
       ...(accounts.length && { systemDefaultHome: router.systemDefaultHome() }),
-      ...(systemDefault && { systemDefaultEmail: systemDefault.email }),
+      ...(login && { systemDefaultEmail: login.email }),
       ...(login?.email && { systemLoginEmail: login.email }),
-      ...(systemDefault?.organizationUuid && {
-        systemDefaultOrganizationUuid: systemDefault.organizationUuid
-      }),
-      ...(systemDefault &&
-        router.copiedLoginIntoSystemDefault() && { systemDefaultMayBeCopied: true })
+      ...(login?.organizationUuid && { systemDefaultOrganizationUuid: login.organizationUuid }),
+      ...(copied && { systemDefaultMayBeCopied: true })
     }
   }
 
@@ -254,7 +251,8 @@ export class ClaudeAccountSelection {
     const nextSelection = setSelectedClaudeAccountIdForTarget(
       normalizeClaudeRuntimeSelection(previous),
       accountId,
-      effectiveTarget
+      effectiveTarget,
+      beforeCommit ? 'automatic' : 'person'
     )
     await this.applySelection(previous, effectiveTarget, {
       activeClaudeManagedAccountId:

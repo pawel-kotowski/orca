@@ -1,5 +1,5 @@
 import { structuredAgentSessionIdFromTabId } from '../../../shared/agent-session/view/structured-agent-session-tab-id'
-import type { EnrichedAgentHookEventPayload } from '../server/server-types'
+import type { EnrichedAgentHookEventPayload } from '../server/rows/status-row-types'
 import type {
   IdleCompactionChat,
   IdleCompactionChatTarget

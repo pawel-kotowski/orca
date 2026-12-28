@@ -9,8 +9,8 @@ import type {
   BrowserFocusResult,
   BrowserClearResult,
   BrowserSelectAllResult
-} from '../../../../shared/browser/runtime/runtime-browser-contracts'
-import { assertClipboardTextWriteWithinLimitWithYield } from '../../../../shared/clipboard/clipboard-text'
+} from '#shared/browser/runtime/runtime-browser-contracts'
+import { assertClipboardTextWriteWithinLimitWithYield } from '#shared/clipboard/clipboard-text'
 import {
   FILL_ELEMENT_FUNCTION,
   SELECT_OPTION_TARGET_FUNCTION,
@@ -298,5 +298,18 @@ export class AgentBrowserElementCommands {
     return action === 'text'
       ? this.executor.enqueueTargetedCommand(worktreeId, browserPageId, run)
       : this.executor.enqueuePageAction(worktreeId, browserPageId, run)
+  }
+
+  /** Runs a page function on the element a snapshot ref names, in its own frame (`orca show ui --ref`). */
+  async callOnElement(
+    element: string,
+    functionDeclaration: string,
+    args: unknown[],
+    worktreeId: string,
+    browserPageId: string
+  ): Promise<unknown> {
+    return this.executor.enqueueTargetedCommand(worktreeId, browserPageId, (sessionName) =>
+      this.elementCalls.actOnElement(sessionName, element, 'show', functionDeclaration, { args })
+    )
   }
 }

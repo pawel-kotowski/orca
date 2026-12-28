@@ -1,6 +1,6 @@
-import type { OrcaRuntimeService } from '../../orca-runtime'
+import type { TerminalViews } from '../view/terminal-views-contract'
 import type { RuntimeTerminalWriteOptions } from './runtime-terminal-writer'
-import { waitForPromiseWithSignal } from '../../../../shared/concurrency/abort-signal-reason'
+import { waitForPromiseWithSignal } from '#shared/concurrency/abort-signal-reason'
 
 /** `login-move`: the line that restarts a chat's Claude on another login, while other input waits. */
 export type TerminalInputSource = 'desktop' | 'programmatic' | 'mobile' | 'legacy' | 'login-move'
@@ -15,31 +15,31 @@ export function holdTerminalInputForLoginMove(ptyId: string): () => void {
   return () => heldForLoginMove.delete(ptyId)
 }
 
-type InputDriver = Pick<OrcaRuntimeService, 'getDriver'>
+type InputDriver = Pick<TerminalViews, 'getDriver'>
 
 export function isTerminalInputPaused(
-  runtime: InputDriver,
+  views: InputDriver,
   ptyId: string,
   source: TerminalInputSource = 'programmatic'
 ): boolean {
   if (source !== 'login-move' && heldForLoginMove.has(ptyId)) {
     return true
   }
-  return source === 'desktop' && runtime.getDriver(ptyId).kind === 'mobile'
+  return source === 'desktop' && views.getDriver(ptyId).kind === 'mobile'
 }
 
 export function assertTerminalInputAdmitted(
-  runtime: InputDriver,
+  views: InputDriver,
   ptyId: string,
   source: TerminalInputSource = 'programmatic'
 ): void {
-  if (isTerminalInputPaused(runtime, ptyId, source)) {
+  if (isTerminalInputPaused(views, ptyId, source)) {
     throw new TerminalInputPausedError()
   }
 }
 
 export function createTerminalInputReservation(
-  runtime: InputDriver,
+  views: InputDriver,
   source: TerminalInputSource | undefined,
   reserveWrite: ((ptyId: string) => void) | undefined
 ): (ptyId: string) => void {
@@ -47,7 +47,7 @@ export function createTerminalInputReservation(
   return (ptyId) => {
     // Accepted input belongs to this operation through its chunks and first Enter.
     if (first) {
-      assertTerminalInputAdmitted(runtime, ptyId, source)
+      assertTerminalInputAdmitted(views, ptyId, source)
       first = false
     }
     reserveWrite?.(ptyId)
@@ -55,13 +55,13 @@ export function createTerminalInputReservation(
 }
 
 export function createTerminalWriteGuards(
-  runtime: InputDriver,
+  views: InputDriver,
   options: RuntimeTerminalWriteOptions,
   prepareInput: (ptyId: string) => Promise<void> | void,
   getGeneration: (ptyId: string) => number,
   payload?: string
 ): RuntimeTerminalWriteOptions {
-  const reserve = createTerminalInputReservation(runtime, options.inputSource, options.reserveWrite)
+  const reserve = createTerminalInputReservation(views, options.inputSource, options.reserveWrite)
   if (options.inputSource !== 'mobile' || options.inputKind !== 'driving') {
     return { ...options, reserveWrite: reserve }
   }
@@ -79,7 +79,7 @@ export function createTerminalWriteGuards(
     if (getGeneration(ptyId) !== preparation.generation) {
       throw new Error('terminal_handle_stale')
     }
-    if (reserved && options.reserveWrite && runtime.getDriver(ptyId) !== preparation?.floor) {
+    if (reserved && options.reserveWrite && views.getDriver(ptyId) !== preparation?.floor) {
       throw new Error('terminal_not_writable')
     }
   }
@@ -91,7 +91,7 @@ export function createTerminalWriteGuards(
         const generation = getGeneration(ptyId)
         reserve(ptyId)
         reserved = true
-        preparation = { generation, floor: runtime.getDriver(ptyId) }
+        preparation = { generation, floor: views.getDriver(ptyId) }
         try {
           if (needsFocus) {
             const pending = prepareInput(ptyId)

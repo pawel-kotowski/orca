@@ -9,7 +9,7 @@ import { basename } from '@/lib/path'
 import {
   getEditorDisplayLabel,
   getSameNameFolderHint
-} from '@/components/editor/panel/header/editor-labels'
+} from '@/store/slices/editor/presentation/editor-labels'
 import { renameFileOnDisk } from '@/lib/editor/file-operations/rename-file'
 import { isImeCompositionKeyDown } from '@/lib/text-input/ime/ime-composition-keyboard-event'
 import { detectLanguage } from '../../../../../shared/editor-language/editor-language-detect'

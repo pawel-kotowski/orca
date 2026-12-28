@@ -10,6 +10,7 @@ import {
   NativeChatModelProviderIcon,
   type NativeChatModelProvider
 } from '../../../native-chat-model-provider'
+import { NativeChatEffortLabel } from './NativeChatEffortLabel'
 
 export function NativeChatSessionOptionPickerTrigger({
   triggerRef,
@@ -23,6 +24,7 @@ export function NativeChatSessionOptionPickerTrigger({
   provider?: NativeChatModelProvider | null
   /** The options' values, shown after the model; empty when there are none to show. */
   optionsLabel: string
+  effort?: React.ComponentProps<typeof NativeChatEffortLabel>
   accessibleName: string
   ariaDescription?: string | null
   tooltipLabel: string
@@ -34,6 +36,7 @@ export function NativeChatSessionOptionPickerTrigger({
   onKeyDown: React.KeyboardEventHandler<HTMLButtonElement>
 }): React.JSX.Element {
   const t = useTranslate()
+  const { optionsLabel, effort } = props
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -76,7 +79,18 @@ export function NativeChatSessionOptionPickerTrigger({
                 <NativeChatModelProviderIcon provider={props.provider} />
               ) : null}
               <span className="truncate text-chat-foreground">{props.modelLabel}</span>
-              {props.optionsLabel ? <span className="shrink-0">{props.optionsLabel}</span> : null}
+              {optionsLabel ? (
+                <span className="shrink-0">
+                  {effort ? (
+                    <>
+                      <NativeChatEffortLabel {...effort} />
+                      {optionsLabel.slice(effort.label.length)}
+                    </>
+                  ) : (
+                    optionsLabel
+                  )}
+                </span>
+              ) : null}
               <ChevronDown className="size-3 shrink-0" />
             </span>
             <span
@@ -84,7 +98,11 @@ export function NativeChatSessionOptionPickerTrigger({
               aria-hidden
               className="-mx-0.5 hidden size-3.5 shrink-0"
             >
-              <span className="grid size-full place-items-center">
+              <span
+                key={effort?.step?.value}
+                data-effort-nudge={effort?.step?.direction}
+                className="grid size-full place-items-center"
+              >
                 {!props.compactAgentIcon ? (
                   <SlidersHorizontal className="size-3.5" />
                 ) : isTuiAgent(props.compactAgentIcon) ? (

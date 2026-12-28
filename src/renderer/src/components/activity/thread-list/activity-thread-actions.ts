@@ -11,7 +11,7 @@ import {
 import {
   hideFloatingWorkspacePanel,
   revealFloatingWorkspacePanel
-} from '@/components/floating-terminal/workspace/floating-workspace-panel-reveal'
+} from '@/store/workspaces/floating/floating-workspace-panel-reveal'
 import { selectFloatingWorkspacePanelVisible } from '@/store/workspaces/floating/floating-workspace-panel-selector'
 import { structuredAgentSessionTargetForHost } from '@/runtime/native-chat/session-ownership/structured-agent-session-owner'
 import { activateStructuredAgentSessionTab } from '@/lib/agent-session/structured-agent-session-tab-activation'

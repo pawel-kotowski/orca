@@ -1,9 +1,10 @@
 import type { ReactNode, RefObject } from 'react'
-import { structuredAgentSessionDraftScopeKey } from '@/components/native-chat/drafts/native-chat-draft-scope'
+import { structuredAgentSessionDraftScopeKey } from '@/store/native-chat/drafts/native-chat-draft-scope'
 import { NativeChatComposer } from '../../composer/NativeChatComposer'
-import type { NativeChatComposerHandle } from '../../composer/native-chat-composer-types'
+import type { NativeChatComposerHandle } from '@/store/native-chat/mounted-composers/native-chat-composer-handle'
 import { NativeChatInstallSlot } from '../../host-access/NativeChatInstallSlot'
 import type { NativeChatStructuredViewProps } from '../../native-chat-view-types'
+import { useUsageLimitHoldsQueue } from '../../queue/use-usage-limit-holds-queue'
 import { NativeChatDockStandaloneJoinedCardSlot } from './native-chat-dock-joined-card'
 
 type ComposerProps = Parameters<typeof NativeChatComposer>[0]
@@ -43,6 +44,7 @@ export function NativeChatStructuredDockFooter({
   /** Local: what sits between the tray (queue, goal) and the message box (the running-work lines). */
   belowQueue?: ReactNode
 }): React.JSX.Element {
+  const limitHeld = useUsageLimitHoldsQueue()
   return (
     <>
       {belowQueue}
@@ -58,7 +60,7 @@ export function NativeChatStructuredDockFooter({
           agent={pane.agent}
           {...composerStopControls}
           unavailableHint={install.unavailableHint}
-          steerHead={steerHead}
+          steerHead={limitHeld ? undefined : steerHead}
           structuredTransport={transport}
           notices={notices}
           recallSource={{ messages, commands: recallCommands, withoutImageMarkers: true }}

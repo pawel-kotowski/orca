@@ -17,6 +17,8 @@ export type JournalSendAdmission = {
   waits?: true
   /** Local: nobody asked for it, so it is refused unless the chat is at rest, and never queued. */
   atRest?: true
+  /** Nobody chose a model for this message: queued, it runs on the chat's model at delivery. */
+  followsChatModel?: true
   continuationOfTurnItemId?: string
   continuationMode?: 'usage-limit' | 'failed-turn'
   expectedContinuationLaunch?: JournalContinuationLaunch

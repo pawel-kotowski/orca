@@ -15,7 +15,7 @@ export function workerApprovalMailboxes(
   if (orcaSessionId) {
     return [
       party,
-      ...db
+      ...db.runs
         .runsBoundToCoordinator({ orcaSessionId, paneKey: null, terminalHandle: null })
         .map((run) => `run:${run.id}`)
     ]

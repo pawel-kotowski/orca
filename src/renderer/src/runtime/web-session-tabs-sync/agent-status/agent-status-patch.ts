@@ -100,6 +100,7 @@ export function buildMirroredAgentStatusPatch(
       )
     }
   }
+  const mirroredFromHostId = toRuntimeExecutionHostId(environmentId)
   const nextByPaneKey = new Map<string, AgentStatusEntry>()
   for (const surface of terminalSurfaceTabs) {
     const retainedSurface = retainedSurfaceByHostTabAndPrunedLeafId
@@ -179,16 +180,12 @@ export function buildMirroredAgentStatusPatch(
             entry
           )
     const source = { ...accepted, isReplay: true }
-    const conversation = classifyAgentPaneConversation(
-      state,
-      accepted,
-      source,
-      toRuntimeExecutionHostId(environmentId)
-    )
+    const conversation = classifyAgentPaneConversation(state, accepted, source, mirroredFromHostId)
     // Only the host's hooks see a reach-out; it holds whichever writer wins presentation.
     const reachOut = carryAgentReachOut(entry, existing)
     nextByPaneKey.set(entry.paneKey, {
       ...accepted,
+      mirroredFromHostId,
       ...(reachOut ? { reachOut } : {}),
       firstStateStartedAt: conversationSessionStartedAt(accepted, existing, conversation, source)
     })
@@ -243,17 +240,28 @@ export function buildMirroredAgentStatusPatch(
         conversationDraft.set(key, value)
         return conversationDraft.view()
       },
-      toRuntimeExecutionHostId(environmentId),
+      mirroredFromHostId,
       { ...entry, isReplay: true }
     )
     const existing = nextAgentStatusByPaneKey.get(paneKey)
     // The host's retirement of this pane's launch ends the client's copies of its note.
     if (retiresLaunch(existing, entry)) {
-      retirement = { ...retirement, ...retirePaneLaunchNote({ ...state, ...retirement }, paneKey) }
+      retirement = {
+        ...retirement,
+        ...retirePaneLaunchNote(
+          {
+            agentLaunchConfigByPaneKey: state.agentLaunchConfigByPaneKey,
+            sleepingAgentSessionsByPaneKey: state.sleepingAgentSessionsByPaneKey,
+            ...retirement
+          },
+          paneKey
+        )
+      }
     }
     if (
       agentStatusEntryEqual(existing, entry) &&
-      existing?.firstStateStartedAt === entry.firstStateStartedAt
+      existing?.firstStateStartedAt === entry.firstStateStartedAt &&
+      existing?.mirroredFromHostId === mirroredFromHostId
     ) {
       continue
     }

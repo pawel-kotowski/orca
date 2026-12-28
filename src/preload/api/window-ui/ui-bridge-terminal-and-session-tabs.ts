@@ -61,6 +61,7 @@ export const uiTerminalAndSessionTabsApi = {
       leafId?: string
       splitFromLeafId?: string
       splitDirection?: 'horizontal' | 'vertical'
+      equalizeSplit?: boolean
       splitTelemetrySource?: TerminalPaneSplitSource
     }) => void
   ): (() => void) => {
@@ -92,6 +93,7 @@ export const uiTerminalAndSessionTabsApi = {
         leafId?: string
         splitFromLeafId?: string
         splitDirection?: 'horizontal' | 'vertical'
+        equalizeSplit?: boolean
         splitTelemetrySource?: TerminalPaneSplitSource
       }
     ) => callback(data)
@@ -164,6 +166,8 @@ export const uiTerminalAndSessionTabsApi = {
       callback(data)
     return subscribeToIpc('ui:splitTerminal', listener)
   },
+  onTerminalSplitEqualized: (callback: () => void): (() => void) =>
+    subscribeToIpc('ui:terminalSplitEqualized', () => callback()),
   onRenameTerminal: (
     callback: (data: { tabId: string; title: string | null; recordInteraction?: false }) => void
   ): (() => void) => {
@@ -214,6 +218,7 @@ export const uiTerminalAndSessionTabsApi = {
       paneKey?: string
       userInitiated?: boolean
       inPlace?: boolean
+      roomMemberSessionId?: string
     }) => void
   ): (() => void) => {
     const listener = (
@@ -224,6 +229,7 @@ export const uiTerminalAndSessionTabsApi = {
         paneKey?: string
         userInitiated?: boolean
         inPlace?: boolean
+        roomMemberSessionId?: string
       }
     ) => callback(data)
     return subscribeToIpc('ui:focusEditorTab', listener)

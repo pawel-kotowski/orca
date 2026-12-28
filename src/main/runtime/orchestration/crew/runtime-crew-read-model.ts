@@ -34,14 +34,14 @@ export type RuntimeCrewReadModelHost = {
   onClientEvent: (listener: (event: RuntimeClientEvent) => void) => () => void
 }
 
-type CrewReadModelRuntime = { getCrewReadModelHost(): RuntimeCrewReadModelHost }
+type CrewReadModelSource = { getCrewReadModelHost(): RuntimeCrewReadModelHost }
 
-const crewReadModels = new WeakMap<CrewReadModelRuntime, CrewReadModel>()
+const crewReadModels = new WeakMap<CrewReadModelSource, CrewReadModel>()
 
-function getCrewReadModel(runtime: CrewReadModelRuntime): CrewReadModel {
-  let model = crewReadModels.get(runtime)
+function getCrewReadModel(crew: CrewReadModelSource): CrewReadModel {
+  let model = crewReadModels.get(crew)
   if (!model) {
-    const host = runtime.getCrewReadModelHost()
+    const host = crew.getCrewReadModelHost()
     model = new CrewReadModel(
       (previous) =>
         readCrewRuntimeInputs(
@@ -65,7 +65,7 @@ function getCrewReadModel(runtime: CrewReadModelRuntime): CrewReadModel {
           idle
         )
     )
-    crewReadModels.set(runtime, model)
+    crewReadModels.set(crew, model)
   }
   return model
 }
@@ -73,11 +73,11 @@ function getCrewReadModel(runtime: CrewReadModelRuntime): CrewReadModel {
 /** A chat coordinator's worker approvals (structured by Orca session, terminal by handle): its own
  *  mailbox and its Runs', read only on their changes. */
 export function subscribeOrchestrationWorkerApprovals(
-  runtime: CrewReadModelRuntime,
+  crew: CrewReadModelSource,
   party: string,
   emit: (frame: OrchestrationWorkerApprovalsFrame) => void
 ): () => void {
-  const host = runtime.getCrewReadModelHost()
+  const host = crew.getCrewReadModelHost()
   const parsed = parseOrcaSessionAddress(party)
   return subscribeWorkerApprovals(
     {
@@ -91,7 +91,7 @@ export function subscribeOrchestrationWorkerApprovals(
         if (orcaSessionId && isOrcaSessionId(orcaSessionId)) {
           return [
             ...new Set([party, formatOrcaSessionAddress(orcaSessionId)]),
-            ...db
+            ...db.runs
               .runsBoundToCoordinator({ orcaSessionId, paneKey: null, terminalHandle: null })
               .map((run) => `run:${run.id}`)
           ]
@@ -106,7 +106,7 @@ export function subscribeOrchestrationWorkerApprovals(
         const db = host.getOrchestrationDb()
         return db ? readCrewApprovals(db, mailboxes) : []
       },
-      workers: () => getCrewReadModel(runtime).read(party).sections.managing,
+      workers: () => getCrewReadModel(crew).read(party).sections.managing,
       // Terminal identity notices (every agent status or title change) say nothing about approvals.
       watch: host.orchestrationDbChanges.subscribe
     },

@@ -42,7 +42,7 @@ import {
   structuredChatTerminalHold,
   structuredChatTerminalHoldsUnreadable
 } from '../../agent-session/ownership/structured-chat-terminal-holds'
-import { OrcaRuntimeWithStructuredChatTerminalHolds } from './structured-chat-terminal-hold-host'
+import { StructuredChatTerminalHolds } from './structured-chat-terminal-hold-host'
 import { StructuredSessionCliWriterGuard } from './structured-session-cli-writer-guard'
 import { createTerminalLineRing } from '../../terminal/output/tail/terminal-line-ring'
 import { MAX_TAIL_CHARS, MAX_TAIL_LINES } from '../../terminal/output/tail/terminal-tail-limits'
@@ -87,23 +87,30 @@ function runtime() {
           current: () => true,
           topology: 'pane-owned'
         }) as never
-  const host = Object.assign(Object.create(OrcaRuntimeWithStructuredChatTerminalHolds.prototype), {
-    terminalHoldWatch: null,
-    resuming: new Set(),
-    ptysById: state.ptys,
-    ptyLivenessVerdictByPtyId: state.verdicts,
-    ptyController: {
-      listProcesses: async () => {
-        if (!state.listed) {
-          throw new Error('no daemon')
+  const holds = new StructuredChatTerminalHolds({
+    host: { inputs: { readHookCliWriterObservation } } as never,
+    records: {
+      ptysById: state.ptys,
+      getPtyRecordForPaneKey: getPtyForPane,
+      terminalRunFacts: { readLastInputAt: () => state.inputAt }
+    } as never,
+    agents: { getAgentProviderSessionRows: () => state.rows as never },
+    ptyHost: {
+      ptyController: {
+        listProcesses: async () => {
+          if (!state.listed) {
+            throw new Error('no daemon')
+          }
+          return state.listed
         }
-        return state.listed
-      }
+      } as never,
+      getPtyLivenessVerdict: (ptyId: string) =>
+        (state.verdicts.get(ptyId) as { verdict?: never } | undefined)?.verdict ?? null
     },
-    terminalRunFacts: { readLastInputAt: () => state.inputAt },
-    getAgentProviderSessionRows: () => state.rows,
-    getPtyRecordForPaneKey: getPtyForPane,
-    readHookCliWriterObservationFn: readHookCliWriterObservation,
+    events: { subscriptions: { cleanup: () => {} } as never },
+    mail: {
+      structuredSessionMail: { redrive: (id: string) => woken.push(`mail ${id}`) } as never
+    },
     cliWriterGuard: new StructuredSessionCliWriterGuard({
       getAgentProviderSessionRows: () => state.rows as never,
       readHookCliWriterObservation,
@@ -114,11 +121,16 @@ function runtime() {
       getHandleForPane: () => null,
       getProcessIncarnation: () => null as never
     }),
-    createTerminalIdentityReadContext: () => ({}),
-    cleanupSubscription: () => {},
-    ensureStructuredAgentSessionHost: async () => {},
-    structuredSessionMail: { redrive: (id: string) => woken.push(`mail ${id}`) }
+    ensureStructuredAgentSessionHost: async () => {}
   })
+  // The checks are private; the tests drive them as the watch does.
+  const host = holds as unknown as Pick<
+    StructuredChatTerminalHolds,
+    | 'start'
+    | 'takeBackStructuredChat'
+    | 'assertStructuredChatAcquireAdmissible'
+    | 'structuredChatRunsInTerminal'
+  > & { releaseFinishedTerminalHolds(): Promise<void> }
   mocks.host = {
     deps: {
       store: { getConversation: () => RECORD, isSessionUnreadable: () => false }
@@ -201,7 +213,7 @@ it('H2: a hold ends after a restart with nobody looking, and wakes what waited',
   const { host, state, woken } = runtime()
   vi.useFakeTimers()
   try {
-    host.startStructuredChatTerminalHolds()
+    host.start()
     // The daemon is not adopted yet: unknown is not gone.
     state.listed = []
     mocks.daemon.mockResolvedValue(null)
@@ -516,7 +528,7 @@ it('lost holds alone keep no watch on the terminals', async () => {
   const { host } = runtime()
   vi.useFakeTimers()
   try {
-    host.startStructuredChatTerminalHolds()
+    host.start()
     await vi.advanceTimersByTimeAsync(20_000)
     expect(mocks.processes).not.toHaveBeenCalled()
     expect(vi.getTimerCount()).toBe(0)

@@ -1,4 +1,3 @@
-import { OrcaRuntimeWithRunningPaneMoves } from './running-pane-moves'
 import { isRemoteRuntimePtyId } from '../../../../shared/remote-runtime/remote-runtime-pty-id'
 import { recognizeAgentProcess } from '../../../../shared/agent-status/process/agent-process-recognition'
 import { isShellProcess } from '../../../../shared/agent-status/process/shell-process-detection'
@@ -11,12 +10,35 @@ import type {
   ClaudeMoveForeground,
   ClaudeMoveTerminal
 } from '../../../claude-accounts/session-login/claude-login-move'
+import type { RuntimeHost } from '../../construction/runtime-host-contract'
+import type { PaneAgents } from '../../agent-session/status/pane-agents-contract'
+import type { PtyHost } from '../../terminal/lifecycle/pty-host-contract'
+import type { TerminalLaunches } from '../../terminal/launch/terminal-launches-contract'
+import type { TerminalRecords } from '../../terminal/records/terminal-records-contract'
+import type { RuntimePtyWorktreeRecord } from '../../terminal/records/runtime-terminal-state-records'
+import type { WorkspaceLookups } from '../../workspaces/catalog/workspace-lookups-contract'
+import type { SavedSessions } from '../../workspaces/session-hosts/saved-sessions-contract'
+import type { ClaudeRunningPaneMoves } from './claude-running-pane-account-move'
 
-/** What moving a chat to another Claude login needs of its terminal (claude-login-move). */
-export abstract class OrcaRuntimeWithClaudeLoginMoveTerminal extends OrcaRuntimeWithRunningPaneMoves {
+export type ClaudeLoginMoveTerminalsDeps = {
+  host: Pick<RuntimeHost, 'store'>
+  records: Pick<TerminalRecords, 'getLivePtyForHandle' | 'paneOfPty'>
+  agents: Pick<PaneAgents, 'getAgentStatusRowsForPane'>
+  ptyHost: Pick<PtyHost, 'ptyController'>
+  catalog: Pick<WorkspaceLookups, 'resolveTerminalWorkspaceLaunchScope'>
+  sessions: Pick<SavedSessions, 'getWorkspaceSessionForWorktree'>
+  launches: Pick<TerminalLaunches, 'resolveAgentLaunchRuntime'>
+  claudePaneOf(pty: RuntimePtyWorktreeRecord): ReturnType<ClaudeRunningPaneMoves['paneOf']>
+}
+
+/** Local: what moving a chat to another Claude login needs of its terminal (claude-login-move). */
+export class ClaudeLoginMoveTerminals {
+  constructor(private readonly deps: ClaudeLoginMoveTerminalsDeps) {}
+
   /** This host's own live terminal and the Claude conversation it holds; null for any other. */
   readClaudeMoveTerminal(handle: string): ClaudeMoveTerminal | null {
-    const pty = this.getLivePtyForHandle(handle)?.pty
+    const { records, agents } = this.deps
+    const pty = records.getLivePtyForHandle(handle)?.pty
     if (
       !pty?.connected ||
       pty.connectionId !== null ||
@@ -25,12 +47,12 @@ export abstract class OrcaRuntimeWithClaudeLoginMoveTerminal extends OrcaRuntime
     ) {
       return null
     }
-    const { paneKey } = this.paneOfPty(pty)
-    const session = this.claudePaneMoves.paneOf(pty)?.session ?? null
+    const { paneKey } = records.paneOfPty(pty)
+    const session = this.deps.claudePaneOf(pty)?.session ?? null
     const row = paneKey
-      ? this.getAgentStatusRowsForPane(paneKey).find(
-          (candidate) => candidate.agentType === 'claude' && !candidate.providerSessionOnly
-        )
+      ? agents
+          .getAgentStatusRowsForPane(paneKey)
+          .find((candidate) => candidate.agentType === 'claude' && !candidate.providerSessionOnly)
       : undefined
     return {
       ptyId: pty.ptyId,
@@ -46,13 +68,13 @@ export abstract class OrcaRuntimeWithClaudeLoginMoveTerminal extends OrcaRuntime
   }
 
   async readClaudeMoveForeground(handle: string): Promise<ClaudeMoveForeground> {
-    const pty = this.getLivePtyForHandle(handle)?.pty
-    if (!pty || !this.ptyController) {
+    const pty = this.deps.records.getLivePtyForHandle(handle)?.pty
+    const controller = this.deps.ptyHost.ptyController
+    if (!pty || !controller) {
       return 'other'
     }
-    const fresh = await this.ptyController.confirmForegroundProcess?.(pty.ptyId).catch(() => null)
-    const name =
-      fresh ?? (await this.ptyController.getForegroundProcess(pty.ptyId).catch(() => null))
+    const fresh = await controller.confirmForegroundProcess?.(pty.ptyId).catch(() => null)
+    const name = fresh ?? (await controller.getForegroundProcess(pty.ptyId).catch(() => null))
     if (recognizeAgentProcess(name)?.agent === 'claude') {
       return 'claude'
     }
@@ -63,14 +85,15 @@ export abstract class OrcaRuntimeWithClaudeLoginMoveTerminal extends OrcaRuntime
   async readClaudeMoveLaunch(
     handle: string
   ): Promise<{ recipe: SleepingAgentLaunchConfig; shell: AgentStartupShell; path: string } | null> {
-    const pty = this.getLivePtyForHandle(handle)?.pty
+    const { records, catalog, sessions, launches, host } = this.deps
+    const pty = records.getLivePtyForHandle(handle)?.pty
     if (!pty) {
       return null
     }
-    const workspace = await this.resolveTerminalWorkspaceLaunchScope(`id:${pty.worktreeId}`)
-    const { paneKey } = this.paneOfPty(pty)
+    const workspace = await catalog.resolveTerminalWorkspaceLaunchScope(`id:${pty.worktreeId}`)
+    const { paneKey } = records.paneOfPty(pty)
     const record = paneKey
-      ? this.getWorkspaceSessionForWorktree(pty.worktreeId)?.sleepingAgentSessionsByPaneKey?.[
+      ? sessions.getWorkspaceSessionForWorktree(pty.worktreeId)?.sleepingAgentSessionsByPaneKey?.[
           paneKey
         ]
       : undefined
@@ -78,10 +101,10 @@ export abstract class OrcaRuntimeWithClaudeLoginMoveTerminal extends OrcaRuntime
       recipe: resolveResumeLaunchRecipe(
         pty.launchConfig ?? record?.launchConfig,
         'claude',
-        this.claudePaneMoves.paneOf(pty)?.session,
-        this.store?.getSettings() ?? null
+        this.deps.claudePaneOf(pty)?.session,
+        host.store?.getSettings() ?? null
       ),
-      shell: agentLaunchQuotingShell(this.resolveAgentLaunchRuntime(workspace, 'claude')),
+      shell: agentLaunchQuotingShell(launches.resolveAgentLaunchRuntime(workspace, 'claude')),
       path: workspace.path
     }
   }

@@ -4,7 +4,7 @@ import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host
 import {
   NativeChatVisualOwnerContext,
   useNativeChatTabVisualOwner
-} from './media/visuals/native-chat-visual-owner'
+} from '@/lib/agent-session/tab-identity/native-chat-visual-owner'
 
 /**
  * Inline HTML visuals in a terminal-backed chat (Paweł, 2026-11-10: the terminal Chat UI should

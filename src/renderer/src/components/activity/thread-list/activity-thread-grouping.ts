@@ -10,6 +10,7 @@ import {
   includesComposedSearchText,
   toComposedSearchQuery
 } from '../../../../../shared/quick-open/quick-open-path-search'
+import { agentShownMessage } from '#shared/agent-status/presentation/agent-shown-message'
 import {
   activityThreadStatusId,
   agentMeta,
@@ -131,7 +132,7 @@ function buildThreadSearchText(thread: AgentPaneThread): string {
     ? getAgentRowPrimaryText(thread.currentAgentEntry)
     : ''
   const rawCurrentPrompt = thread.currentAgentEntry?.prompt.trim() ?? ''
-  const currentSummary = thread.currentAgentEntry?.lastAssistantMessage?.trim() ?? ''
+  const currentSummary = agentShownMessage(thread.currentAgentEntry?.lastAssistantMessage).trim()
   const latestEventText = latest
     ? `${agentTitle(latest)} ${agentSummary(latest)} ${agentMeta(latest)}`
     : ''

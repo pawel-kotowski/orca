@@ -18,6 +18,7 @@ import { resolveNativeChatHttpLinkSourceOwner } from '@/lib/browser/navigation/n
 import { canOpenRemoteLinkInWorkspaceBrowser } from '@/lib/browser/workspace/workspace-browser-route-eligibility'
 import { openNativeChatWebLink } from './native-chat-web-link-actions'
 import { showFileLinkOpenFailureToast } from '@/lib/files/open/file-link-open-failure-toast'
+import { wakeWslMovedChatHost } from './wsl-moved-chat-host-access'
 import type { Translate } from '@/i18n/use-translate'
 import { openNativeChatCodeRange } from '@/agent-show/ui/chat-code-show'
 
@@ -51,6 +52,9 @@ export function nativeChatFileOpenDeps(
     hostFileOnly: true,
     sourceTabId: context.sourceTabId,
     onOpenFailure: (failure) => showFileLinkOpenFailureToast(target.absolutePath, failure),
+    ...(context.wslMove && context.runtimeEnvironmentId
+      ? { wakeHost: wakeWslMovedChatHost(context.runtimeEnvironmentId) }
+      : {}),
     ...(context.openInOwnerWindow ? { openInOwnerWindow: context.openInOwnerWindow } : {})
   }
 }
@@ -100,7 +104,7 @@ export function nativeChatLinkActions(
     const target = resolveNativeChatFileLink(href, context)
     return target ? nativeChatFileLinkActions(target, context, t) : null
   }
-  if (route.kind !== 'web' || !/^https?:/i.test(route.url)) {
+  if (context.wslMove || route.kind !== 'web' || !/^https?:/i.test(route.url)) {
     return null
   }
   const state = useAppStore.getState()

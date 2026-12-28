@@ -67,6 +67,8 @@ export type AgentLaunchIntent = {
   chatLaunchProfile?: ChatLaunchProfile
   /** `agent.launch`'s `resumeFrom`: the provider conversation the chat continues. Chat only. */
   resumeFrom?: { providerSessionId: string; takeOverClosedChat?: true }
+  /** Host-only: efforts this host's own listing offers this launch's model; never read from a client. */
+  listedEfforts?: readonly string[]
 }
 
 /** Placement cannot fail a launch: missing groups fall back to the anchor's group, then the active group. */

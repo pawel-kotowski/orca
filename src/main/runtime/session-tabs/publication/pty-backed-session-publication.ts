@@ -47,7 +47,7 @@ export class PtyBackedSessionPublication {
       viewMode?: 'terminal' | 'chat'
       /** A CLI agent started with no view chosen; the first mirroring desktop picks it. */
       pendingViewAgent?: TuiAgent
-      split?: { splitFromLeafId: string; direction: 'horizontal' | 'vertical' }
+      split?: { splitFromLeafId: string; direction: 'horizontal' | 'vertical'; equalize?: boolean }
       notify?: boolean
     }
   ): void {

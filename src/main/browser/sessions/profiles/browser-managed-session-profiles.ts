@@ -1,12 +1,12 @@
-import type { BrowserSessionProfile } from '../../../../shared/browser/workspaces/browser-workspace-types'
+import type { BrowserSessionProfile } from '#shared/browser/workspaces/browser-workspace-types'
 import {
   isManagedBrowserProfileOf,
   isManagedBrowserProfileOwnerKind,
   managedBrowserProfileOwnerKey,
   type ManagedBrowserProfileOwner
-} from '../../../../shared/browser/profiles/browser-profile-scope'
+} from '#shared/browser/profiles/browser-profile-scope'
 import { importAccountChromeCookies } from './browser-account-profile-chrome-import'
-import { InFlightPromiseDedupe } from '../../../../shared/concurrency/in-flight-promise-dedupe'
+import { InFlightPromiseDedupe } from '#shared/concurrency/in-flight-promise-dedupe'
 import { browserSessionRegistry } from './browser-session-registry'
 
 const creations = new InFlightPromiseDedupe<BrowserSessionProfile | null>()

@@ -7,8 +7,8 @@ import { buildBody, PANE, postHookEvent } from './testing/server.test-fixtures'
 import { resolveAgentRowState } from '../../../shared/agent-status/presentation/agent-row-decay-state'
 import type { probeAgentProcessPresence } from '../../../shared/agent-status/process/agent-process-presence-probe'
 import SyncDatabase from '../../sqlite/sync-database'
-import { lastStatusDatabasePath } from './last-status-store'
-import { assemble } from './last-status-saved-rows'
+import { lastStatusDatabasePath } from './persistence/last-status-store'
+import { assemble } from './persistence/last-status-saved-rows'
 
 vi.mock('../../telemetry/client', () => ({ track: vi.fn() }))
 vi.mock('../../telemetry/cohort-classifier', () => ({ getCohortAtEmit: () => ({}) }))

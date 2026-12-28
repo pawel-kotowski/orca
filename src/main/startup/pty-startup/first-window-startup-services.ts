@@ -1,3 +1,4 @@
+import { LOCAL_PTY_STARTUP_FAIL_OPEN_TIMEOUT_MS } from '../../daemon/launch/local-pty-startup-timeout'
 import { startResponsiveTimeout } from '../responsive-timeout'
 
 type FirstWindowStartupServices = {
@@ -19,8 +20,6 @@ type FirstWindowStartupServicesResult = {
 }
 
 export const FIRST_WINDOW_STARTUP_SERVICE_TIMEOUT_MS = 12_000
-// #5232: wait for slow daemon startup to avoid local PTYs lost on quit; this cap only breaks deadlocks.
-export const LOCAL_PTY_STARTUP_FAIL_OPEN_TIMEOUT_MS = 60_000
 
 function startService(
   label: string,

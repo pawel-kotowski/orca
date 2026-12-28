@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AgentSessionRecord } from '../../../shared/agent-session/lifecycle/agent-session-record'
 import type { ProviderRateLimits } from '../../../shared/agent-usage/rate-limits/rate-limit-types'
 import { structuredAgentSessionTabId } from '../../../shared/agent-session/view/structured-agent-session-projection'
-import type { EnrichedAgentHookEventPayload } from '../server/server-types'
+import type { EnrichedAgentHookEventPayload } from '../server/rows/status-row-types'
 import {
   antigravityIdleCompactionLimitSpent,
   idleCompactionLimitSpent,

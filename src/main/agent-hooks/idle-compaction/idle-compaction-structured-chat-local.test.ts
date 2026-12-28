@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { structuredAgentSessionTabId } from '../../../shared/agent-session/view/structured-agent-session-projection'
-import type { EnrichedAgentHookEventPayload } from '../server/server-types'
+import type { EnrichedAgentHookEventPayload } from '../server/rows/status-row-types'
 import { IDLE_COMPACTION_DELAY_MS, IdleCompactionScheduler } from './idle-compaction-scheduler'
 import {
   chatCompactionFacts,
