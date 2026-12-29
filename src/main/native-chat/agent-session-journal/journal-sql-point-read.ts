@@ -211,7 +211,12 @@ function read(
       const state = new JournalSqlStatusContext(scope, 'status')
       return {
         kind: 'status-state',
-        status: readJournalSqlStatusState(state, operation.currentFence)
+        status: readJournalSqlStatusState(
+          state,
+          operation.currentFence,
+          undefined,
+          operation.botSession === true
+        )
       }
     }
     case 'terminal-usage-limit-status':

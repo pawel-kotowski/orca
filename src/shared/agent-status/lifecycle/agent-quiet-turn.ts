@@ -6,11 +6,22 @@ import { agentMainAgentVerdict } from './agent-main-agent-verdict'
  *  it brings no card to the Inbox, makes nothing unread and never shows as a reply. A failure or an
  *  interruption still does. */
 export function isQuietTurnEnd(
-  entry: Pick<AgentStatusEntry, 'state' | 'lastAssistantMessage' | 'interrupted' | 'mainAgent'>
+  entry: Pick<
+    AgentStatusEntry,
+    'state' | 'lastAssistantMessage' | 'interrupted' | 'mainAgent' | 'quietTurn'
+  >
 ): boolean {
-  if (entry.state !== 'done' || !entry.lastAssistantMessage) {
+  if (entry.state !== 'done') {
     return false
   }
   const verdict = agentMainAgentVerdict(entry)
-  return (verdict === null || verdict === 'success') && isQuietBotResult(entry.lastAssistantMessage)
+  if (verdict !== null && verdict !== 'success') {
+    return false
+  }
+  // A chat's host decides it from the turn itself and shows the reply before it instead of the
+  // marker; a hook row only has the reply.
+  return (
+    entry.quietTurn === true ||
+    (!!entry.lastAssistantMessage && isQuietBotResult(entry.lastAssistantMessage))
+  )
 }

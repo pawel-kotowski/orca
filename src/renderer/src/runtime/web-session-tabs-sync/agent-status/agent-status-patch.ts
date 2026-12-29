@@ -175,7 +175,9 @@ export function buildMirroredAgentStatusPatch(
               ...(entry.launchAttested !== undefined
                 ? { launchAttested: entry.launchAttested }
                 : {}),
-              resumeRetired: entry.resumeRetired
+              resumeRetired: entry.resumeRetired,
+              // The host decides a silent turn, as it decides its reply.
+              quietTurn: entry.quietTurn
             },
             entry
           )

@@ -11,6 +11,8 @@ export type AgentSessionLastTurn = {
   reply?: string
   turnStartedAt?: number
   compactedAt?: number
+  /** The turn succeeded with no news (a bot's quiet marker); see `AgentSessionStatusSummary.quietTurn`. */
+  quiet?: true
 }
 
 export const AGENT_SESSION_TURN_PREVIEW_CHARS = 280
@@ -30,6 +32,7 @@ export function isAgentSessionLastTurn(value: unknown): value is AgentSessionLas
     (!('outcome' in value) || value.outcome === undefined || isAgentTurnOutcome(value.outcome)) &&
     (!('turnStartedAt' in value) || isTime(value.turnStartedAt)) &&
     (!('compactedAt' in value) || isTime(value.compactedAt)) &&
+    (!('quiet' in value) || value.quiet === undefined || value.quiet === true) &&
     (!('prompt' in value) || isPreview(value.prompt)) &&
     (!('reply' in value) || isPreview(value.reply))
   )

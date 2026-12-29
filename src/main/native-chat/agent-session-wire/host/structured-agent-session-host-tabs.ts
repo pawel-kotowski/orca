@@ -87,20 +87,21 @@ export function syncStructuredSessionLocationFromStore(
 
 export function createStructuredAgentSessionTabSurface(
   host: Parameters<typeof setStructuredAgentSessionTabVisibility>[0] & {
-    deps: Pick<StructuredAgentSessionHostDeps, 'recoveryCapsule' | 'now' | 'onSessionAtRest'> & {
-      store: Pick<
-        AgentSessionRecordStore,
-        | 'getVisibleSessionTabIndex'
-        | 'getSessionTabId'
-        | 'showSessionTabs'
-        | 'getConversation'
-        | 'getRecord'
-        | 'listConversations'
-        | 'listVisibleSessionIds'
-        | 'isSessionTabVisible'
-        | 'isSessionInBackground'
-      >
-    }
+    deps: Pick<StructuredAgentSessionHostDeps, 'recoveryCapsule' | 'now' | 'onSessionAtRest'> &
+      Partial<Pick<StructuredAgentSessionHostDeps, 'journalDatabase' | 'isBotHome'>> & {
+        store: Pick<
+          AgentSessionRecordStore,
+          | 'getVisibleSessionTabIndex'
+          | 'getSessionTabId'
+          | 'showSessionTabs'
+          | 'getConversation'
+          | 'getRecord'
+          | 'listConversations'
+          | 'listVisibleSessionIds'
+          | 'isSessionTabVisible'
+          | 'isSessionInBackground'
+        >
+      }
   },
   sessions: TabSessions,
   delivery: Pick<

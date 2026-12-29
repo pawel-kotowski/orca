@@ -142,3 +142,77 @@ describe('buildActivityEvents silent turns (local)', () => {
     expect(statusPreviewForEntry(entry, 'done')).toBe('New findings.')
   })
 })
+
+// Local (glass build): a bot's Home chat is a structured chat. Its host shows an earlier line in
+// place of the marker and marks the turn quiet instead (structured-status-ingest.ts), as a real
+// scheduled run's row did on 2026-12-29: the row alone looked like a fresh answer.
+describe('buildActivityEvents silent structured chat turns (local)', () => {
+  const answer = 'All of this is finished: both chatbot fixes are live on the test site.'
+  const narration = 'No comments and no edits since 1 December. Renewing the reminder.'
+  const answered: AgentStatusEntry = {
+    state: 'done',
+    prompt: 'Ship both fixes to test.',
+    updatedAt: 1_000,
+    stateStartedAt: 1_000,
+    paneKey: PANE_KEY,
+    stateHistory: [],
+    agentType: 'claude',
+    mainAgent: { state: 'done', stateStartedAt: 1_000, outcome: 'success' },
+    lastAssistantMessage: answer
+  }
+
+  function quietRunAfter(previous: AgentStatusEntry, at: number): AgentStatusEntry {
+    const working = resolveAgentStatusLiveEntryStateHistory(previous, { state: 'working' }, at)
+    const workingEntry: AgentStatusEntry = {
+      ...previous,
+      state: 'working',
+      prompt: '[Orca sent this automation run. No person sent a new message.]',
+      updatedAt: at,
+      stateStartedAt: at,
+      stateHistory: working.history,
+      lastCompletedAssistantMessage: working.lastCompletedAssistantMessage,
+      lastAssistantMessage: 'Checking the ticket.',
+      mainAgent: { state: 'working', stateStartedAt: at }
+    }
+    const done = resolveAgentStatusLiveEntryStateHistory(workingEntry, { state: 'done' }, at + 500)
+    return {
+      ...workingEntry,
+      state: 'done',
+      updatedAt: at + 500,
+      stateStartedAt: at + 500,
+      stateHistory: done.history,
+      lastCompletedAssistantMessage: done.lastCompletedAssistantMessage,
+      lastAssistantMessage: narration,
+      mainAgent: { state: 'done', stateStartedAt: at + 500, outcome: 'success' },
+      quietTurn: true
+    }
+  }
+
+  it('keeps the earlier answer, unread as it was, through two quiet runs', () => {
+    const entry = quietRunAfter(quietRunAfter(answered, 2_000), 3_000)
+    const { events } = build({ entries: { [PANE_KEY]: entry }, activityClearedAtByPaneKey: {} })
+    expect(events.map((event) => [event.timestamp, event.unread])).toEqual([[1_000, true]])
+    expect(statusPreviewForEntry(events[0]!.entry, events[0]!.state)).toBe(answer)
+  })
+
+  it('brings a read answer back to nothing after a quiet run', () => {
+    const entry = quietRunAfter(answered, 2_000)
+    const { events } = build({
+      entries: { [PANE_KEY]: entry },
+      activityClearedAtByPaneKey: { [PANE_KEY]: 1_000 }
+    })
+    expect(events).toHaveLength(1)
+    // The card keeps the answer's time: a silent run moves no clock.
+    expect(events[0]).toMatchObject({ cleared: true, unread: false, timestamp: 1_000 })
+    expect(statusPreviewForEntry(entry, 'done')).not.toBe(narration)
+  })
+
+  it('still lists a failed run', () => {
+    const entry: AgentStatusEntry = {
+      ...quietRunAfter(answered, 2_000),
+      mainAgent: { state: 'done', stateStartedAt: 2_500, outcome: 'failure' }
+    }
+    const { events } = build({ entries: { [PANE_KEY]: entry }, activityClearedAtByPaneKey: {} })
+    expect(events.map((event) => event.timestamp)).toEqual([2_500, 1_000])
+  })
+})

@@ -58,3 +58,15 @@ describe('countActivityUnread for orchestration workers', () => {
     expect(countActivityUnread(source)).toBe(0)
   })
 })
+
+describe('countActivityUnread for a quiet bot chat turn (local)', () => {
+  it('does not count a turn its host marked quiet, whatever its reply says', () => {
+    const quiet = makeEntry({
+      lastAssistantMessage: 'Renewing the reminder.',
+      mainAgent: { state: 'done', stateStartedAt: 2_000, outcome: 'success' },
+      quietTurn: true
+    })
+    expect(countActivityUnread(makeSource(quiet))).toBe(0)
+    expect(countActivityUnread(makeSource({ ...quiet, quietTurn: undefined }))).toBe(1)
+  })
+})

@@ -31,6 +31,10 @@ import { isAgentChatPermissionMode } from '../../../../shared/agent-launch/permi
 import { isBotGroupMemberSession } from '../../../../shared/bots/groups/bot-group'
 import { quietBotResultText } from '../../../../shared/bot-quiet-result'
 import { sliceAtCodeUnitLimit } from '../../../../shared/text/surrogate-safe-text-slice'
+import {
+  savedQuietTurnsFromJournal,
+  withQuietLastTurn
+} from './structured-agent-session-saved-quiet-turns-local'
 
 export function savedStructuredAgentSessionStatus(
   record: AgentSessionConversationView,
@@ -58,6 +62,7 @@ export function savedStructuredAgentSessionStatus(
     ...(at !== undefined ? { statusStartedAt: at } : {}),
     ...(turn?.turnStartedAt !== undefined ? { turnStartedAt: turn.turnStartedAt } : {}),
     ...(turn?.compactedAt !== undefined ? { compactedAt: turn.compactedAt } : {}),
+    ...(turn?.quiet && outcome === 'success' ? { quietTurn: true as const } : {}),
     ...(record.reachOut ? { reachOut: record.reachOut } : {}),
     ...(providerSession ? { providerSession } : {}),
     ...(model ? { model } : {}),
@@ -77,7 +82,9 @@ export function savedStructuredAgentSessionStatus(
 }
 
 function savedTurnEdge(turn: AgentSessionLastTurn | undefined): string | null {
-  return turn ? JSON.stringify([turn.state, turn.outcome, turn.at, turn.compactedAt]) : null
+  return turn
+    ? JSON.stringify([turn.state, turn.outcome, turn.at, turn.compactedAt, turn.quiet])
+    : null
 }
 
 /** Only turn edges write; streamed prose and synthetic startup rows never reach this observer.
@@ -111,6 +118,7 @@ export class StructuredAgentSessionSavedStatus {
               ? { turnStartedAt: summary.turnStartedAt }
               : {}),
             ...(summary.compactedAt !== undefined ? { compactedAt: summary.compactedAt } : {}),
+            ...(state === 'settled' && summary.quietTurn ? { quiet: true as const } : {}),
             prompt: sliceAtCodeUnitLimit(summary.latestPrompt, AGENT_SESSION_TURN_PREVIEW_CHARS),
             ...(summary.lastAssistantMessage
               ? {
@@ -216,12 +224,13 @@ export function createSavedStructuredStatusGroup(
 }
 
 export async function seedSavedStructuredSessionTabs(
-  deps: Pick<StructuredAgentSessionHostDeps, 'logger' | 'recoveryCapsule' | 'now'> & {
-    store: Pick<
-      AgentSessionRecordStore,
-      'listVisibleSessionIds' | 'isSessionTabVisible' | 'getConversation'
-    >
-  },
+  deps: Pick<StructuredAgentSessionHostDeps, 'logger' | 'recoveryCapsule' | 'now'> &
+    Partial<Pick<StructuredAgentSessionHostDeps, 'journalDatabase' | 'isBotHome'>> & {
+      store: Pick<
+        AgentSessionRecordStore,
+        'listVisibleSessionIds' | 'isSessionTabVisible' | 'getConversation'
+      >
+    },
   ids: readonly string[] | undefined,
   publishGroup: SavedStructuredStatusGroup,
   recover: (ids: readonly string[]) => Promise<void>
@@ -239,11 +248,12 @@ export async function seedSavedStructuredSessionTabs(
   } catch (error) {
     deps.logger.warn('reading saved chat recovery status failed', { scope: 'saved-status', error })
   }
+  const quiet = await savedQuietTurnsFromJournal(deps, targets)
   publishGroup((publish) => {
     for (const id of targets) {
       const record = deps.store.getConversation(id)
       if (record && deps.store.isSessionTabVisible(id)) {
-        publish(record, markers.get(id))
+        publish(quiet.has(id) ? withQuietLastTurn(record) : record, markers.get(id))
       }
     }
   })

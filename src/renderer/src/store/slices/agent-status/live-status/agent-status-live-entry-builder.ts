@@ -186,6 +186,7 @@ export function buildAgentStatusLiveEntry(
     ...(payload.state === 'done' && payload.compactedAt !== undefined
       ? { compactedAt: payload.compactedAt }
       : {}),
+    ...(payload.quietTurn ? { quietTurn: true as const } : {}),
     ...(providerSession ? { providerSession } : {}),
     ...(orcaSessionId !== undefined ? { orcaSessionId } : {}),
     ...(launchAttested !== undefined ? { launchAttested } : {}),

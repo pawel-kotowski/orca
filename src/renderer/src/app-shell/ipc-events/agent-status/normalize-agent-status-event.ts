@@ -28,6 +28,7 @@ export function normalizeAgentStatusEvent(
     mainAgent: data.mainAgent,
     reachOut: data.reachOut,
     compactedAt: data.compactedAt,
+    quietTurn: data.quietTurn,
     permissionSettled: data.permissionSettled
   })
 }

@@ -156,6 +156,10 @@ export type AgentStatusEntry = {
   /** When the agent compacted its conversation after this `done` began (Claude's idle compaction or a
    *  /compact between turns). The card marks it Compacted and stays where it was; a new turn drops it. */
   compactedAt?: number
+  /** This turn ended with no news (a bot's whole reply was its quiet marker), so it brings nothing to
+   *  the Inbox and shows no reply of its own (agent-quiet-turn.ts). A chat's host says so; a hook row
+   *  is read from its reply. */
+  quietTurn?: true
   /** The host's child-work views for this session, when it publishes them; child rows then read
    *  these instead of `subagents`. Absent from older hosts. */
   children?: AgentChildWorkView[]
@@ -226,6 +230,8 @@ export type AgentStatusPayload = {
   reachOut?: AgentReachOut
   /** See the AgentStatusEntry field. Only on `done`. */
   compactedAt?: number
+  /** See the AgentStatusEntry field. */
+  quietTurn?: true
   /** Whether the agent's input box holds unsent text, as the agent itself reports it (Pi); absent when
    *  unreported. Host-local: mail delivery reads it; it is not published to paired clients. */
   composerDraft?: boolean
@@ -270,6 +276,7 @@ export function pickParsedAgentStatusPayload(
       : {}),
     ...(row.reachOut !== undefined ? { reachOut: row.reachOut } : {}),
     ...(row.compactedAt !== undefined ? { compactedAt: row.compactedAt } : {}),
+    ...(row.quietTurn ? { quietTurn: row.quietTurn } : {}),
     ...(row.permissionSettled ? { permissionSettled: row.permissionSettled } : {})
   }
 }
@@ -414,6 +421,7 @@ function normalizeAgentStatusObject(parsed: unknown): ParsedAgentStatusPayload |
     ...(state === 'done' && typeof obj.compactedAt === 'number' && Number.isFinite(obj.compactedAt)
       ? { compactedAt: obj.compactedAt }
       : {}),
+    ...(obj.quietTurn === true ? { quietTurn: true as const } : {}),
     ...(obj.agentType === 'claude' &&
     state !== 'done' &&
     (obj.claudeTaskWakeupPending === 'notification' ||

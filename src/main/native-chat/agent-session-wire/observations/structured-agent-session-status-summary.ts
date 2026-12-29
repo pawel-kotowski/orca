@@ -105,6 +105,10 @@ export function structuredAgentSessionStatusSummary({
     runtimePermission: structuredAgentSessionRuntimePermission(session.child ?? undefined),
     // Only a working session is still being stopped; any other status already ended that work.
     ...(stopping && projected.status === 'working' ? { stopping: true as const } : {}),
+    // The host keeps a bot's quiet marker out of its alerts; lists keep it out of the Inbox the same way.
+    ...(state.quiet && projected.status === 'idle' && projected.turnOutcome === 'success'
+      ? { quietTurn: true as const }
+      : {}),
     // The host's own live activity: gone with the agent, whatever it last said.
     ...(compacting && session.child && projected.status === 'working'
       ? { compacting: true as const }

@@ -80,6 +80,7 @@ export function deriveAgentStatusLiveFacts(args: AgentStatusLiveFactsArgs): Agen
       entry.lastAssistantMessage !== existing.lastAssistantMessage ||
       entry.lastAssistantMessageIsToolOutput !== existing.lastAssistantMessageIsToolOutput ||
       entry.compactedAt !== existing.compactedAt ||
+      entry.quietTurn !== existing.quietTurn ||
       entry.orchestration !== existing.orchestration ||
       entry.subagents !== existing.subagents ||
       entry.children !== existing.children ||

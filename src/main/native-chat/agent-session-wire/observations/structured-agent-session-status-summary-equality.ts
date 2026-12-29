@@ -32,6 +32,7 @@ const PLAIN_FIELDS = [
   'toolName',
   'toolInput',
   'lastAssistantMessage',
+  'quietTurn',
   'launchDirectory',
   'hostProgram',
   'ownLogin',

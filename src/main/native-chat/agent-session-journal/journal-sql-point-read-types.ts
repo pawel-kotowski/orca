@@ -109,7 +109,7 @@ export type JournalSqlPointRead = {
     | { kind: 'observer'; input: JournalObserverRead }
     | { kind: 'work'; input: JournalSqlWorkRead }
     | { kind: 'status-indicators'; input: JournalStatusIndicatorRead }
-    | { kind: 'status-state'; currentFence?: number | null }
+    | { kind: 'status-state'; currentFence?: number | null; botSession?: boolean }
     | { kind: 'terminal-usage-limit-status'; turnItemId: string }
     | { kind: 'usage-limit-cut'; switchingFrom?: string }
     | { kind: 'usage-limit-sweep-cut' }

@@ -114,6 +114,7 @@ export class StructuredStatusIngest {
         ? { lastAssistantMessage: summary.lastAssistantMessage }
         : {}),
       ...(summary.reachOut ? { reachOut: summary.reachOut } : {}),
+      ...(summary.quietTurn ? { quietTurn: true as const } : {}),
       ...(state === 'done' && summary.compactedAt !== undefined
         ? { compactedAt: summary.compactedAt }
         : {}),

@@ -69,6 +69,7 @@ export function agentStatusEntryEqual(
     a.hasEarlierTurns === b.hasEarlierTurns &&
     mainAgentStatusEqual(a.mainAgent, b.mainAgent) &&
     a.reachOut?.at === b.reachOut?.at &&
+    a.quietTurn === b.quietTurn &&
     a.promptInteractionKey === b.promptInteractionKey &&
     a.restoredUnconfirmed === b.restoredUnconfirmed &&
     a.launchAttested === b.launchAttested &&
