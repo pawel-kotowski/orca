@@ -10,6 +10,8 @@ import {
   StructuredMailNoRunningAgentError,
   wakeStructuredMailQueue
 } from './restored-mail-admission'
+import { readBackgroundStartHold } from '../../../agent-session/records/agent-session-background-start-hold'
+import { heldMailDistro, holdMailForStoppedDistro } from '../delivery-hold/stopped-distro-mail-hold'
 import type {
   ChatMailAdmitFacts,
   UsageLimitContinueOff
@@ -87,6 +89,7 @@ export async function readStructuredMailAdmitFacts(
       : null
   }
   const block = structuredAgentSessionSendBlock(host.deps.store.getRecord(sessionId))
+  const distroHold = await readBackgroundStartHold(host.deps, sessionId, 'agent-mail')
   const failedTurn = work?.activeTurnId() ? null : await readFailedTurnHold(host, sessionId)
   return {
     attached: true,
@@ -94,6 +97,7 @@ export async function readStructuredMailAdmitFacts(
     refusal: block ? block.refusal.message : null,
     behindPrompt: work?.hasActionablePrompt() === true,
     ...(work ? { turnRunning: work.activeTurnId() !== null } : {}),
+    ...(distroHold ? { distroHold } : {}),
     ...(failedTurn ? { failedTurn } : {})
   }
 }
@@ -143,8 +147,17 @@ export function createStructuredMailboxPointerHost(
   return {
     narrowBatch: owner?.narrowBatch,
     // Local: a chat open in a terminal takes no mail; it is handed over once the chat is back.
-    mailHeld: (sessionId) =>
-      structuredChatTerminalHold(sessionId) !== null || owner?.mailHeld(sessionId) === true,
+    mailHeld: (sessionId, mailbox) =>
+      structuredChatTerminalHold(sessionId) !== null ||
+      owner?.mailHeld(sessionId, mailbox) === true ||
+      heldMailDistro(sessionId) !== undefined,
+    ownerHoldsMail: owner?.mailHeld,
+    async checkDistro(sessionId, mailboxHandle, run) {
+      const host = getStructuredAgentSessionHost()
+      if (host) {
+        await holdMailForStoppedDistro(host.deps, sessionId, { name: mailboxHandle, run })
+      }
+    },
     agentReady(sessionId) {
       const host = getStructuredAgentSessionHost()
       return !!host && host.reads.agentRunning(sessionId) && !host.reads.agentStarting(sessionId)
@@ -281,6 +294,14 @@ export function createStructuredMailboxPointerHost(
       const host = getStructuredAgentSessionHost()
       if (!host) {
         return { kind: 'unattached' }
+      }
+      // Even for a running agent: one on the Windows side outlives its distro.
+      const waits = await holdMailForStoppedDistro(host.deps, input.sessionId, {
+        name: input.mailboxHandle ?? input.operationId,
+        run: input.distroRunning ?? (() => {})
+      })
+      if (waits) {
+        return { kind: 'refused' }
       }
       let outcome: StructuredSessionTurnOutcome
       try {

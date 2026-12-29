@@ -271,6 +271,7 @@ function SingleAgentMessageCard({
         )
       }
       preview={preview.line}
+      workerReply={heading === 'worker'}
       more={
         (unfoldedForFind && canCopy) ||
         preview.more ||

@@ -44,6 +44,7 @@ import { CLAUDE_HOOK_PLUGIN_DIR_ENV } from '../../../shared/agent-hook-listener/
 import { applyManagedDataAccountEnvironment } from '../../managed-data-accounts/launch-environment'
 import { applyOpenCodeStatusPluginEnv, captureOpenCodeSourceConfig } from './opencode-config'
 import { applyRemoteViewerClipboardEnv } from './remote-viewer-clipboard-env'
+import { applyCustomCliHookPresetEnv } from './custom-cli-hook-env'
 
 function ensureMuseManagedHooksForPty(
   museConfigHome: string | undefined,
@@ -245,6 +246,8 @@ export function buildPtyHostEnv(
       Object.assign(baseEnv, primeEnv)
       exposePiManagedExtensionEnv(baseEnv, 'prime-agent', primeEnv)
     }
+
+    applyCustomCliHookPresetEnv(id, baseEnv, opts, preexistingPiAgentDir)
   } else {
     for (const name of ['PI', 'OMP']) {
       restoreOrStripOverlayEnv(baseEnv, {

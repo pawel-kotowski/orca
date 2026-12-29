@@ -120,6 +120,29 @@ export function nativeChatTerminalDrainStep(state: {
 
 let handBackImageId = 0
 
+/** Edit hands the message back to the message box, images included; Enter holds it again. */
+function handBackNativeChatTerminalHeldMessage(paneKey: string, messageId: string): boolean {
+  const message = takeNativeChatTerminalHeldMessage(paneKey, messageId)
+  if (!message) {
+    return false
+  }
+  appendToNativeChatComposerDraft(paneKey, {
+    text: message.text,
+    images: message.images.map((image) => ({
+      id: image.id ?? `terminal-held-image-${++handBackImageId}`,
+      path: image.path,
+      ...(image.connectionId ? { connectionId: image.connectionId } : {})
+    }))
+  })
+  return true
+}
+
+/** Up in the empty terminal box takes the newest held message back to edit; false when there is none. */
+export function editNewestNativeChatTerminalHeldMessage(paneKey: string): boolean {
+  const newest = readNativeChatTerminalHeldMessages(paneKey).at(-1)
+  return newest !== undefined && handBackNativeChatTerminalHeldMessage(paneKey, newest.id)
+}
+
 /**
  * Sends one held message now: with Claude's send-now key while Claude works, otherwise as Enter
  * types it (Codex has no send-now key and queues the message itself). False, with a toast, when
@@ -193,22 +216,11 @@ export function useNativeChatTerminalQueuedMessages(args: {
     [paneKey]
   )
 
-  // Edit hands the message back to the message box, images included; Enter holds it again.
   const edit = useCallback(
     async (messageId: string): Promise<void> => {
-      const message = takeNativeChatTerminalHeldMessage(paneKey, messageId)
-      if (!message) {
-        return
+      if (handBackNativeChatTerminalHeldMessage(paneKey, messageId)) {
+        composerRef?.current?.focus()
       }
-      appendToNativeChatComposerDraft(paneKey, {
-        text: message.text,
-        images: message.images.map((image) => ({
-          id: image.id ?? `terminal-held-image-${++handBackImageId}`,
-          path: image.path,
-          ...(image.connectionId ? { connectionId: image.connectionId } : {})
-        }))
-      })
-      composerRef?.current?.focus()
     },
     [composerRef, paneKey]
   )

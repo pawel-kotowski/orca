@@ -7,9 +7,7 @@ import type { RuntimeKey } from './construction/runtime-key'
 import type { RuntimeStore } from './construction/runtime-store-contract'
 import type { RuntimeNotifier } from './client/events/runtime-notifier-contract'
 import { installRuntimeLinearCommandSurface } from './integrations/linear/runtime-linear-command-surface'
-import { forwardParts } from './parts/forward'
 import type { AgentStatusStoreView } from './sidebar-inputs/workspace-facts/workspace-activity-facts-producer'
-import type { RuntimeApi } from './parts/runtime-api'
 import { runtimeInputs } from './parts/runtime-inputs'
 import type { RuntimeParts } from './parts/runtime-part-list'
 import { createRuntimeParts } from './parts/runtime-parts'
@@ -18,9 +16,8 @@ import { ClaudeLoginMoveTerminals } from './session-lifecycle/projection/claude-
 
 /**
  * The front door of the runtime: RPC handlers, IPC and the CLI call it. Each of its `parts` owns one job
- * and its state, and `RUNTIME_API` lists which of their members are offered here. The file, git, review,
- * skill, repository, browser and automation commands come from `installCommandSurfaces` instead, and the
- * Linear ones from `installRuntimeLinearCommandSurface`.
+ * and its state. The file, git, review, skill, repository and browser commands are offered here
+ * by `installCommandSurfaces`, and the Linear ones by `installRuntimeLinearCommandSurface`.
  */
 // oxlint-disable-next-line typescript/no-unsafe-declaration-merging -- SAFETY: the constructor installs every name of the merged interface.
 export class OrcaRuntimeService {
@@ -34,7 +31,6 @@ export class OrcaRuntimeService {
     dependencies?: RuntimeConstructionDependencies
   ) {
     this.parts = createRuntimeParts(this, runtimeInputs(store, stats, dependencies))
-    forwardParts(this, this.parts)
     installCommandSurfaces(this, this.parts)
     startRuntimeSubscriptions(this.parts)
     // Local: while any chat is handed to a terminal, from startup on.
@@ -81,7 +77,6 @@ export class OrcaRuntimeService {
 }
 
 // oxlint-disable-next-line typescript/consistent-type-definitions, typescript/no-unsafe-declaration-merging -- SAFETY: see the class.
-export interface OrcaRuntimeService
-  extends RuntimeApi, RuntimeInstalledCommandSurfaces, RuntimeKey {}
+export interface OrcaRuntimeService extends RuntimeInstalledCommandSurfaces, RuntimeKey {}
 
 installRuntimeLinearCommandSurface(OrcaRuntimeService.prototype)

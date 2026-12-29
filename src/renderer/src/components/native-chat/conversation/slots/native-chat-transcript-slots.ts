@@ -5,10 +5,12 @@ import type {
   NativeChatMessage,
   NativeChatSubagentEntry
 } from '../../../../../../shared/native-chat/native-chat-types'
+import { automationHookId } from '#shared/automation-event-triggers'
 import { nativeChatAutomationTurnKeys } from '../../../../../../shared/native-chat/transcript/turns/native-chat-automation-turns'
 import { nativeChatQuietAnswers } from '../../../../../../shared/native-chat/transcript/turns/native-chat-acting-turns'
 import { isNativeChatOrcaCard } from '../../../../../../shared/native-chat/native-chat-orca-card'
 import type { NativeChatTurnStatus } from '../../../../../../shared/native-chat/transcript/turns/native-chat-turn-status'
+import { isAgentSessionReplyBoundary } from '#shared/agent-session/journal/agent-session-reply-boundary'
 import { isNativeChatRowInLiveWorkingTurn } from '../../../../../../shared/native-chat/transcript/turns/native-chat-live-turn-membership'
 import { nativeChatTurnBarRows } from '../../../../../../shared/native-chat/transcript/turns/native-chat-turn-grouping'
 import {
@@ -36,6 +38,7 @@ import { nativeChatImageViewSlots } from './native-chat-image-view-slots'
 import { nativeChatGroupedSlots, type BotChatSlotFields } from './native-chat-bot-chat-folds'
 import {
   markNativeChatActivityJoins,
+  markNativeChatReplyBlockEnd,
   markNativeChatTurnContinuations
 } from './native-chat-activity-row-joins'
 import {
@@ -220,7 +223,13 @@ export function buildNativeChatTranscript(
     : frontier
   // Share row rendering facts with fold selection so answer detection agrees with visible prose.
   const foldRows = messages.map((message, index) =>
-    nativeChatTurnFoldRow(message, turnKeys[index], receipts.get(message.id), input.botAnswers)
+    nativeChatTurnFoldRow(
+      message,
+      turnKeys[index],
+      receipts.get(message.id),
+      input.botAnswers,
+      input.showsMcpApp
+    )
   )
   const { foldedRows, foldableTurnKeys } = nativeChatTurnFold({
     rows: foldRows,
@@ -263,6 +272,9 @@ export function buildNativeChatTranscript(
     }
     pushHeadsBefore(message)
     const turnKey = turnKeys[index]
+    if (isAgentSessionReplyBoundary(message)) {
+      markNativeChatReplyBlockEnd(slots.at(-1), turnKey)
+    }
     const receipt = receipts.get(message.id)
     const bar = turnKey === undefined || turnKey === introTurn ? undefined : bars.get(turnKey)
     // A turn's bar draws at its first row, so a message folded into it (a steer) carries none.
@@ -286,6 +298,8 @@ export function buildNativeChatTranscript(
         drawsNonSuppressedUsageLimitRow(message, usageLimitNoticeDraws) &&
         !liveThoughts.has(message.id))
     if (drawsRow || status || turnDiff || openedPullRequests) {
+      const saved = input.botChat ? message.automationSaved?.automation : undefined
+      const webhookSetupCard = saved && !saved.once && automationHookId(saved) !== null
       const slot: NativeChatMessageSlot = {
         kind: 'message',
         message,
@@ -308,13 +322,21 @@ export function buildNativeChatTranscript(
           finalAnswerByTurn,
           settledTurnKeys
         }),
+        ...(webhookSetupCard && { webhookSetupCard }),
         ...(turnKey !== undefined && automationTurns.has(turnKey) && { inAutomationTurn: true }),
         ...(turnKey !== undefined && actingTurns.has(turnKey) && { inActingTurn: true }),
         turnDiff,
         openedPullRequests,
         estimatedHeight: nativeChatMessageSlotHeight(
           message,
-          { receipt, status: status ?? undefined, turnDiff, openedPullRequests, folded },
+          {
+            receipt,
+            status: status ?? undefined,
+            turnDiff,
+            openedPullRequests,
+            folded,
+            webhookSetupCard
+          },
           typography
         )
       }

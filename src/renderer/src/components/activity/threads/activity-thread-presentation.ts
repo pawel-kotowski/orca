@@ -1,5 +1,6 @@
 /* eslint-disable max-lines -- Why: local-build patches on top of upstream push this file past its line limit; split it when upstream next reshapes it. */
 import { agentShownMessage } from '#shared/agent-status/presentation/agent-shown-message'
+import { markdownPlainText } from '#shared/markdown/markdown-plain-text'
 import {
   agentListStatusNeedsYou,
   type AgentListStatus as ActivityThreadStatusId
@@ -333,6 +334,19 @@ export function activityThreadRowCopy(
     }
   }
   return { taskTitle, statusLine: '', statusKind: 'none', needsAttention, workspaceLabel }
+}
+
+const plainMessagePreviewCache = new WeakMap<AgentPaneThread, string>()
+
+export function activityThreadPlainMessagePreview(thread: AgentPaneThread): string {
+  const cached = plainMessagePreviewCache.get(thread)
+  if (cached !== undefined) {
+    return cached
+  }
+  const { statusKind, statusLine } = activityThreadRowCopy(thread)
+  const preview = statusKind === 'message' ? markdownPlainText(statusLine) : ''
+  plainMessagePreviewCache.set(thread, preview)
+  return preview
 }
 
 /** The row names what its group header doesn't: the project chip, the workspace, or both. */

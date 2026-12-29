@@ -33,7 +33,7 @@ async function handoverChat(sessionId: string, ctx: RpcContext) {
     !agentForksThroughChat(record.provider) &&
     isNativeLocalLocation(record.location) &&
     // A bot keeps answering its mail and Slack here; a terminal takes a copy instead.
-    botOfSession(ctx.runtime.bots, sessionId, host) === null
+    botOfSession(ctx.runtime.parts.bots.records, sessionId, host) === null
     ? { host, record, conversationId: key.id }
     : null
 }
@@ -66,7 +66,7 @@ async function beginHandover(
   const { sessionId } = record
   if (
     structuredChatTerminalHold(sessionId) ||
-    (await ctx.runtime.structuredChatRunsInTerminal(record))
+    (await ctx.runtime.parts.chatHost.structuredChatRunsInTerminal(record))
   ) {
     return openAnswer(sessionId)
   }
@@ -100,7 +100,7 @@ async function beginHandover(
   if (refused) {
     return refused
   }
-  ctx.runtime.watchStructuredChatTerminalHolds()
+  ctx.runtime.parts.chatHost.watchStructuredChatTerminalHolds()
   const giveUp = (): boolean => releaseStructuredChatTerminalHold(sessionId, token)
   try {
     await host.releaseIdleSession(sessionId, true)
@@ -135,7 +135,7 @@ async function beginHandover(
 /** A client that goes away before its terminal was asked for can launch none: its hold ends. */
 function releaseWithClient(sessionId: string, token: string, ctx: RpcContext): void {
   if (ctx.connectionId) {
-    ctx.runtime.registerSubscriptionCleanup(
+    ctx.runtime.parts.events.subscriptions.register(
       chatTerminalHandoverSubscription(token),
       () => abandonStructuredChatTerminalHold(sessionId, token),
       ctx.connectionId
@@ -157,7 +157,7 @@ async function beginForClient(
   } finally {
     begun()
     if (structuredChatTerminalHold(sessionId)?.token !== token && ctx.connectionId) {
-      ctx.runtime.cleanupSubscription(chatTerminalHandoverSubscription(token))
+      ctx.runtime.parts.events.subscriptions.cleanup(chatTerminalHandoverSubscription(token))
     }
   }
 }
@@ -194,7 +194,7 @@ export const STRUCTURED_AGENT_SESSION_TERMINAL_HANDOVER_METHODS = [
           return hold ? heldAnswer(hold) : { outcome: 'free' }
         }
         case 'end': {
-          if (!(await ctx.runtime.takeBackStructuredChat(record, holdId))) {
+          if (!(await ctx.runtime.parts.chatHost.takeBackStructuredChat(record, holdId))) {
             return openAnswer(sessionId)
           }
           if (structuredChatTerminalHold(sessionId)) {

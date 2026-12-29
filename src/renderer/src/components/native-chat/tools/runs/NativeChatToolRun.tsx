@@ -41,6 +41,7 @@ import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { nativeChatSoleCallAsLine } from '../../../../../../shared/native-chat/settings/native-chat-appearance-settings'
 import { NativeChatBrowserRunPageButton } from './NativeChatBrowserPageButton'
 import { NativeChatImageAttachments } from '../../media/images/NativeChatImageAttachments'
+import { NativeChatMcpAppToggles } from '../../mcp-apps/NativeChatMcpAppToggles'
 import { NativeChatMcpApps } from '../../mcp-apps/NativeChatMcpApps'
 import { nativeChatToolRunViewedImages } from '../../../../../../shared/native-chat/tools/native-chat-tool-viewed-images'
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
@@ -307,6 +308,7 @@ export function NativeChatToolRun({
             {clock ? <NativeChatLiveClock /> : null}
           </button>
           <NativeChatBrowserRunPageButton calls={headerBlocks.filter(isToolCallBlock)} />
+          <NativeChatMcpAppToggles blocks={headerBlocks} />
         </div>
       )}
       {/* A read's result is the image the agent saw, so it shows without opening the run. */}

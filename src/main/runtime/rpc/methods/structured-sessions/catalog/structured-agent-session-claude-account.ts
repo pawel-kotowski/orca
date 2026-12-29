@@ -54,7 +54,7 @@ export const STRUCTURED_AGENT_SESSION_CLAUDE_ACCOUNT_METHODS = [
       if (!nextHome) {
         return { status: 'unsupported' }
       }
-      const settings = ctx.runtime.requireStore().getSettings()
+      const settings = ctx.runtime.parts.host.requireStore().getSettings()
       const accounts = (settings.claudeManagedAccounts ?? []).filter((account) =>
         isHostClaudeAccount(settings, account.id)
       )
@@ -95,7 +95,7 @@ export const STRUCTURED_AGENT_SESSION_CLAUDE_ACCOUNT_METHODS = [
         return { outcome: 'refused', reason: 'not_local' }
       }
       const { host, record, router, runningHome } = chat
-      const settings = () => ctx.runtime.requireStore().getSettings()
+      const settings = () => ctx.runtime.parts.host.requireStore().getSettings()
       return moveClaudeChatAccount(
         {
           accountId,

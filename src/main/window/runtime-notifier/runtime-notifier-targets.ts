@@ -40,6 +40,7 @@ export function createRuntimeNotifierTargets(
   runtime: OrcaRuntimeService,
   state: ProcessRuntimeNotifierState
 ) {
+  const { windowOwnership } = runtime.parts.window
   const resolveLiveWindow = (windowKey: string): RuntimeNotifierWindow | null =>
     state.windows.windowByKey(windowKey)
 
@@ -61,7 +62,7 @@ export function createRuntimeNotifierTargets(
     sendToWindow(resolveLiveWindow(MAIN_WINDOW_KEY), channel, payload)
 
   const resolveOwnerWindow = (ws: WorkspaceIdentity): RuntimeNotifierWindow | null =>
-    resolveLiveWindow(runtime.windowOwnership.ownerOf(ws))
+    resolveLiveWindow(windowOwnership.ownerOf(ws))
 
   const sendToWorkspaceOwner = (
     ws: WorkspaceIdentity,
@@ -80,7 +81,7 @@ export function createRuntimeNotifierTargets(
   const sendWorkspaceSleep = (notice: WorkspaceSleepNotice): boolean => {
     const ws = runtime.parts.catalog.resolveWorkspaceIdentity(notice.worktreeId)
     if (notice.phase !== 'failed') {
-      const [, ...tabWindows] = runtime.windowOwnership.groups.windowsDrawing(ws)
+      const [, ...tabWindows] = windowOwnership.groups.windowsDrawing(ws)
       for (const windowKey of tabWindows) {
         sendToWindow(resolveLiveWindow(windowKey), 'ui:workspaceSleep', notice)
       }
@@ -95,8 +96,7 @@ export function createRuntimeNotifierTargets(
   const resolveTabOwnerWindow = (
     ws: WorkspaceIdentity,
     tabId: string
-  ): RuntimeNotifierWindow | null =>
-    resolveLiveWindow(runtime.windowOwnership.groups.ownerOfTab(ws, tabId))
+  ): RuntimeNotifierWindow | null => resolveLiveWindow(windowOwnership.groups.ownerOfTab(ws, tabId))
 
   const resolveWindowForWorktreeTab = (
     worktreeId: string,
@@ -114,7 +114,7 @@ export function createRuntimeNotifierTargets(
     payload: P
   ): boolean => {
     const ws = runtime.parts.catalog.resolveWorkspaceIdentity(worktreeId)
-    const windowKey = runtime.windowOwnership.groups.ownerOfFile(ws, payload)
+    const windowKey = windowOwnership.groups.ownerOfFile(ws, payload)
     return sendToWindow(resolveLiveWindow(windowKey), channel, payload)
   }
 
@@ -143,7 +143,7 @@ export function createRuntimeNotifierTargets(
   ): boolean => sendToWorktreeTabOwner(payload.worktreeId, payload.tabId, channel, payload)
 
   const resolveWindowForTab = (tabId: string): RuntimeNotifierWindow | null => {
-    if (!runtime.windowOwnership.hasNonMainOwners()) {
+    if (!windowOwnership.hasNonMainOwners()) {
       return resolveLiveWindow(MAIN_WINDOW_KEY)
     }
     const ws = runtime.parts.tabs.findWorkspaceForTab(tabId)
@@ -154,10 +154,10 @@ export function createRuntimeNotifierTargets(
     sendToWindow(resolveWindowForTab(tabId), channel, payload)
 
   const sendToPtyOwner = (ptyId: string, channel: WinCh, payload?: unknown): boolean => {
-    if (!runtime.windowOwnership.hasNonMainOwners()) {
+    if (!windowOwnership.hasNonMainOwners()) {
       return sendToMain(channel, payload)
     }
-    const owner = runtime.windowOwnership.groups.ownerOfPty(ptyId)
+    const owner = windowOwnership.groups.ownerOfPty(ptyId)
     if (owner !== undefined) {
       return sendToWindow(resolveLiveWindow(owner), channel, payload)
     }
@@ -170,7 +170,7 @@ export function createRuntimeNotifierTargets(
     channel: WinCh,
     payload?: unknown
   ): boolean => {
-    if (!runtime.windowOwnership.hasNonMainOwners()) {
+    if (!windowOwnership.hasNonMainOwners()) {
       return sendToMain(channel, payload)
     }
     const worktreeId = state.windows.worktreeIdForBrowserPage?.(browserPageId)
@@ -179,7 +179,7 @@ export function createRuntimeNotifierTargets(
       : runtime.parts.tabs.findWorkspaceForBrowserPage(browserPageId)
     return ws
       ? sendToWindow(
-          resolveLiveWindow(runtime.windowOwnership.groups.ownerOfBrowserPage(ws, browserPageId)),
+          resolveLiveWindow(windowOwnership.groups.ownerOfBrowserPage(ws, browserPageId)),
           channel,
           payload
         )
@@ -189,7 +189,7 @@ export function createRuntimeNotifierTargets(
   const revealTargetArgs = () => ({
     mainWindow: resolveLiveWindow(MAIN_WINDOW_KEY),
     listWorktreePtyIds: (id: string) => runtime.parts.graph.listPtyIdsForWorktree(id),
-    reportingWindowId: (id: string) => runtime.windowIdReportingWorkspace(id),
+    reportingWindowId: (id: string) => runtime.parts.window.windowIdReportingWorkspace(id),
     windowById: state.windows.windowById,
     fallbackFullWindow: state.windows.fallbackFullWindow
   })

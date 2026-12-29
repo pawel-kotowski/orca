@@ -54,7 +54,7 @@ export function chatOf(params: { sessionId?: string; worker?: string }, ctx: Rpc
   }
   const identity = resolveStructuredWorkerIdentity(
     params.worker ?? '',
-    ctx.runtime.getOrchestrationDb()
+    ctx.runtime.parts.orchestration.getOrchestrationDb()
   )
   if (!identity) {
     throw new Error(`agent_session_identity_required: no chat worker ${params.worker}`)

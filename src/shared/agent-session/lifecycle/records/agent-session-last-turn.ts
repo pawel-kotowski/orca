@@ -6,7 +6,10 @@ import {
 export type AgentSessionLastTurn = {
   state: 'open' | 'settled'
   outcome?: AgentTurnOutcome
+  interruptedTurnKey?: string
   at: number
+  /** See `AgentSessionStatusSummary.attentionTurnAt`. */
+  attentionTurnAt?: number
   prompt?: string
   reply?: string
   turnStartedAt?: number
@@ -33,6 +36,15 @@ export function isAgentSessionLastTurn(value: unknown): value is AgentSessionLas
     (!('turnStartedAt' in value) || isTime(value.turnStartedAt)) &&
     (!('compactedAt' in value) || isTime(value.compactedAt)) &&
     (!('quiet' in value) || value.quiet === undefined || value.quiet === true) &&
+    (!('attentionTurnAt' in value) ||
+      value.attentionTurnAt === undefined ||
+      (typeof value.attentionTurnAt === 'number' &&
+        Number.isSafeInteger(value.attentionTurnAt) &&
+        value.attentionTurnAt >= 0)) &&
+    (!('interruptedTurnKey' in value) ||
+      value.interruptedTurnKey === undefined ||
+      (typeof value.interruptedTurnKey === 'string' &&
+        /^[a-f0-9]{64}$/.test(value.interruptedTurnKey))) &&
     (!('prompt' in value) || isPreview(value.prompt)) &&
     (!('reply' in value) || isPreview(value.reply))
   )

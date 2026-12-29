@@ -12,7 +12,7 @@ import {
   releasePendingTccPromptNotice
 } from '../macos-permissions/macos-tcc-prompt-notice'
 import { registerRepoHandlers } from '../ipc/repos'
-import { setRepoRemoteClientNotifier } from '../ipc/repos/repos-changed-notification'
+import { setRepoRemoteClientNotifier } from '../runtime/events/repos-changed-notification'
 import { setWorktreeCatalogRemoteClientNotifier } from '../workspaces/catalog/watched-worktree-catalog-notification'
 import { registerWorktreeHandlers } from '../ipc/desktop-worktrees'
 import { registerWorkspaceCleanupHandlers } from '../ipc/workspace-cleanup/workspace-cleanup'
@@ -29,10 +29,6 @@ import type {
 import { registerLazyDaemonManagementHandlers } from '../ipc/pty/ipc/lazy-pty-management-ipc'
 import { registerSshHandlers } from '../ipc/ssh/ssh'
 import { getLoadedBrowserHub } from '../browser/hub/browser-hub-loader'
-import {
-  hasSystemMediaAccess,
-  requestSystemMediaAccess
-} from '../browser/site-settings/permissions/browser-media-access'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { hasWorkingUpdateAgents } from '../updater/lifecycle/update-agent-activity'
 import type { RuntimeWorktreeLifecycleEvent } from '../runtime/workspaces/lifecycle/worktree-lifecycle-event'
@@ -52,9 +48,9 @@ import { scheduleMainWindowAutoUpdaterSetup } from '../updater/lifecycle/main-wi
 import { registerRuntimeWindowLifecycle } from './runtime-window-lifecycle'
 import { registerAgentShowCaptureHandler } from './agent-show-window-relay'
 import { registerDroppedPathPreparation } from './file-drop/dropped-path-preparation-ipc'
-import { isPluginFramePermissionRequest } from './security/host-frame-permission-policy'
+import { installMainWindowPermissions } from './security/main-window-permissions'
 import { installPluginDesktopFrameServices } from '../plugins/panels/desktop-actions/plugin-frame-desktop-services'
-import { hasFullTrustWindow, isFullTrustWindowSender } from './app-window-registry'
+import { hasFullTrustWindow } from './app-window-registry'
 import { LOCAL_EXECUTION_HOST_ID } from '../../shared/execution-host/execution-host'
 import { errorMessage } from '../../shared/errors/error-message'
 import { registerAppReloadHandler } from './app-reload-ipc'
@@ -116,7 +112,7 @@ export async function attachMainWindowServices(
   startLazyFolderRepoGitUpgradeWatch(store, mainWindow)
   registerWorkspaceCleanupHandlers(
     store,
-    () => runtime.getExistingOrchestrationDb(),
+    () => runtime.parts.orchestration.getExistingOrchestrationDb(),
     runtime,
     ipcMain
   )
@@ -178,7 +174,7 @@ export async function attachMainWindowServices(
   const hydrateLocalPty = (): Promise<void> =>
     import('../memory/hydrate-local-pty-registry').then(({ hydrateLocalPtyRegistryAtBoot }) =>
       hydrateLocalPtyRegistryAtBoot(store, (ptyId, worktreeId) =>
-        runtime.windowOwnership.bindPty(
+        runtime.parts.window.windowOwnership.bindPty(
           ptyId,
           runtime.parts.catalog.resolveWorkspaceIdentity(worktreeId, LOCAL_EXECUTION_HOST_ID)
         )
@@ -211,50 +207,20 @@ export async function attachMainWindowServices(
         import('../native-chat/agent-session-attachments/agent-session-attachment-store-registry')
       ])
     await ensureStructuredAgentSessionHostUnlessRefused(() =>
-      runtime.ensureStructuredAgentSessionHost()
+      runtime.parts.chatHost.ensureStructuredAgentSessionHost()
     )
     return getAgentSessionAttachmentStore()
   })
   registerTccPromptNoticeHandlers(mainWindow)
   scheduleMainWindowAutoUpdaterSetup(mainWindow, nativeSettings, {
     ...options,
-    hasWorkingAgents: () => hasWorkingUpdateAgents(runtime.getAgentStatusSnapshotFn?.() ?? [])
+    hasWorkingAgents: () =>
+      hasWorkingUpdateAgents(runtime.parts.host.getAgentStatusSnapshotFn?.() ?? [])
   })
   registerRuntimeWindowLifecycle(mainWindow, runtime)
 
   installPluginDesktopFrameServices(mainWindow, store)
-  const allowedPermissions = new Set(['media', 'fullscreen', 'pointerLock'])
-  mainWindow.webContents.session.setPermissionRequestHandler(
-    (_webContents, permission, callback, details) => {
-      // Plugin srcdoc frames share this session but never the app's trust.
-      if (isPluginFramePermissionRequest(details)) {
-        callback(false)
-        return
-      }
-      if (permission === 'media') {
-        void requestSystemMediaAccess(details).then(callback, (error: unknown) => {
-          console.error('[permissions] Failed to request media access:', error)
-          callback(false)
-        })
-        return
-      }
-      callback(allowedPermissions.has(permission))
-    }
-  )
-  mainWindow.webContents.session.setPermissionCheckHandler(
-    (webContents, permission, _origin, details) => {
-      // Electron's typings omit 'local-fonts', which Chromium checks before queryLocalFonts().
-      const permissionName: string = permission
-      // Only a full-trust app frame's font picker may list fonts; not subframes or other default-session pages.
-      if (permissionName === 'local-fonts') {
-        return !!webContents && isFullTrustWindowSender(webContents) && details.isMainFrame === true
-      }
-      if (permission !== 'media') {
-        return allowedPermissions.has(permission)
-      }
-      return hasSystemMediaAccess(details?.mediaType)
-    }
-  )
+  installMainWindowPermissions(mainWindow.webContents.session)
 
   const mainWebContentsId = mainWindow.webContents.id
   // A reloaded window starts with no tab muted; main's copy of its mutes follows.

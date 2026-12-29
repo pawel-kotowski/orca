@@ -1,3 +1,4 @@
+import { DaemonStartError } from '../../daemon/launch/daemon-start-error'
 import { LOCAL_PTY_STARTUP_FAIL_OPEN_TIMEOUT_MS } from '../../daemon/launch/local-pty-startup-timeout'
 import { startResponsiveTimeout } from '../responsive-timeout'
 
@@ -48,7 +49,7 @@ function startService(
       }
       reportedTimeout = true
       abortController.abort()
-      onError(new Error(`${label} startup timed out`))
+      onError(new DaemonStartError('startup_timeout', `${label} startup timed out`))
     }
   }
 }

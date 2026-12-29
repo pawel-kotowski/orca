@@ -22,6 +22,7 @@ import {
   takeNativeChatTerminalHeldMessage
 } from './native-chat-terminal-held-messages'
 import {
+  editNewestNativeChatTerminalHeldMessage,
   nativeChatTerminalDrainStep,
   useNativeChatTerminalHold,
   useNativeChatTerminalQueuedMessages,
@@ -233,6 +234,18 @@ describe('the terminal queue controller (local)', () => {
       images: [expect.objectContaining({ path: '/tmp/a.png', id: expect.any(String) })]
     })
     expect(queue.focus).toHaveBeenCalled()
+  })
+
+  it('Up on an empty box takes back the newest held message, then leaves the key alone', () => {
+    hold('a', 'b')
+    expect(editNewestNativeChatTerminalHeldMessage(PANE)).toBe(true)
+    expect(mocks.appendToNativeChatComposerDraft).toHaveBeenLastCalledWith(PANE, {
+      text: 'b',
+      images: []
+    })
+    expect(texts()).toEqual(['a'])
+    expect(editNewestNativeChatTerminalHeldMessage(PANE)).toBe(true)
+    expect(editNewestNativeChatTerminalHeldMessage(PANE)).toBe(false)
   })
 
   it('reorders by drag through the local store', async () => {

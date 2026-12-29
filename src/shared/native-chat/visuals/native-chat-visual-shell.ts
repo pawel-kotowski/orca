@@ -53,11 +53,13 @@ export const NATIVE_CHAT_VISUAL_GUEST_THEME_UPDATE = 'nativeChat:visualGuestThem
 export type NativeChatVisualGuestTheme = { css: string; colorScheme: 'light' | 'dark' }
 
 // Grow frames to fit, hide their scrollbar unless capped, and inherit the thread background; later visual CSS may override defaults.
-function visualBaseCss(fitFrame: boolean): string {
+// Fitted frames get their gutter from the host: padding in here would make 100vh content grow its own frame.
+function visualBaseCss(fitFrame: boolean, pageGutter = !fitFrame): string {
   const scrollbars = fitFrame
     ? '}html:not(.orca-visual-capped){scrollbar-width:none}html:not(.orca-visual-capped)::-webkit-scrollbar{display:none}'
     : '}'
-  return `html{background:var(--background);color:var(--foreground);font-family:var(--font-sans);font-size:14px;line-height:1.5${scrollbars}body{margin:0}code,pre,kbd,samp{font-family:var(--font-mono)}[data-orca-show]{cursor:pointer}`
+  const gutter = !pageGutter ? '' : ';padding:16px;box-sizing:border-box'
+  return `html{background:var(--background);color:var(--foreground);font-family:var(--font-sans);font-size:14px;line-height:1.5${scrollbars}body{margin:0${gutter}}code,pre,kbd,samp{font-family:var(--font-mono)}[data-orca-show]{cursor:pointer}`
 }
 
 /** A page in a tab of its own reads as a document: a centred column with room around it.
@@ -70,7 +72,8 @@ export const NATIVE_CHAT_VISUAL_PAGE_GUTTER = 'clamp(16px, 5vw, 48px)'
 const PAGE_CSS = `html{overflow-x:hidden;box-sizing:border-box;padding:28px ${NATIVE_CHAT_VISUAL_PAGE_GUTTER} 56px}html>body{max-width:${NATIVE_CHAT_VISUAL_PAGE_MAX_WIDTH}px;margin-inline:auto;overflow-x:clip}img,video,canvas{max-width:100%;height:auto}pre{overflow-x:auto}`
 
 const BASE_CSS = visualBaseCss(true)
-const FILL_CSS = visualBaseCss(false) + PAGE_CSS
+// Local: PAGE_CSS pads html itself, so the body takes no second gutter.
+const FILL_CSS = visualBaseCss(false, false) + PAGE_CSS
 
 export const nativeChatVisualGuestTheme = (
   theme: NativeChatVisualTheme

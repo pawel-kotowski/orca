@@ -42,8 +42,10 @@ type AdmissionStore = Pick<
 >
 
 type AdmissionRuntime = {
-  openAgentSessionRecordStore(): Promise<AdmissionStore>
-  parts: { chats: Pick<ChatTabsPart, 'mayRunInAnotherTerminal'> }
+  parts: {
+    host: { openAgentSessionRecordStore(): Promise<AdmissionStore> }
+    chats: Pick<ChatTabsPart, 'mayRunInAnotherTerminal'>
+  }
 }
 
 /** `chat-home`: an automatic restore of a conversation an open chat continues; `chat-writing`:
@@ -137,7 +139,7 @@ async function judgeResumes(
     )
   let store: AdmissionStore
   try {
-    store = await runtime.openAgentSessionRecordStore()
+    store = await runtime.parts.host.openAgentSessionRecordStore()
   } catch (error) {
     console.warn(
       "[pty] native chat records unreadable; cannot tell whether a resume is a chat's",

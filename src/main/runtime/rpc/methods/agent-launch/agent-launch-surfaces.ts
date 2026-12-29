@@ -1,5 +1,6 @@
 /* eslint-disable max-lines -- Why: local-build patches on top of upstream push this file past its line limit; split it when upstream next reshapes it. */
 import type { AgentLaunchIntent } from '../../../../../shared/agent-launch/contracts/agent-launch-intent'
+import { isAgentCommand } from '../../callers/agent-command'
 import { terminalImageViewerSupported } from '../../../terminal/launch/terminal-image-viewer-env'
 /** Use ordinary user-facing terminal/chat creation; worker factories add redrive, mailbox and background-tab behavior.
  * The executor selects surface and prompt delivery; this factory supplies the wire-shaped runtime calls. */
@@ -106,10 +107,11 @@ export function agentLaunchSurfaceFactory(
       // a failed create hands it back.
       let takeover = { undo: async () => {}, done: () => {} }
       if (resumeFrom) {
-        await context.runtime.ensureStructuredAgentSessionHost()
-        const location = await context.runtime.structuredAgentSessionLocationOfWorkspace(
-          `id:${worktreeId}`
-        )
+        await context.runtime.parts.chatHost.ensureStructuredAgentSessionHost()
+        const location =
+          await context.runtime.parts.chatHost.structuredAgentSessionLocationOfWorkspace(
+            `id:${worktreeId}`
+          )
         takeover = await takeOverClosedChatIfAsked({
           agent,
           resumeFrom,
@@ -135,10 +137,14 @@ export function agentLaunchSurfaceFactory(
       const launchSeeded = supported.model
         ? supportedStructuredSeedOptions(
             agent,
-            structuredLaunchModelSeedOptions(context.runtime.requireStore().getSettings(), agent, {
-              ...supported,
-              model: supported.model
-            })
+            structuredLaunchModelSeedOptions(
+              context.runtime.parts.host.requireStore().getSettings(),
+              agent,
+              {
+                ...supported,
+                model: supported.model
+              }
+            )
           )
         : supported
       // Local build: a saved launch choice overlays the launch's own model and effort.
@@ -154,7 +160,7 @@ export function agentLaunchSurfaceFactory(
           createStructuredAgentSessionForWorktree({
             runtime: context.runtime,
             ensureHost: async () => {
-              await context.runtime.ensureStructuredAgentSessionHost()
+              await context.runtime.parts.chatHost.ensureStructuredAgentSessionHost()
               const host = requireInstalledHost()
               // An older client's create starts the agent itself, with no step between admission and launch.
               if (!atRest && isPersonRpcCaller(context)) {
@@ -214,10 +220,7 @@ export function agentLaunchSurfaceFactory(
         if (requested && created.refusal.code === 'agent_session_conflict') {
           throw new AgentLaunchSessionAlreadyExistsError()
         }
-        throw new AgentLaunchStructuredSessionRefusedError(
-          created.refusal.code,
-          created.refusal.message
-        )
+        throw new AgentLaunchStructuredSessionRefusedError(created.refusal)
       }
       return {
         sessionId: created.value.sessionId,
@@ -260,10 +263,11 @@ export function agentLaunchSurfaceFactory(
         `id:${worktreeId}`,
         context.callerScope
       )
+      const byAgent = await isAgentCommand(context)
       const created = context.runtime.parts.launches.createTerminal(`id:${worktreeId}`, {
         ...(holder ? { holder } : {}),
-        // An agent launch the caller asked for (CLI, window or paired client) is the user's act.
-        wslUserAct: true,
+        // A launch a person asked for (CLI, window or paired client) is the user's act.
+        ...(byAgent ? {} : { wslUserAct: true as const }),
         ...(signal ? { signal } : {}),
         // Let the runtime build the configured launcher: agent ids are not commands (cursor uses cursor-agent).
         startupAgent: agent,
@@ -338,7 +342,8 @@ export function agentLaunchSurfaceFactory(
     }) => {
       const { runtime } = context
       assertActive?.()
-      const launchStarting = freshLaunch || runtime.isTerminalLaunchStarting(handle, agent)
+      const launchStarting =
+        freshLaunch || runtime.parts.records.isTerminalLaunchStarting(handle, agent)
       // A stdin-after-start prompt cannot ride a Windows launch line, so it needs the startup path's Windows proof (#10336).
       if (launchStarting) {
         return runtime.parts.startupPrompts.deliverStartupFollowup(

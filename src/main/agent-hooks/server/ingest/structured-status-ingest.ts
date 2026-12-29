@@ -119,6 +119,9 @@ export class StructuredStatusIngest {
         ? { compactedAt: summary.compactedAt }
         : {}),
       ...(summary.turnStartedAt !== undefined ? { turnStartedAt: summary.turnStartedAt } : {}),
+      ...(state === 'done' && summary.attentionTurnAt !== undefined
+        ? { attentionTurnAt: summary.attentionTurnAt }
+        : {}),
       receivedAt: observedAt,
       // Child-held work needs a live observation clock; the stopped main-agent journal would make it expire.
       evidenceObservedAt: isAgentStatusHeldOpenByChildWork({ state, mainAgent })

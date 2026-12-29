@@ -61,6 +61,7 @@ export function createHookServerParts(
     liveHooks,
     transcriptPrefetch,
     spool,
+    openDialogs,
     claudeStatusLine,
     applier
   } = ingestParts
@@ -102,6 +103,7 @@ export function createHookServerParts(
     persistence,
     restored,
     modelWaits,
+    openDialogs,
     launchAuthority,
     runtimeEnv,
     aliases,
@@ -185,6 +187,7 @@ export function createHookServerParts(
     programStatus.clear()
     pendingReads.cancelAllTranscriptWork()
     childWorkExpiry.clear()
+    openDialogs.stop()
     runtimeEnv.reset()
     identities.setStatusFilePath(null)
     persistence.close()

@@ -10,6 +10,7 @@ import type {
   AgentLaunchPrompt,
   AgentLaunchMode
 } from '../../shared/agent-launch/contracts/agent-launch-intent'
+import type { AgentSessionWireRefusal } from '#shared/agent-session/failures/agent-session-wire-refusals'
 import type { StructuredAgentId } from '../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
 import type { StructuredAgentSessionFirstMessage } from '../../shared/agent-session/lifecycle/operations/structured-agent-session-create'
 import type { TuiAgent } from '../../shared/agent-launch/catalog/tui-agent'
@@ -93,14 +94,14 @@ export type AgentLaunchStructuredSurface = {
   tabId?: string
 }
 
-/** Proves no session was committed, permitting terminal fallback. */
+/** A refusal of this attempt alone never authorizes a terminal fallback. */
 export class AgentLaunchStructuredSessionRefusedError extends Error {
   readonly code: string
 
-  constructor(code: string, message: string) {
-    super(message)
+  constructor(readonly refusal: AgentSessionWireRefusal) {
+    super(refusal.message)
     this.name = 'AgentLaunchStructuredSessionRefusedError'
-    this.code = code
+    this.code = refusal.code
   }
 }
 
@@ -203,19 +204,19 @@ export function assertChatLaunchProfileAdmissible(
     return
   }
   if (!CHAT_LAUNCH_PROFILE_AGENTS.has(intent.agent)) {
-    throw new AgentLaunchStructuredSessionRefusedError(
+    throw new OrchestrationError(
       'invalid_argument',
       'A chat launch profile and --resume are for Claude and Antigravity chats only.'
     )
   }
   if (intent.surface !== 'chat' || mode !== 'structured') {
-    throw new AgentLaunchStructuredSessionRefusedError(
+    throw new OrchestrationError(
       'invalid_argument',
       'A chat launch profile and --resume need --surface chat, and a host that opens this agent as a chat here.'
     )
   }
   if (intent.agent === 'antigravity' && intent.chatLaunchProfile?.claudeConfigDir) {
-    throw new AgentLaunchStructuredSessionRefusedError(
+    throw new OrchestrationError(
       'invalid_argument',
       '--claude-config-dir is for Claude chats only.'
     )
@@ -226,7 +227,7 @@ export function assertChatLaunchProfileAdmissible(
       ? claudeChatProfileArgsRefusal(args)
       : antigravityChatProfileArgsRefusal(args)
   if (refusal) {
-    throw new AgentLaunchStructuredSessionRefusedError('invalid_argument', refusal)
+    throw new OrchestrationError('invalid_argument', refusal)
   }
 }
 

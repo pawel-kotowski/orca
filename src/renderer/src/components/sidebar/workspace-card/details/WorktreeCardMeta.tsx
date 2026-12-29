@@ -2,7 +2,7 @@ import React from 'react'
 import { getWorkspaceAttachments } from '../../../../../../shared/workspace-attachments/workspace-attachments'
 import { HoverCard, HoverCardTrigger } from '@/components/ui/hover-card'
 import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
-import { useLatchedOpen } from '@/app-shell/root-surfaces/use-latched-open'
+import { useLatchedOpen } from '@/hooks/use-latched-open'
 import { useAppStore } from '@/store'
 import { nativeChatWorkspaceHoverDetails } from '../../../../../../shared/native-chat/settings/native-chat-appearance-settings'
 import { hasComment, hasWorktreeCardDetails } from '../metadata/WorktreeCardMetaBadges'
@@ -41,6 +41,7 @@ export function WorktreeCardDetailsHover({
   children,
   branchName,
   workspaceTitle,
+  titleTab,
   identityNotes,
   renameFrom,
   identityOrder = 'workspace-first',
@@ -155,6 +156,7 @@ export function WorktreeCardDetailsHover({
             bot={bot}
             branchName={branchName}
             workspaceTitle={workspaceTitle}
+            titleTab={titleTab}
             identityNotes={identityNotes}
             renameFrom={renameFrom}
             identityOrder={identityOrder}

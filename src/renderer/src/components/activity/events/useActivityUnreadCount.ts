@@ -11,6 +11,7 @@ import type {
 } from '../../../../../shared/agent-status/contracts/agent-status-types'
 import { selectVisibleAgentOrchestration } from '@/runtime/agent-orchestration/visible-agent-orchestration'
 import { hasWorkerParentPointer } from '../threads/activity-thread-child-agent'
+import { agentAttentionTurnAt } from '#shared/agent-status/presentation/agent-turn-unread'
 
 import { freshActivityLiveAgentState, isHistoricalActivityState } from './activity-event-state'
 import { createOrphanedActivityRowCheck } from './activity-orphaned-chat'
@@ -52,7 +53,7 @@ export function countActivityUnread(source: ActivityUnreadCountSource, now = Dat
         isHistoricalActivityState(history.state) &&
         history.quiet !== true &&
         counts(history.state) &&
-        mutedAt < history.startedAt
+        mutedAt < (history.attentionTurnAt ?? history.startedAt)
       ) {
         count += 1
       }
@@ -64,7 +65,7 @@ export function countActivityUnread(source: ActivityUnreadCountSource, now = Dat
       entry.sessionBoundary !== true &&
       !isQuietTurnEnd(entry) &&
       counts(entry.state) &&
-      mutedAt < entry.stateStartedAt
+      mutedAt < agentAttentionTurnAt(entry)
     ) {
       count += 1
     }

@@ -1,4 +1,5 @@
 /* eslint-disable max-lines -- Why: an upstream file at its limit that the local build (local/orca-glass) pushes a line over; the ratchet does not run on this branch. */
+import { threadMessageIdentity } from '#shared/notifications/thread-snooze'
 import { recordDraft } from '@/store/record-transitions/keyed-record-transitions'
 import { conversationSessionStartedAt } from '../../../store/slices/agent-status/conversation/agent-conversation-acceptance'
 import { toRuntimeExecutionHostId } from '../../../../../shared/execution-host/execution-host'
@@ -28,6 +29,7 @@ import {
   isClientOwnedAgentStatus,
   isMirroredAgentStatusOwnedBy,
   clientAgentStatusFencesHost,
+  hostCompletionPredatesClient,
   hostAgentStatusPiercesClientAuthority,
   hostChildWorkOutranksClientDone,
   isMirroredAgentPaneKeyForTabs,
@@ -144,6 +146,15 @@ export function buildMirroredAgentStatusPatch(
             paneKey: entry.paneKey,
             worktreeId: entry.worktreeId ?? existing.worktreeId,
             tabId: entry.tabId,
+            ...(clientOwnsEntry &&
+              !hostCompletionPredatesClient(existing, entry) &&
+              !entry.restoredUnconfirmed &&
+              entry.agentType === existing.agentType &&
+              (!existing.providerSession ||
+                !entry.providerSession ||
+                entry.providerSession.id === existing.providerSession.id) && {
+                mirroredSubmission: threadMessageIdentity(entry, entry.updatedAt, true)
+              }),
             // Lineage is host identity; paired clients nest workers by it even while they own state.
             terminalHandle: entry.terminalHandle ?? existing.terminalHandle,
             orchestration: entry.orchestration ?? existing.orchestration,

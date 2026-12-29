@@ -52,6 +52,8 @@ export type UseNativeChatComposerKeyDownArgs = {
   steerHead?: (() => boolean) | undefined
   /** Ctrl+Enter sends now, on every platform, as it does in Claude's own terminal. */
   ctrlEnterSendsNow?: boolean
+  /** Up in an empty composer opens the newest queued card's editor; false when there is none. */
+  editNewestQueued?: (() => boolean) | undefined
   /** The alternate chord on an empty composer sends the head card now: in either follow-up mode, or when no turn runs (a stopped, paused queue). */
   chordSteersHead?: boolean
   /** A structured chat's box, where off a Mac Ctrl+Enter is also the queueing chord. */
@@ -98,6 +100,7 @@ export function useNativeChatComposerKeyDown({
   send,
   steerHead,
   ctrlEnterSendsNow = false,
+  editNewestQueued,
   chordSteersHead = false,
   structured = false,
   alternateSend,
@@ -161,7 +164,8 @@ export function useNativeChatComposerKeyDown({
           autocomplete.dispatchable
         ) {
           event.preventDefault()
-          dispatchPickerCommand(item)
+          const pick = item.insertOnPick ? completePickerItem : dispatchPickerCommand
+          pick(item)
           return
         }
         if (picks && items.length > 0) {
@@ -262,8 +266,15 @@ export function useNativeChatComposerKeyDown({
       const arrow = event.key === 'ArrowUp' || event.key === 'ArrowDown'
       // A modified arrow selects or jumps; attachments make the composer non-empty.
       const plain = !event.shiftKey && !event.altKey && !event.metaKey && !event.ctrlKey
+      if (!arrow || !plain || hasAttachments) {
+        return
+      }
+      if (event.key === 'ArrowUp' && draft === '' && editNewestQueued?.()) {
+        event.preventDefault()
+        return
+      }
       const recall = recallRef.current
-      if (!arrow || !plain || hasAttachments || !recall) {
+      if (!recall) {
         return
       }
       const recalling = isNativeChatRecallActive(recall.position, draft)
@@ -306,6 +317,7 @@ export function useNativeChatComposerKeyDown({
       sendShortcut,
       steerHead,
       ctrlEnterSendsNow,
+      editNewestQueued,
       chordSteersHead,
       structured,
       alternateSend,

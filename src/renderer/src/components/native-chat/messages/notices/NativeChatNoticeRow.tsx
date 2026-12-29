@@ -1,4 +1,5 @@
 /* eslint-disable max-lines -- Why: an upstream file at its limit that the local build (local/orca-glass) pushes a line over; the ratchet does not run on this branch. */
+import { useChatMemberReason } from '@/lib/bots/use-bot-member-limit'
 import { useContext } from 'react'
 import { hostCopyStatusRowText } from '@/lib/host-copy/host-copy-text'
 import { NativeChatGoalCheckNotice } from './NativeChatGoalCheckNotice'
@@ -111,6 +112,7 @@ export function NativeChatNoticeRow({
   const t = useTranslate()
   const inSubagentSheet = useContext(NativeChatInSubagentSheet)
   const orcaStopView = useNativeChatOrcaStopView()
+  const memberReason = useChatMemberReason()
 
   if (block.presentation === NATIVE_CHAT_GOAL_CHECK_SUMMARY) {
     return <NativeChatGoalCheckNotice text={block.text} />
@@ -181,7 +183,11 @@ export function NativeChatNoticeRow({
         icon={<Notebook aria-hidden className="size-3.5" />}
         label={text}
         timestamp={timestamp}
-        onOpen={() => openBotSettings(botId, changed.length === 1 ? changed[0] : undefined)}
+        onOpen={
+          memberReason
+            ? undefined
+            : () => openBotSettings(botId, changed.length === 1 ? changed[0] : undefined)
+        }
       >
         {text}
       </NativeChatEventRow>
@@ -237,15 +243,11 @@ export function NativeChatNoticeRow({
   }
   if (look.kind === 'auto-review-denied') {
     return (
-      <NativeChatAutoReviewDenialRow
-        denial={look.denial}
-        agent={agentName ?? look.agent}
-        itemId={messageId}
-      />
+      <NativeChatAutoReviewDenialRow denial={look.denial} agent={look.agent} itemId={messageId} />
     )
   }
   if (look.kind === 'settled-permission' || look.kind === 'codex-notice') {
-    const agent = agentName ?? look.agent
+    const { agent } = look
     const summary =
       look.kind === 'codex-notice'
         ? look.label === 'configuration'

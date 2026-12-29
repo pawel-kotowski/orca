@@ -24,7 +24,7 @@ vi.mock('node:child_process', async (importOriginal) =>
     await importOriginal()
   )
 )
-vi.mock('../agent-hooks/server', () =>
+vi.mock('../agent-hooks/server/agent-hook-server', () =>
   import('./pty/testing-local/pty-ipc-mock-registry').then((m) => m.agentHookServerModuleMock())
 )
 
@@ -48,7 +48,7 @@ describe('a restore that the in-process provider starts fresh under the requeste
     // Why: the holder lookup reads `$CLAUDE_CONFIG_DIR/sessions`, so the test owns that record dir.
     process.env.CLAUDE_CONFIG_DIR = configDir
     const runtime = new OrcaRuntimeService()
-    vi.spyOn(runtime, 'openAgentSessionRecordStore').mockImplementation(async () => {
+    vi.spyOn(runtime.parts.host, 'openAgentSessionRecordStore').mockImplementation(async () => {
       const store: AgentSessionRecordStore = Object.create(AgentSessionRecordStore.prototype)
       store.listConversations = () => []
       store.getVisibleSessionTabIndex = () => ({ present: true, sessionIds: [] })

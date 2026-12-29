@@ -101,7 +101,7 @@ export function locateDiskMatch(
   { match, fileMatches = [] }: DiskMatch
 ): RevealPosition {
   const isClipped = match.displayColumn !== undefined
-  let diskLine = isClipped ? match.lineContent : match.lineContent.replace(/\r$/, '')
+  let diskLine = match.lineContent
   let start = (match.displayColumn ?? match.column) - 1
   if (isClipped && start > 0 && diskLine.startsWith('…')) {
     diskLine = diskLine.slice(1)
@@ -111,6 +111,8 @@ export function locateDiskMatch(
   if (isClipped && end < diskLine.length && diskLine.endsWith('…')) {
     diskLine = diskLine.slice(0, -1)
   }
+  // Strip trailing CR after the truncation check so a literal '…\r' keeps its '…'.
+  diskLine = diskLine.replace(/\r$/, '')
   const matchedText = diskLine.slice(start, end)
   if (!matchedText) {
     return position

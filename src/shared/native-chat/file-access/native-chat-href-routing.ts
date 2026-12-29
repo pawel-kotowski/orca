@@ -20,6 +20,7 @@ export type NativeChatHrefRoute =
       column: number | null
       /** Set for `path:40-62` and `#L40-L62`: the link names lines `line`…`endLine`. */
       endLine?: number
+      anchor?: string
       pathKind?: 'literal'
     }
   | { kind: 'none' }
@@ -65,16 +66,22 @@ export function decodeNativeChatLiteralFileHref(href: string): string | null {
   return decodeNativeChatFileHref(href, NATIVE_CHAT_LITERAL_FILE_HREF_PREFIX)
 }
 
+export function isMarkdownFileLinkPath(pathText: string): boolean {
+  return /\.(?:md|mdx|markdown)$/i.test(pathText)
+}
+
 type LineFragment = LineHashLocation & { endLine?: number }
 
-export function parseNativeChatLineFragment(hash: string): LineFragment | null {
-  let decoded = hash
-  try {
-    decoded = decodeURIComponent(hash)
-  } catch {}
+export function parseNativeChatLineFragment(
+  hash: string,
+  requireCompleteFragment = false
+): LineFragment | null {
   // A column (`#L12C5`) is kept; a column range keeps its start. A plain range (`#L40-L62`, local)
   // names lines line…endLine.
-  const match = /^(?:L|line-?)([1-9]\d*)(?:C(\d+)|-L?([1-9]\d*))?\b/i.exec(decoded)
+  const pattern = requireCompleteFragment
+    ? /^(?:L|line-?)([1-9]\d*)(?:C(\d+)(?:-L?\d+(?:C\d+)?)?|-L?(\d+)(?:C\d+)?)?$/i
+    : /^(?:L|line-?)([1-9]\d*)(?:C(\d+)|-L?([1-9]\d*))?\b/i
+  const match = pattern.exec(decodeURIComponentOrOriginal(hash))
   if (!match) {
     return null
   }
@@ -115,11 +122,25 @@ function stripQueryAndHash(value: string): { pathText: string; hash: string } {
   return { pathText, hash }
 }
 
-/** The `#L` fragment wins for line, column and range, so a `:line(:col)` path suffix leaves the path. */
-function toFileRoute(pathText: string, hash: string): NativeChatHrefRoute {
-  const fragment = parseNativeChatLineFragment(hash)
+/** The `#L` fragment wins for line and column, so a `:line(:col)` path suffix leaves the path. */
+function toFileRoute(
+  pathText: string,
+  encodedPathText: string,
+  hash: string,
+  includeAnchor: boolean
+): NativeChatHrefRoute {
+  const requireCompleteFragment =
+    includeAnchor &&
+    hash !== '' &&
+    isMarkdownFileLinkPath(
+      decodeURIComponentOrOriginal(
+        parseFileLinkLocation(encodedPathText)?.pathText ?? encodedPathText
+      )
+    )
+  const fragment = parseNativeChatLineFragment(hash, requireCompleteFragment)
   if (!fragment) {
-    return rangeFileRoute(pathText)
+    const route = rangeFileRoute(pathText)
+    return includeAnchor && hash && route.kind === 'file' ? { ...route, anchor: hash } : route
   }
   return {
     kind: 'file',
@@ -129,6 +150,14 @@ function toFileRoute(pathText: string, hash: string): NativeChatHrefRoute {
 }
 
 export function routeNativeChatHref(href: string | null | undefined): NativeChatHrefRoute {
+  return routeHref(href, false)
+}
+
+export function routeNativeChatHrefWithAnchor(href: string): NativeChatHrefRoute {
+  return routeHref(href, true)
+}
+
+function routeHref(href: string | null | undefined, includeAnchor: boolean): NativeChatHrefRoute {
   let trimmed = href?.trim()
   if (!trimmed) {
     return { kind: 'none' }
@@ -176,7 +205,7 @@ export function routeNativeChatHref(href: string | null | undefined): NativeChat
     if (!pathText) {
       return { kind: 'none' }
     }
-    return toFileRoute(pathText, url.hash.slice(1))
+    return toFileRoute(pathText, url.pathname, url.hash.slice(1), includeAnchor)
   }
   const { pathText, hash } = stripQueryAndHash(trimmed)
   const decodedPathText = decodeURIComponentOrOriginal(pathText)
@@ -189,5 +218,7 @@ export function routeNativeChatHref(href: string | null | undefined): NativeChat
   ) {
     return { kind: 'none' }
   }
-  return decodedPathText ? toFileRoute(decodedPathText, hash) : { kind: 'none' }
+  return decodedPathText
+    ? toFileRoute(decodedPathText, pathText, hash, includeAnchor)
+    : { kind: 'none' }
 }

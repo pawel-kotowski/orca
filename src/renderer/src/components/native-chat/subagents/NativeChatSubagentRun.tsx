@@ -1,3 +1,4 @@
+import { useContext } from 'react'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { useNow } from '@/lib/window-activity/use-now'
@@ -19,6 +20,7 @@ import { NativeChatMarkdown } from '../markdown/NativeChatMarkdown'
 import { NativeChatCodeBlock } from '../markdown/code/NativeChatCodeBlock'
 import { NativeChatEventRow } from '../messages/events/NativeChatEventRow'
 import { useNativeChatDisclosure } from '../messages/disclosure/native-chat-disclosure-store'
+import { NativeChatHostClockOffsetContext } from '../conversation/turns/native-chat-host-clock-context'
 import {
   sayNativeChatSubagentGroupTranslated as say,
   sayNativeChatSubagentGroupWith,
@@ -38,7 +40,9 @@ export function SubagentElapsed({
 }): React.JSX.Element {
   const t = useTranslate()
   const now = useNow(1_000, counting)
-  const end = counting ? now : (settledAt ?? now)
+  // Both ends in the host's time, whose clock can differ from this one.
+  const hostNow = now - useContext(NativeChatHostClockOffsetContext)
+  const end = counting ? hostNow : (settledAt ?? hostNow)
   return <>{formatNativeChatDuration(Math.max(0, (end - startedAt) / 1000), t)}</>
 }
 

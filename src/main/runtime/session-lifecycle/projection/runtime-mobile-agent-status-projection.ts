@@ -94,6 +94,7 @@ export function renewRuntimeMobileAgentStatusFromPtyTitle(
     stateStartedAt,
     paneKey: status.paneKey,
     stateHistory: [],
+    ...(status.personSentAt !== undefined ? { personSentAt: status.personSentAt } : {}),
     ...(status.agentType ? { agentType: status.agentType } : {}),
     // The model outlives the turn, not the agent: a shell title means it quit (#26191).
     ...(terminalTitleBlocksExplicitAgentStatus(pty.lastOscTitle)

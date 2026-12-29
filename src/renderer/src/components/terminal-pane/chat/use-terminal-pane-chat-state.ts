@@ -11,7 +11,11 @@ import {
   type NativeChatLeafRoute
 } from '@/lib/agent-session/tab-identity/native-chat-leaf-routing'
 import type { TerminalPaneGroups } from '../controller/terminal-pane-groups'
-import { readTerminalComposerDraft } from './terminal-composer-draft-read'
+import {
+  isTerminalComposerFrameEmpty,
+  readTerminalComposerDraft,
+  type ReadTerminalDraft
+} from './terminal-composer-draft-read'
 import { markChatRestartReturn, useNativeChatRestartReturn } from './native-chat-restart-return'
 
 export function useTerminalPaneChatState({
@@ -242,10 +246,21 @@ export function useTerminalPaneChatState({
     (): string | null => findNativeChatPane()?.serializeAddon.serialize({ scrollback: 0 }) ?? null,
     [findNativeChatPane]
   )
-  const readNativeChatTerminalDraft = useCallback((): string | null => {
-    const pane = findNativeChatPane()
-    return pane ? readTerminalComposerDraft(pane.terminal) : null
-  }, [findNativeChatPane])
+  const readNativeChatTerminalDraft = useCallback<ReadTerminalDraft>(
+    (options) => {
+      const pane = findNativeChatPane()
+      if (!pane) {
+        return null
+      }
+      const draft = readTerminalComposerDraft(pane.terminal)
+      return draft === null &&
+        options?.detectEmptyFrame &&
+        isTerminalComposerFrameEmpty(pane.terminal)
+        ? ''
+        : draft
+    },
+    [findNativeChatPane]
+  )
 
   return {
     savedTab: {

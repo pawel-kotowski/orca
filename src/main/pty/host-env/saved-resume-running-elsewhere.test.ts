@@ -35,9 +35,13 @@ async function record(pid: number, sessionId: string): Promise<void> {
 async function savedResume(agent: 'claude' | 'codex', id: string) {
   const admission = await admitResumeSpawn(
     {
-      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the admission reads only this member.
-      openAgentSessionRecordStore: async () => emptyStore as unknown as AgentSessionRecordStore,
-      parts: { chats: { mayRunInAnotherTerminal: async () => false } }
+      parts: {
+        host: {
+          // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the admission reads only this member.
+          openAgentSessionRecordStore: async () => emptyStore as unknown as AgentSessionRecordStore
+        },
+        chats: { mayRunInAnotherTerminal: async () => false }
+      }
     },
     {
       resumeOrigin: 'saved',

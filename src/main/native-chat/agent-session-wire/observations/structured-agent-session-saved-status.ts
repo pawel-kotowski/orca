@@ -59,12 +59,16 @@ export function savedStructuredAgentSessionStatus(
     runtimePermission: null,
     ...(reply ? { lastAssistantMessage: reply } : {}),
     ...(outcome ? { turnOutcome: outcome } : {}),
+    ...(outcome === 'interruption' && turn?.interruptedTurnKey
+      ? { interruptedTurnKey: turn.interruptedTurnKey }
+      : {}),
     ...(at !== undefined ? { statusStartedAt: at } : {}),
     ...(turn?.turnStartedAt !== undefined ? { turnStartedAt: turn.turnStartedAt } : {}),
     ...(turn?.compactedAt !== undefined ? { compactedAt: turn.compactedAt } : {}),
     ...(turn?.quiet && outcome === 'success' ? { quietTurn: true as const } : {}),
     ...(record.reachOut ? { reachOut: record.reachOut } : {}),
     ...(providerSession ? { providerSession } : {}),
+    ...(turn?.attentionTurnAt !== undefined ? { attentionTurnAt: turn.attentionTurnAt } : {}),
     ...(model ? { model } : {}),
     ...(isAgentSessionInteractionMode(interactionMode) ? { interactionMode } : {}),
     ...(record.stagedTargetSelection
@@ -83,7 +87,15 @@ export function savedStructuredAgentSessionStatus(
 
 function savedTurnEdge(turn: AgentSessionLastTurn | undefined): string | null {
   return turn
-    ? JSON.stringify([turn.state, turn.outcome, turn.at, turn.compactedAt, turn.quiet])
+    ? JSON.stringify([
+        turn.state,
+        turn.outcome,
+        turn.at,
+        turn.interruptedTurnKey,
+        turn.attentionTurnAt,
+        turn.compactedAt,
+        turn.quiet
+      ])
     : null
 }
 
@@ -113,12 +125,18 @@ export class StructuredAgentSessionSavedStatus {
         : {
             state,
             at,
+            ...(summary.attentionTurnAt !== undefined
+              ? { attentionTurnAt: summary.attentionTurnAt }
+              : {}),
             ...(outcome ? { outcome } : {}),
             ...(summary.turnStartedAt !== undefined
               ? { turnStartedAt: summary.turnStartedAt }
               : {}),
             ...(summary.compactedAt !== undefined ? { compactedAt: summary.compactedAt } : {}),
             ...(state === 'settled' && summary.quietTurn ? { quiet: true as const } : {}),
+            ...(outcome === 'interruption' && summary.interruptedTurnKey
+              ? { interruptedTurnKey: summary.interruptedTurnKey }
+              : {}),
             prompt: sliceAtCodeUnitLimit(summary.latestPrompt, AGENT_SESSION_TURN_PREVIEW_CHARS),
             ...(summary.lastAssistantMessage
               ? {

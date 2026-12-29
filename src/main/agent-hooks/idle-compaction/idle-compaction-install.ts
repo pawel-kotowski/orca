@@ -4,7 +4,6 @@ import { getAppEnvironment } from '../../../shared/app-lifecycle/app-environment
 import { claudeConfigDirEnv } from '../../claude-accounts/session-login/claude-host-logins-read'
 import { claudeStateFileAsync } from '../../claude-accounts/sign-in/claude-account-folder'
 import type { AgentHookServer } from '../server/agent-hook-server'
-import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import type { RuntimeParts } from '../../runtime/parts/runtime-part-list'
 import { antigravityIdleCompactionLimitSpent } from './idle-compaction-account-limit'
 import { resolveAntigravityTranscriptPath } from './idle-compaction-antigravity-facts-local'
@@ -12,10 +11,9 @@ import { readIdleCompactionSessionFacts } from './idle-compaction-session-facts'
 import { structuredIdleCompactionTarget } from './idle-compaction-structured-chat'
 import { IDLE_COMPACTION_MIN_TOKENS, IdleCompactionScheduler } from './idle-compaction-scheduler'
 
-type IdleCompactionRuntime = Pick<
-  OrcaRuntimeService,
-  'getTerminalHandleForPaneKey' | 'getUsageRateLimits'
-> & { readonly parts: Pick<RuntimeParts, 'mail' | 'input'> }
+type IdleCompactionRuntime = {
+  readonly parts: Pick<RuntimeParts, 'mail' | 'input' | 'records' | 'host'>
+}
 
 async function readJson(path: string): Promise<Record<string, unknown> | null> {
   try {
@@ -102,9 +100,12 @@ export function installIdleCompaction(
       agent === 'antigravity' ? resolveAntigravityTranscriptPath(sessionId) : Promise.resolve(null),
     limitSpent: (agent) =>
       agent === 'antigravity'
-        ? antigravityIdleCompactionLimitSpent(getRuntime()?.getUsageRateLimits() ?? null)
+        ? antigravityIdleCompactionLimitSpent(
+            getRuntime()?.parts.host.accounts.usageRateLimits() ?? null
+          )
         : Promise.resolve(false),
-    terminalHandle: (paneKey) => getRuntime()?.getTerminalHandleForPaneKey(paneKey) ?? null,
+    terminalHandle: (paneKey) =>
+      getRuntime()?.parts.records.getTerminalHandleForPaneKey(paneKey) ?? null,
     inputHold: (handle) => {
       const runtime = getRuntime()
       if (!runtime) {
@@ -127,7 +128,9 @@ export function installIdleCompaction(
         throw new Error('not_accepted')
       }
     },
-    chats: structuredIdleCompactionTarget(() => getRuntime()?.getUsageRateLimits() ?? null),
+    chats: structuredIdleCompactionTarget(
+      () => getRuntime()?.parts.host.accounts.usageRateLimits() ?? null
+    ),
     log: decisionLog()
   })
   const unsubscribe = server.subscribeEnrichedStatus((event) => scheduler.onStatus(event))
