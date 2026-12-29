@@ -5,6 +5,7 @@ import type {
   AgentShowLoadedTour,
   AgentShowTourStampInfo
 } from '../../shared/agent-show/agent-show-tour-library'
+import { errorMessage } from '../../shared/errors/error-message'
 import { writeTourStamp } from '../../shared/agent-show/tour-stamp'
 import type { CommandHandler, HandlerContext } from '../dispatch/dispatch'
 import { getOptionalStringFlag } from '../arguments/flags'
@@ -119,10 +120,7 @@ export const SHOW_TOUR_HANDLERS: Record<string, CommandHandler> = {
     try {
       text = await readFile(file, 'utf8')
     } catch (error) {
-      throw new RuntimeClientError(
-        'invalid_argument',
-        `${target}: ${error instanceof Error ? error.message : String(error)}`
-      )
+      throw new RuntimeClientError('invalid_argument', `${target}: ${errorMessage(error)}`)
     }
     if (ctx.flags.get('stamp') === true) {
       await stampTour(ctx, worktree, target, file, text)

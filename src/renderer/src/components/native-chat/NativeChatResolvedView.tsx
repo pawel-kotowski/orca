@@ -397,6 +397,7 @@ export function NativeChatResolvedView({
                   }
                   shouldFocus={shownPromptCard !== null && isVisible && isFocusedGroup}
                   answerInputRef={questionAnswerInputRef}
+                  answerPaneKey={paneKey}
                 />
               </div>
             ) : null}

@@ -1,5 +1,4 @@
-import type { StateCreator } from 'zustand'
-import type { AppState } from '../../types'
+import type { AppStoreGet, AppStoreSet } from '../../types'
 import type { DiffComment } from '../../../../../shared/file-review/diff-comment-types'
 import { createNonSecureContextUuid } from '../../../../../shared/identifiers/non-secure-context-uuid'
 import {
@@ -11,8 +10,8 @@ import { readOwnedDiffComments, type DiffCommentOwner } from './diff-comment-own
 import type { DiffCommentsSlice } from './create-diff-comments-slice'
 
 async function persistThreadChange(
-  set: Parameters<StateCreator<AppState>>[0],
-  get: () => AppState,
+  set: AppStoreSet,
+  get: AppStoreGet,
   owner: DiffCommentOwner,
   change: (existing: DiffComment[]) => DiffComment[] | null
 ): Promise<boolean> {
@@ -31,8 +30,8 @@ async function persistThreadChange(
 
 /** A code or visual note's thread: the user's replies and Resolve (the agent's go through `orca notes`). */
 export function createDiffCommentThreadActions(
-  set: Parameters<StateCreator<AppState>>[0],
-  get: () => AppState
+  set: AppStoreSet,
+  get: AppStoreGet
 ): Pick<DiffCommentsSlice, 'replyToDiffComment' | 'setDiffCommentResolved'> {
   return {
     replyToDiffComment: async (owner, commentId, body) => {

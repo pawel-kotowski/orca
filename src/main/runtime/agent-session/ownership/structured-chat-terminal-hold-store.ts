@@ -2,6 +2,7 @@ import { existsSync, readFileSync, renameSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { writeFileAtomically } from '../../../filesystem/atomic-file-publication'
 import type { StructuredAgentId } from '../../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
+import { isFileMissing } from '../../../../shared/errors/errno-code'
 import { getAppEnvironment } from '../../../../shared/app-lifecycle/app-environment'
 
 /**
@@ -109,10 +110,6 @@ function parsedHolds(text: string): Map<string, StructuredChatTerminalHold> {
   )
 }
 
-function isMissing(error: unknown): boolean {
-  return error instanceof Error && 'code' in error && error.code === 'ENOENT'
-}
-
 export function loadedHolds(): Map<string, StructuredChatTerminalHold> {
   if (holds) {
     return holds
@@ -127,7 +124,7 @@ export function loadedHolds(): Map<string, StructuredChatTerminalHold> {
   try {
     text = readFileSync(path, 'utf8')
   } catch (error) {
-    if (!isMissing(error)) {
+    if (!isFileMissing(error)) {
       // The file may well be whole: it is left as it is and read again at the next call.
       unreadable = true
       if (!readFailed) {

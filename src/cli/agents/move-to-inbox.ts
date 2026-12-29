@@ -4,6 +4,7 @@ import type { CommandHandler } from '../dispatch/dispatch'
 import { getRequiredStringFlag } from '../arguments/flags'
 import { RuntimeClientError } from '../runtime/connection/types'
 import { readInjectedAgentSessionId } from '../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
+import { errorMessage } from '../../shared/errors/error-message'
 import { ORCA_MOVE_TO_INBOX_PATH } from '../../shared/agent-status/contracts/agent-reach-out'
 
 type HookEndpoint = { port: string; token: string }
@@ -83,7 +84,7 @@ export const MOVE_TO_INBOX_HANDLERS: Record<string, CommandHandler> = {
     }).catch((error: unknown) => {
       throw new RuntimeClientError(
         'runtime_unavailable',
-        `Could not reach Orca on this machine: ${error instanceof Error ? error.message : String(error)}`
+        `Could not reach Orca on this machine: ${errorMessage(error)}`
       )
     })
     if (response.status === 404) {

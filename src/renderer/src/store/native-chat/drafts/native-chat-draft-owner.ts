@@ -22,6 +22,12 @@ import type { NativeChatComposerDraftOwner } from '@/store/native-chat/drafts/na
 const chatSessionIdOfDraftScope = (scopeKey: string): string | null =>
   structuredAgentSessionIdOfDraftScope(scopeKey) ?? promptDraftSessionIdOfDraftScope(scopeKey)
 
+/** Local: a terminal chat's saved answer belongs to its pane, not to a structured conversation. */
+function paneOfPromptDraftScope(scopeKey: string): string | null {
+  const id = promptDraftSessionIdOfDraftScope(scopeKey)
+  return id !== null && parseDraftPane(id) ? id : null
+}
+
 function workspaceOfDraftScope(
   state: Pick<AppState, 'tabsByWorktree' | 'unifiedTabsByWorktree'>,
   scopeKey: string
@@ -48,8 +54,9 @@ export function draftHost(state: AppState, workspaceId: string, tabHost?: Execut
 /** Resolve the same workspace/host route for draft creation and removal so teardown finds the draft. */
 export function resolveNativeChatDraftOwner(
   state: AppState,
-  scopeKey: string
+  draftScopeKey: string
 ): NativeChatComposerDraftOwner | undefined {
+  const scopeKey = paneOfPromptDraftScope(draftScopeKey) ?? draftScopeKey
   const creationId = pendingCreationId(scopeKey)
   if (creationId) {
     const { hostId, sourceWorktreeId } = pendingChatAccountOwner(state, creationId)

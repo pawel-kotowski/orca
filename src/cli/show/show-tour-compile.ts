@@ -1,4 +1,5 @@
 import type { AgentShowTourStageRequest } from '../../shared/agent-show/agent-show-contract'
+import { errorMessage } from '../../shared/errors/error-message'
 import { mapRequestTargets } from '../../shared/agent-show/tour-request-targets'
 import { readTourStamp } from '../../shared/agent-show/tour-stamp'
 import { normalizeCommandPositionals, parseArgs, validateCommandAndFlags } from '../arguments/args'
@@ -41,8 +42,6 @@ export function stageRequestFromWords(words: string[]): AgentShowTourStageReques
   return SHOW_STAGE_BUILDERS[kind](parsed.flags)
 }
 
-const message = (error: unknown): string => (error instanceof Error ? error.message : String(error))
-
 /**
  * A tour file's steps as shows, or every problem in it. `toWorktreePath` turns a typed path into
  * the worktree-relative one a tour plays (tours replay in any checkout), or throws why it cannot.
@@ -56,7 +55,7 @@ export function compileTour(
   try {
     parsed = parseTourFile(text)
   } catch (error) {
-    return { title: fallbackTitle, stamp: null, steps: [], problems: [message(error)] }
+    return { title: fallbackTitle, stamp: null, steps: [], problems: [errorMessage(error)] }
   }
   const problems: string[] = []
   if (parsed.steps.length === 0) {
@@ -80,7 +79,7 @@ export function compileTour(
           }))
         )
       } catch (error) {
-        problems.push(`${where}: \`${words.join(' ')}\`: ${message(error)}`)
+        problems.push(`${where}: \`${words.join(' ')}\`: ${errorMessage(error)}`)
       }
     }
     return { title: step.title, caption: step.caption, holdMs: step.holdMs, requests }

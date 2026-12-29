@@ -1,10 +1,12 @@
 import { nativeChatAskDismissKey } from '../../../../../shared/native-chat/input/questions/native-chat-ask-dismiss-key'
-import { useCallback, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { InteractivePromptCard } from '../../../../../shared/native-chat/input/native-chat-interactive-prompt'
 import { NativeChatQuestionCard } from './NativeChatQuestionCard'
 import { NativeChatTerminalQuestionCard } from './NativeChatTerminalQuestionCard'
 import { NativeChatApprovalCard } from './NativeChatApprovalCard'
 import type { NativeChatInteractiveSend } from '../session/terminal/send/use-native-chat-interactive-send'
+import { fingerprintString } from '#shared/text/string-fingerprint'
+import { writeNativeChatQuestionAnswerDraft } from './native-chat-question-answer-draft'
 
 /** Dismiss only after acknowledged delivery; unmount cancels scheduled writes and ignores late results, but cannot recall issued writes. */
 export function NativeChatInteractiveCard({
@@ -15,7 +17,8 @@ export function NativeChatInteractiveCard({
   requiresTerminal = false,
   onAnswerInTerminal,
   shouldFocus = false,
-  answerInputRef
+  answerInputRef,
+  answerPaneKey
 }: {
   card: NonNullable<InteractivePromptCard>
   send: NativeChatInteractiveSend
@@ -29,6 +32,8 @@ export function NativeChatInteractiveCard({
   shouldFocus?: boolean
   /** Paste target while the prompt card replaces the composer. */
   answerInputRef?: React.RefObject<HTMLTextAreaElement | null>
+  /** Local: the pane whose saved drafts keep a question's unsent answer across a window reload. */
+  answerPaneKey?: string
 }): React.JSX.Element {
   const { sendAnswer, sendRawVerified, cancelPending, cancelAsk } = send
   // Keep paced multi-step answers visible until delivery settles; block duplicate submissions meanwhile.
@@ -44,6 +49,20 @@ export function NativeChatInteractiveCard({
     cancellingRef.current = false
     setCancelling(false)
   }, [])
+  const askKey = card.kind === 'question' ? nativeChatAskDismissKey(card.prompt) : null
+  const savedAnswer = useMemo(() => {
+    if (!answerPaneKey || askKey === null) {
+      return undefined
+    }
+    const asked = fingerprintString(askKey)
+    return { sessionId: answerPaneKey, promptKey: asked, asked }
+  }, [answerPaneKey, askKey])
+  const dismissAnswered = (): void => {
+    if (savedAnswer) {
+      writeNativeChatQuestionAnswerDraft(savedAnswer, null)
+    }
+    onDismiss()
+  }
   // Retire callbacks during commit; an already-issued write may still settle later.
   useLayoutEffect(() => {
     activeRef.current = true
@@ -65,8 +84,9 @@ export function NativeChatInteractiveCard({
     }
     return (
       <NativeChatQuestionCard
-        key={nativeChatAskDismissKey(card.prompt)}
+        key={askKey}
         prompt={card.prompt}
+        savedAnswer={savedAnswer}
         isSubmitting={submitting}
         isCancelling={cancelling}
         answerInputRef={answerInputRef}
@@ -82,7 +102,7 @@ export function NativeChatInteractiveCard({
             }
             settle()
             if (delivered) {
-              onDismiss()
+              dismissAnswered()
             }
           })
           if (result.settleAfterMs <= 0) {
@@ -97,7 +117,7 @@ export function NativeChatInteractiveCard({
         onCancel={() => {
           if (card.prompt.replyAsMessage) {
             // The agent is not waiting on this card, and Escape would interrupt its turn.
-            onDismiss()
+            dismissAnswered()
             return
           }
           if (cancellingRef.current) {
@@ -117,7 +137,7 @@ export function NativeChatInteractiveCard({
               }
               settle()
               if (delivered) {
-                onDismiss()
+                dismissAnswered()
               }
             })
         }}
