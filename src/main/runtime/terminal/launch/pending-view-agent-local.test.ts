@@ -138,7 +138,10 @@ describe('a host-started CLI agent asks the desktop that shows it for its view',
     const revealTerminalSession = vi.fn(
       async (_worktreeId: string, _opts: Record<string, unknown>) => ({ tabId: 'tab-local' })
     )
-    runtime.parts.window.setNotifier({ revealTerminalSession } as never)
+    runtime.parts.window.setNotifier({
+      revealTerminalSession,
+      sleepingMailChanged: () => {}
+    } as never)
 
     await runtime.parts.launches.createTerminal(`id:${TEST_WORKTREE_ID}`, {
       command: 'claude-as personal'
