@@ -1,6 +1,6 @@
 import { formatFileLinkLocation } from '../file-links/file-link-location'
 
-// Why: chat links and visuals name code as `path:40-62`; the shared file-link parser knows only `path:40`.
+// Why: chat links and visuals name code as `path:40-62`; the shared file-link parser reads only its first line.
 
 const RANGE_SUFFIX_PATTERN = /^(.+):([1-9]\d{0,6})-([1-9]\d{0,6})$/
 const MAX_VISUAL_PATH_LENGTH = 1024
@@ -32,7 +32,7 @@ export function formatNativeChatFileLocation(location: {
     : base
 }
 
-/** A detected `path:40` link directly followed by `-62` grows to cover the range. */
+/** A detected `path:40-62` link keeps its last line; a `path:40` one directly followed by `-62` grows to cover it. */
 export function extendLinkWithLineRange<
   T extends {
     line: number | null
@@ -43,6 +43,10 @@ export function extendLinkWithLineRange<
 >(value: string, link: T): T & { endLine?: number } {
   if (link.line === null || link.column !== null) {
     return link
+  }
+  const detected = splitLineRangeSuffix(link.displayText)
+  if (detected?.startLine === link.line) {
+    return { ...link, endLine: detected.endLine }
   }
   const suffix = /^-([1-9]\d{0,6})(?![\w-]|\.\d)/.exec(value.slice(link.endIndex))
   const endLine = suffix ? Number(suffix[1]) : 0

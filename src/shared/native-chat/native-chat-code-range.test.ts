@@ -57,6 +57,17 @@ describe('chat path ranges', () => {
     ])
   })
 
+  it('links a bare inline-code range, and routes a written one', () => {
+    const tree: Node = {
+      type: 'root',
+      children: [{ type: 'paragraph', children: [{ type: 'inlineCode', value: 'app.ts:40-62' }] }]
+    }
+    linkNativeChatFilePaths(tree, () => true)
+    const range = { kind: 'file', pathText: 'app.ts', line: 40, column: null, endLine: 62 }
+    expect(routeNativeChatHref(tree.children?.[0]?.children?.[0]?.url)).toEqual(range)
+    expect(routeNativeChatHref('app.ts:40-62')).toEqual(range)
+  })
+
   it('links an inline-code range', () => {
     expect(linkedRoutes({ type: 'inlineCode', value: 'src/app.ts:40-62' })).toEqual([
       {

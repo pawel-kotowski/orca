@@ -7,7 +7,7 @@ import {
   withNativeChatOrcaCommands
 } from '../../../../../../shared/native-chat/input/commands/native-chat-orca-commands'
 import type { AgentType } from '../../../../../../shared/agent-status/contracts/agent-status-types'
-import { isAiVaultAgent } from '../../../../../../shared/ai-vault/contracts/ai-vault-types'
+import { isBuiltInAiVaultAgent } from '../../../../../../shared/ai-vault/contracts/ai-vault-types'
 import { usePreloadAgentSessionHistoryDialog } from '@/components/right-sidebar/ai-vault/session-list/agent-session-history-dialog-preload'
 import type { NativeChatPickerItem } from '../../../../../../shared/native-chat/input/composer/native-chat-picker-items'
 import type { NativeChatPickerState } from '@/components/native-chat/composer/pickers/use-native-chat-picker-state'
@@ -188,7 +188,8 @@ export function useNativeChatResumeCommand(args: {
       !isPickedSkill(draft) &&
       // Why: a terminal-backed Claude or Codex chat takes /resume too (Session History, resumed in
       // a terminal); /usage, /mcp and /fork exist only on a structured transport.
-      (((structured || isAiVaultAgent(agent)) && parseNativeChatResumeDraft(draft) !== null) ||
+      (((structured || isBuiltInAiVaultAgent(agent)) &&
+        parseNativeChatResumeDraft(draft) !== null) ||
         (structured && usage !== undefined && /^\/usage\s*$/i.test(draft)) ||
         // Before goal mode too, so `/mcp` never becomes an objective.
         (structured && mcp !== undefined && MCP_DRAFT.test(draft)) ||

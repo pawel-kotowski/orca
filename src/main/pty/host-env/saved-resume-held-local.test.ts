@@ -23,10 +23,15 @@ import { admitResumeSpawn } from './saved-resume-admission'
 it("a held conversation's terminal is not restored; its resume goes only to a chat on screen", async () => {
   const verdict = async (sessionIds: string[]) => {
     const runtime = {
-      openAgentSessionRecordStore: async () => ({
-        listConversations: () => [],
-        getVisibleSessionTabIndex: () => ({ present: true, sessionIds })
-      })
+      parts: {
+        host: {
+          openAgentSessionRecordStore: async () => ({
+            listConversations: () => [],
+            getVisibleSessionTabIndex: () => ({ present: true, sessionIds })
+          })
+        },
+        chats: { mayRunInAnotherTerminal: async () => false }
+      }
     } as unknown as Parameters<typeof admitResumeSpawn>[0]
     const answer = await admitResumeSpawn(
       runtime,

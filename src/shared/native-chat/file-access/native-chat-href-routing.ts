@@ -27,9 +27,6 @@ export type NativeChatHrefRoute =
 
 const WEB_SCHEME_PATTERN = /^(?:https?|mailto):/i
 const SCHEME_PATTERN = /^[A-Za-z][A-Za-z0-9+.-]*:/
-// Why (local): `README.md:5-9` is a file range, though the scheme pattern matches it; upstream's
-// `isBareFileLinkLocation` covers `README.md:5` and `Dockerfile:2`.
-const BARE_FILE_RANGE_PATTERN = /^[^\s:/\\]+\.[\p{L}\p{N}_+-]+:\d+-\d+$/u
 export const NATIVE_CHAT_FILE_HREF_PREFIX = '#orca-native-chat-file='
 export const NATIVE_CHAT_LITERAL_FILE_HREF_PREFIX = '#orca-native-chat-file-path='
 const MAX_NATIVE_CHAT_FILE_HREF_DECODES = 4
@@ -213,8 +210,7 @@ function routeHref(href: string | null | undefined, includeAnchor: boolean): Nat
     SCHEME_PATTERN.test(pathText) &&
     // markdown-it writes `C:\a.png` as `C:%5Ca.png`.
     !isWindowsAbsolutePathLike(decodedPathText) &&
-    !isBareFileLinkLocation(pathText) &&
-    !BARE_FILE_RANGE_PATTERN.test(pathText)
+    !isBareFileLinkLocation(pathText)
   ) {
     return { kind: 'none' }
   }

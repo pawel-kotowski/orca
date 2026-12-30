@@ -154,6 +154,11 @@ export const noChatsRuntimeMembers = () => ({
 
 export const agentHookServerModuleMock = () => ({
   agentHookServer: {
+    setTerminalPaneLifecycle: () => {},
+    pruneUnplacedPanes: () => {},
+    retireSleepingPaneOnSpawn: () => {},
+    settleTerminalPaneSleep: () => {},
+    getStatusSnapshotForPane: () => null,
     buildPtyEnv: buildAgentHookEnvMock,
     clearPaneState: clearAgentHookPaneStateMock,
     registerPaneKeyAlias: registerPaneKeyAliasMock,

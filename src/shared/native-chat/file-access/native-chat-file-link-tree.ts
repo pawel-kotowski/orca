@@ -316,7 +316,10 @@ function inlineCodeFileLink(
       !/[\\/]/.test(candidate.pathText) &&
       (!candidate.pathText.includes('.') || looksLikeFilePath(candidate, false))
   )
-  const link = bare ? find(bare) : exactFileLink(value, find, windowsHost, readings)
+  const existing = bare ? find(bare) : null
+  const link = bare
+    ? existing && extendLinkWithLineRange(value, existing)
+    : exactFileLink(value, find, windowsHost, readings)
   return link ? createFileLinkNode(link, node) : null
 }
 

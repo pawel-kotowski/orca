@@ -31,7 +31,7 @@ vi.mock('@/lib/agent-session/open/bot-thread-open-lifecycle', () => ({
   cancelPendingBotThreadOpen: vi.fn()
 }))
 vi.mock('@/lib/workspace/activation/worktree-activation', () => ({
-  activateAndRevealWorkspace: mocks.activateAndRevealWorkspace
+  activateAndRevealWorkspaceWithOutcome: mocks.activateAndRevealWorkspace
 }))
 vi.mock('@/store/workspaces/floating/floating-workspace-availability', () => ({
   floatingWorkspaceUnavailableReason: () => null
@@ -134,7 +134,9 @@ describe('activity cards toggle the floating panel', () => {
     state.sidebarBody = 'agents'
     state.settings = { floatingTerminalEnabled: true }
     state.tabsByWorktree = { [FLOATING_TERMINAL_WORKTREE_ID]: [floatingThread.tab] }
-    mocks.activateAndRevealWorkspace.mockReturnValue(false)
+    mocks.activateAndRevealWorkspace.mockReturnValue({
+      refused: { reason: 'owned-by-other-window', failureNotified: true }
+    })
     setActivityHidesWorkbench(false)
 
     makeActions().selectThread(floatingThread)
@@ -145,7 +147,9 @@ describe('activity cards toggle the floating panel', () => {
   it('closes the floating panel when a card that does not float opens', () => {
     state.settings = { floatingTerminalEnabled: true }
     state.floatingWorkspacePanelOpen = true
-    mocks.activateAndRevealWorkspace.mockReturnValue(false)
+    mocks.activateAndRevealWorkspace.mockReturnValue({
+      refused: { reason: 'owned-by-other-window', failureNotified: true }
+    })
 
     makeActions().selectThread(thread)
 

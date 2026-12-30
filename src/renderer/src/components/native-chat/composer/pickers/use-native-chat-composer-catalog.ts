@@ -7,7 +7,7 @@ import type {
 } from '../../../../../../shared/native-chat/input/commands/native-chat-slash-commands'
 import { nativeChatSessionSkills } from '../../../../../../shared/native-chat/input/commands/native-chat-skill-visibility'
 import { structuredSessionSlashCommands } from '../../../../../../shared/agent-session/view/structured-agent-session-slash-menu'
-import { isAiVaultAgent } from '../../../../../../shared/ai-vault/contracts/ai-vault-types'
+import { isBuiltInAiVaultAgent } from '../../../../../../shared/ai-vault/contracts/ai-vault-types'
 import { withNativeChatResumeCommand } from '@/components/native-chat/composer/pickers/use-native-chat-resume-command'
 import { withNativeChatSideChatRows } from '@/components/native-chat/composer/pickers/use-native-chat-side-chat-command'
 import type { NativeChatStructuredComposerTransport } from '@/components/native-chat/composer/submit/native-chat-structured-composer-transport'
@@ -38,7 +38,7 @@ export function useNativeChatComposerCatalog(
     if (!structured) {
       // Why: a terminal chat's own /resume picker draws in the terminal, out of the chat's
       // sight; Orca's Session History opens instead (Paweł, 2026-11-09).
-      return isAiVaultAgent(agent)
+      return isBuiltInAiVaultAgent(agent)
         ? withNativeChatResumeCommand(getVerifiedNativeChatCommands(agent))
         : getVerifiedNativeChatCommands(agent)
     }
