@@ -13,6 +13,7 @@ import type {
   AgentShowResult,
   AgentWaitResult
 } from '../../../../../shared/agent-conversations/agent-conversation-contracts'
+import { agentChatOpen } from '../../../agent-conversations/agent-conversation-open'
 import {
   agentConversationPlaces,
   projectAgentConversationList
@@ -61,7 +62,10 @@ export const AGENT_CONVERSATION_METHODS = [
       return {
         orcaSessionId: resolved.orcaSessionId,
         kind: resolved.kind,
-        places: await agentConversationPlaces(runtime, runtime.parts.sessions, resolved)
+        places: await agentConversationPlaces(runtime, runtime.parts.sessions, resolved),
+        ...(resolved.kind === 'chat'
+          ? { open: agentChatOpen(resolved.store, resolved.orcaSessionId) }
+          : {})
       }
     }
   }),

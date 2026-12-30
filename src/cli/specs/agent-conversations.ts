@@ -30,7 +30,7 @@ export const AGENT_CONVERSATION_COMMAND_SPECS: CommandSpec[] = [
     positionalArgs: ['id'],
     notes: [
       '<id> is the `orca_session_id:` ID from `orca agent list` or Copy Orca Session ID.',
-      'An agent resumed in two panes shows both; one that is closed shows none. A listed sleeping terminal agent shows its last state and where it wakes when its workspace is reopened.'
+      'An agent resumed in two panes shows both; one that is closed shows none. For a chat, `open` in --json says whether it is open (it has a tab, or works on without one): true, false, or null while Orca cannot tell. Read that, not empty `places`, which an open chat can have too, such as just after Orca starts. A listed sleeping terminal agent shows its last state and where it wakes when its workspace is reopened.'
     ],
     examples: ['orca agent show orca_session_id:3540ecf3-47c3-4876-b825-81bf5d6b3595 --json']
   },

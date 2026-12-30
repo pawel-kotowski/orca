@@ -43,6 +43,9 @@ export type AgentShowResult = {
   kind: AgentConversationKind
   /** Open places, each with the same title and last reply as its `list` row. */
   places: AgentConversationRow[]
+  /** Chats only: it has a tab, or works on with none; null while Orca can't tell. `places` can be
+   *  empty for an open chat, such as just after Orca starts. */
+  open?: boolean | null
 }
 
 export type AgentReadTool = { name: string; state?: string }

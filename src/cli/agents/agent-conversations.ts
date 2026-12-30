@@ -159,6 +159,12 @@ function formatAgentList(result: WithAnnotatedHostScope<AgentListResult>): strin
 function formatAgentShow(result: AgentShowResult): string {
   const id = `${ORCA_SESSION_ADDRESS_PREFIX}${result.orcaSessionId}`
   if (result.places.length === 0) {
+    if (result.open) {
+      return `Agent ${id} (${result.kind}) is open; Orca has no status for it right now.`
+    }
+    if (result.open === null) {
+      return `Orca can't tell yet whether agent ${id} (${result.kind}) is open.`
+    }
     return `Agent ${id} (${result.kind}) isn't open in any workspace right now.`
   }
   return result.places.map(formatAgentRow).join('\n\n')

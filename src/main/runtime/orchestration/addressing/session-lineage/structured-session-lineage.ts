@@ -30,6 +30,9 @@ export type AgentSessionRecordReader = {
   latestClearedFrom?: (sessionId: string) => string | null
   /** One session's tab is gone from an index that exists; false while no index exists. */
   isSessionTabRetired?: (sessionId: string) => boolean
+  isSessionTabVisible?: (sessionId: string) => boolean
+  /** Proven closed: false while the store can't tell, or may be behind the one that writes it. */
+  isSessionExplicitlyClosed?: (sessionId: string) => boolean
   /** Changes identity only when records join or leave or a /clear links them, so lookups derived from
    *  every record's lineage can be reused across other writes. */
   lineageRevision?: () => object
@@ -68,6 +71,9 @@ export function conversationRecordReader(store: {
   listClearedFrom?: (sessionId: string) => readonly string[]
   latestClearedFrom?: (sessionId: string) => string | null
   isSessionTabRetired?: AgentSessionRecordReader['isSessionTabRetired']
+  isSessionTabVisible?: AgentSessionRecordReader['isSessionTabVisible']
+  isSessionExplicitlyClosed?: AgentSessionRecordReader['isSessionExplicitlyClosed']
+  readOnly?: boolean
   lineageRevision?: AgentSessionRecordReader['lineageRevision']
   onRecordsChanged?: AgentSessionRecordReader['onRecordsChanged']
   conversationCount?: AgentSessionRecordReader['conversationCount']
@@ -94,6 +100,9 @@ export function conversationRecordReader(store: {
     ...(store.listClearedFrom ? { listClearedFrom: store.listClearedFrom } : {}),
     ...(store.latestClearedFrom ? { latestClearedFrom: store.latestClearedFrom } : {}),
     isSessionTabRetired: store.isSessionTabRetired,
+    isSessionTabVisible: store.isSessionTabVisible,
+    isSessionExplicitlyClosed: (sessionId) =>
+      store.readOnly !== true && store.isSessionExplicitlyClosed?.(sessionId) === true,
     lineageRevision: store.lineageRevision,
     ...(store.onRecordsChanged ? { onRecordsChanged: store.onRecordsChanged } : {}),
     ...(store.conversationCount ? { conversationCount: store.conversationCount } : {}),
