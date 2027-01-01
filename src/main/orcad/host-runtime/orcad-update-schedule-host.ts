@@ -6,6 +6,8 @@ import type { Store } from '../../persistence/loading-store/store'
 import { startRemoteServerUpdateSchedule } from '../../runtime/hosts/management/remote-server-updater'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import { hasAutomaticInstallBlockingWork } from '../../updater/lifecycle/automatic-install-blocking-work'
+import { isLocalBuildVersion } from '../../updater/local-build-version'
+import { defaultOrcadAppVersion } from '../updates/orcad-remote-updater-eligibility'
 import { chatMoveInstallHeld } from '../../updater/lifecycle/chat-move-install-hold'
 import { isOrcadBackgroundJobRunning } from './orcad-schedulers'
 
@@ -15,7 +17,8 @@ export function startOrcadUpdateSchedule(
   store: Store,
   agentStatuses: () => readonly { state: string; receivedAt: number }[]
 ): void {
-  const installsEnabled = (): boolean => serverUpdatesItself(store.getSettings())
+  const installsEnabled = (): boolean =>
+    !isLocalBuildVersion(defaultOrcadAppVersion()) && serverUpdatesItself(store.getSettings())
   const hasWork = (): boolean =>
     hasAutomaticInstallBlockingWork() ||
     chatMoveInstallHeld() ||

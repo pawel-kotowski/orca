@@ -7,6 +7,7 @@ import {
   requiredMinimumVersion,
   type TeamUpdatePolicy
 } from '../releases/updater-release-policy'
+import { isLocalBuildVersion } from '../local-build-version'
 import { hasServeUpdateSupervisor } from '../serve-update-handoff'
 import type { UpdateInstallMode } from './updater-state'
 import type { UpdateCheckVariant } from './updater-types'
@@ -110,6 +111,7 @@ export class UpdaterSettings {
     ) {
       return 'notify'
     }
-    return localMode
+    // Local: an official release would replace a build that carries its own changes, so only offer it.
+    return localMode === 'auto' && isLocalBuildVersion(currentVersion) ? 'notify' : localMode
   }
 }
