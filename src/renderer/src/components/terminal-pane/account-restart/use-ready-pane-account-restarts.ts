@@ -1,13 +1,16 @@
 import { useCallback, useEffect } from 'react'
 import { useShallow } from '@/store/shallow'
+import { warnRunningSessionsUnchecked } from '@/lib/provider-accounts/account-switch-unchecked-toast'
 import { useAppStore } from '../../../store'
 import {
+  confirmQueuedAccountRestart,
   onQueuedRestartPaneBound,
   selectReadyAccountRestartPtyIds
 } from './pane-account-restart-readiness'
 import { isFocusInsideOrUnclaimed } from '@/lib/pane-manager/pane-focus/pane-overlay-focus'
 import { callOffRestartTypedIn } from '@/lib/provider-accounts/restart-typing-hold'
 import { verifyCodexBulkRestartConsentAtClaim } from './codex-bulk-restart-claim'
+import { isCodexRestartHostAway } from './codex-restart-availability'
 import { recheckLateCodexRestart } from './codex-restart-foreground-check'
 import type { TerminalPaneGroups } from '../controller/terminal-pane-groups'
 import type { usePaneProcessRestart } from '../process-exit/use-pane-process-restart'
@@ -42,14 +45,33 @@ export function useReadyPaneAccountRestarts({
       return
     }
     const tab = storeState.tabsByWorktree[worktreeId]?.find((candidate) => candidate.id === tabId)
-    for (const pane of manager.getPanes()) {
+    manager.getPanes().forEach(async (pane) => {
       const ptyId = paneTransportsRef.current.get(pane.id)?.getPtyId()
       if (!ptyId || !ready.includes(ptyId)) {
-        continue
+        return
+      }
+      if (
+        (storeState.pendingPaneAccountRestarts[ptyId] !== 'codex' &&
+          !(await confirmQueuedAccountRestart(ptyId, tab))) ||
+        managerRef.current !== manager ||
+        paneTransportsRef.current.get(pane.id)?.getPtyId() !== ptyId
+      ) {
+        return
       }
       let focusOnRestart = true
       const currentState = useAppStore.getState()
       if (currentState.pendingPaneAccountRestarts[ptyId] === 'codex') {
+        if (
+          isCodexRestartHostAway(
+            ptyId,
+            tabId,
+            worktreeId,
+            currentState.runtimeStatusByEnvironmentId
+          )
+        ) {
+          currentState.reopenCodexRestartPrompt(ptyId)
+          return
+        }
         const verification = verifyCodexBulkRestartConsentAtClaim(currentState, {
           ptyId,
           worktreeId,
@@ -60,21 +82,24 @@ export function useReadyPaneAccountRestarts({
         })
         if (!verification.allowed) {
           currentState.reopenCodexRestartPrompt(ptyId)
-          continue
+          return
         }
         if (recheckLateCodexRestart(ptyId)) {
-          continue
+          return
         }
         // The user may have moved on while the host answered.
         focusOnRestart = verification.focusOnRestart && isFocusInsideOrUnclaimed(pane.container)
       }
       if (callOffRestartTypedIn(ptyId, { worktreeId, tabId, leafId: pane.leafId })) {
-        continue
+        return
       }
       const agent = consumePendingPaneAccountRestart(ptyId)
       const startup = agent ? buildAccountRestartStartup(agent, pane.leafId) : null
+      if (agent && agent !== 'codex' && !startup) {
+        warnRunningSessionsUnchecked(agent)
+      }
       if (!agent || !startup) {
-        continue
+        return
       }
       const { newSessionIfNoTranscript, ...resume } = startup
       // Why: bulk/Claude switches restart many panes at once; only the clicked Codex pane steals focus.
@@ -83,7 +108,7 @@ export function useReadyPaneAccountRestarts({
       const pathExists = window.api?.shell?.pathExists
       if (!newSessionIfNoTranscript || !pathExists) {
         restart(resume)
-        continue
+        return
       }
       // Why: an empty chat has no transcript yet, so `--resume` fails with "No conversation found"
       // (Paweł, 2026-11-10: "when chat is empty i cant switch subscription").
@@ -92,7 +117,7 @@ export function useReadyPaneAccountRestarts({
         .then((exists) =>
           restart(exists ? resume : { ...resume, command: newSessionIfNoTranscript.command })
         )
-    }
+    })
   }, [
     buildAccountRestartStartup,
     consumePendingPaneAccountRestart,

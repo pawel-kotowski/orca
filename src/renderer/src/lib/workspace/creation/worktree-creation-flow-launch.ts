@@ -1,4 +1,5 @@
 import { useAppStore } from '@/store/index'
+import { isTuiAgent } from '#shared/agent-launch/catalog/tui-agent-config'
 import { activateAndRevealWorktree } from '@/lib/workspace/activation/worktree-activation'
 import type { ActivateAndRevealResult } from '@/lib/workspace/activation/worktree-activation-outcome'
 import { ensureWorktreeHasInitialTerminal } from '@/lib/workspace/activation/initial-surface/worktree-initial-terminal-seeding'
@@ -17,10 +18,10 @@ import { ensureWebRuntimeWorktreeTerminalAfterWake } from '@/runtime/hosted-term
 import { prepareCreatedWorktreeActivation } from '@/lib/workspace/creation/worktree-creation-initial-tabs'
 import { expectRemoteWorkspaceAgentView } from '@/lib/remote-agent-tab-default-view'
 import { showActivityTabsForLaunch } from '@/lib/activity-workbench-visibility'
-import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
-import type { OwnershipWorktreeCreationLaunchPayload } from '../../../../../shared/window-ownership/window-ownership-contracts'
+import type { ExecutionHostId } from '#shared/execution-host/execution-host'
+import type { OwnershipWorktreeCreationLaunchPayload } from '#shared/window-ownership/window-ownership-contracts'
 
-export type CreatedWorktreeLaunchOutcome = {
+type CreatedWorktreeLaunchOutcome = {
   readonly ok: boolean
   readonly message?: string
 }
@@ -105,7 +106,7 @@ export async function launchCreatedWorktreeInWindow(args: {
         try {
           ensureWebRuntimeWorktreeTerminalAfterWake(worktree.id, {
             startup: startupOpt,
-            agent: windowStartup.agent,
+            agent: isTuiAgent(windowStartup.agent) ? windowStartup.agent : null,
             unknownHostCountIsEmpty: true
           })
         } catch (recoveryError) {
@@ -250,7 +251,7 @@ export async function launchCreatedWorktreeFromCrossWindowPayload(
       isPinned: false,
       sortOrder: 0,
       lastActivityAt: 0,
-      ...(payload.agent ? { createdWithAgent: payload.agent } : {})
+      ...(isTuiAgent(payload.agent) ? { createdWithAgent: payload.agent } : {})
     },
     ...(payload.setup ? { setup: payload.setup } : {}),
     ...(payload.defaultTabs ? { defaultTabs: payload.defaultTabs } : {})

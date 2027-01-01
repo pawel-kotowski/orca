@@ -25,6 +25,7 @@ export const CLI_BOOLEAN_FLAGS = new Set([
   'dry-run',
   'dim-others',
   'enter',
+  'everyone',
   'focus',
   'grant-desktop-control',
   'force',

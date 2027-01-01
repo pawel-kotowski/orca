@@ -12,8 +12,8 @@ import { getIntlLocale } from '@/i18n/i18n'
 import type {
   GitHistoryGraphColorId,
   GitHistoryItemRef
-} from '../../../../../shared/git/history/git-history-types'
-import { dedupeRemoteTrackingRefs } from '../../../../../shared/git/history/git-history-ref-display'
+} from '#shared/git/history/git-history-types'
+import { dedupeRemoteTrackingRefs } from '#shared/git/history/git-history-ref-display'
 import {
   GitGraphColumnResizeHandle,
   type GitGraphColumnKey,

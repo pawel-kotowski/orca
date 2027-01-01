@@ -3,6 +3,7 @@ import {
   claudeSpawnSelectionTarget,
   withClaudeProfileTerminalEnv
 } from '../../../claude-accounts/profiles/routing/claude-profile-terminal-env'
+import { customCliNamesClaudeFolder } from '../../../claude-accounts/runtime-auth/pane-launch-account'
 import { mintPtySessionId } from '../../../daemon/sessions/pty-session-id'
 import { LocalPtyProvider } from '../../../providers/local-pty/local-pty-provider'
 import {
@@ -14,7 +15,7 @@ import { getProvider } from '../../../providers/pty/registry'
 import { resolvePtySpawnStartupTarget } from '../../../pty/host-env/spawn-startup-target'
 import type { PtyIpcSpawnState } from './spawn-state'
 import { localPtySpawnCwd } from '../../../pty/host-env/spawn-cwd'
-import { getConnectionExecutionHostId } from '../../../../shared/execution-host/execution-host'
+import { getConnectionExecutionHostId } from '#shared/execution-host/execution-host'
 
 export async function preparePtyIpcSpawnPreflight(ctx: PtyIpcSpawnState): Promise<void> {
   const args = ctx.args
@@ -124,12 +125,15 @@ export async function preparePtyIpcSpawnPreflight(ctx: PtyIpcSpawnState): Promis
   ctx.wslHoldReadAnchor = target.wslHoldReadAnchor
   ctx.codexSelectionTarget = target.codexSelectionTarget
   ctx.spawnTiming.mark('preflight')
+  const namesClaudeFolder = customCliNamesClaudeFolder(args.env, ctx.codexSelectionTarget)
   const claudeTarget = claudeSpawnSelectionTarget(ctx.codexSelectionTarget, args)
   // A session resumed in its own folder runs there, not on the routed account's auth.
   const claudeResumeFolder = claudeResumeFolderFor(args.env, claudeTarget)
-  args.env = withClaudeProfileTerminalEnv(args.env, claudeTarget)
+  if (!namesClaudeFolder) {
+    args.env = withClaudeProfileTerminalEnv(args.env, claudeTarget)
+  }
   ctx.claudeAuth =
-    ctx.isClaudeLaunch && ctx.deps.prepareClaudeAuth && !claudeResumeFolder
+    ctx.isClaudeLaunch && !namesClaudeFolder && ctx.deps.prepareClaudeAuth && !claudeResumeFolder
       ? await ctx.deps.prepareClaudeAuth(claudeTarget)
       : null
   ctx.spawnTiming.mark('auth')

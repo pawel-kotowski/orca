@@ -38,7 +38,9 @@ export function normalizeDiffComment(comment: DiffComment): DiffComment {
       ? // A code note finds its lines again by their exact text, indentation included.
         source === 'code'
         ? rawSelectedText
-        : rawSelectedText.trim()
+        : source === 'diff'
+          ? rawSelectedText.trimEnd()
+          : rawSelectedText.trim()
       : undefined
   const rawSentAt = (comment as { sentAt?: unknown }).sentAt
   const sentAt =

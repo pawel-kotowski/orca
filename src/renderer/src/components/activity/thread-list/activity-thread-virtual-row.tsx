@@ -22,9 +22,9 @@ import { useAppStore } from '@/store'
 import { useActivityChatPreviewPaneKey } from '../activity-chat-preview-host'
 import type { AgentPaneThread } from '../threads/activity-thread-types'
 import type { ActivityVirtualItemDescriptor } from './activity-thread-virtual-items'
-import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../../shared/workspace/identity/floating-workspace-id'
+import { FLOATING_TERMINAL_WORKTREE_ID } from '#shared/workspace/identity/floating-workspace-id'
 import { selectFloatingWorkspacePanelVisible } from '@/store/workspaces/floating/floating-workspace-panel-selector'
-import type { ActivityGroupBy } from '../../../../../shared/agent-status/presentation/agents-view-thread-filters'
+import type { ActivityGroupBy } from '#shared/agent-status/presentation/agents-view-thread-filters'
 
 type ContextMenuProps = Parameters<typeof ActivityThreadContextMenu>[0]
 

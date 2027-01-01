@@ -12,8 +12,8 @@ import { agentLaunchPromptArrived } from '@/lib/agent-session/launch/prompt/new-
 import { launchAgentInNewTabWithOutcome } from '@/lib/agent-session/launch/new-tab/launch-agent-in-new-tab'
 import { seedBackgroundWorktreeCreationTerminals } from '@/lib/workspace/creation/worktree-creation-background-mount'
 import { showWorkspaceReadyToast } from '@/lib/workspace/creation/worktree-creation-ready-toast'
-import type { TuiAgent } from '#shared/agent-launch/catalog/tui-agent'
 import type { FolderWorkspaceCreateResult } from '#shared/folder-workspaces/folder-workspace-create'
+import { isTuiAgent } from '#shared/agent-launch/catalog/tui-agent-config'
 import { beginStructuredAgentSessionProvisionalLaunch } from '@/lib/agent-session/structured-agent-session-provisional-tab'
 import { captureNativeChatComposerFocusIntent } from '@/lib/text-input/focus/native-chat-composer-focus-intent'
 import type { FolderWorkspaceLaunchPlan } from './folder-workspace-launch-planning'
@@ -23,7 +23,7 @@ type FolderWorkspaceOpening = {
   /** Null when the launch was cancelled during creation: the folder opens without its agent. */
   launch: FolderWorkspaceLaunchPlan | null
   startup: WorktreeStartupPayload | undefined
-  quickAgent: TuiAgent | null
+  quickAgent: string | null
   runtimeEnvironmentId: string | null
 }
 
@@ -43,7 +43,7 @@ export function openCreatedFolderWorkspace({
     // Why: a workspace created from the activity view is meant to be seen, so its tabs show.
     showActivityTabsForLaunch(true)
     return activateAndRevealFolderWorkspace(workspace.id, {
-      agent: launch ? quickAgent : null,
+      agent: launch && quickAgent && isTuiAgent(quickAgent) ? quickAgent : null,
       ...(startsTerminalHere && startup ? { startup } : {}),
       ...(created.setup ? { setup: created.setup } : {}),
       backendStartupTerminalSpawned: created.startupTerminal?.spawned === true,
@@ -157,7 +157,7 @@ function deliverTerminalPrompt(
 ): boolean | Promise<boolean> {
   const { startupPlan, draftPrompt, hostStartsTerminal } = launch
   const draftTabId = hostStartsTerminal ? created.startupTerminal?.tabId : primaryTabId
-  if (quickAgent && draftPrompt && draftTabId) {
+  if (quickAgent && draftPrompt && draftTabId && isTuiAgent(quickAgent)) {
     // TUI prefill needs a separate chat-composer copy to remain visible after switching views.
     seedNativeChatLaunchDraftForAgentTab({
       tabId: draftTabId,

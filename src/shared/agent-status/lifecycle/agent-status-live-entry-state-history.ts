@@ -46,7 +46,9 @@ export function resolveAgentStatusLiveEntryStateHistory(
     }
     // A silent turn keeps the answer before it as the card's last reply.
     if (existing.state === 'done' && !quiet) {
-      lastCompletedAssistantMessage = existing.lastAssistantMessage
+      lastCompletedAssistantMessage = existing.lastAssistantMessageIsToolOutput
+        ? undefined
+        : existing.lastAssistantMessage
     }
   }
   return {

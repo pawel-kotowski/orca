@@ -27,7 +27,7 @@ import {
 } from './lazy-browser-grab-and-dictation-ipc'
 import { registerLazyBrowserSessionProfileHandlers } from './lazy-browser-session-profile-ipc'
 import { registerAgentShowPageMarkHandlers } from '../../browser/agent-show/agent-show-page-marks-ipc'
-import type { BrowserCertificateProceedResult } from '../../../shared/browser/workspaces/browser-workspace-types'
+import type { BrowserCertificateProceedResult } from '#shared/browser/workspaces/browser-workspace-types'
 import { cancelBrowserWebAuthnAccountRequests } from '../../browser/webauthn/browser-webauthn-account-picker'
 import {
   announceRegisteredBrowserExtensionTabIfLoaded,

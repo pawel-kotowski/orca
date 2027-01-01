@@ -28,7 +28,7 @@ import {
   resetNativeChatAppearanceSettings,
   resolveNativeChatAppearanceSettings,
   type NativeChatAppearanceSettings
-} from '../../../../../../shared/native-chat/settings/native-chat-appearance-settings'
+} from '#shared/native-chat/settings/native-chat-appearance-settings'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { formatPrimaryShortcutLabel } from '@/lib/keyboard/useShortcutLabel'
 import { isMacPlatform } from '@/components/terminal-pane/links/terminal-link-open-hints'
@@ -51,7 +51,7 @@ import {
   getChatWidthOptions
 } from './chat-appearance-search'
 import { writeNativeChatAppearance } from '../../../native-chat/appearance/native-chat-appearance-write'
-import type { GlobalSettings } from '../../../../../../shared/settings/global-settings-types'
+import type { GlobalSettings } from '#shared/settings/global-settings-types'
 
 // Why: approximate the themes' chat colors so a picker opens near the current color.
 const CHAT_COLOR_PICKER_START: Record<NativeChatColorKey, string> = {
@@ -61,7 +61,7 @@ const CHAT_COLOR_PICKER_START: Record<NativeChatColorKey, string> = {
   userBubbleColorDark: '#262626'
 }
 
-export type AppearanceChatSectionProps = {
+type AppearanceChatSectionProps = {
   settings: GlobalSettings
   updateSettings: (updates: Partial<GlobalSettings>) => void
   forceVisiblePrimary?: boolean

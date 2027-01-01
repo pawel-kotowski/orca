@@ -79,7 +79,6 @@ export function DiffCommentCard({
   // Zone cards live in separate React roots, so subscribe directly to language changes.
   useUiLanguageRevision()
   const [startedEdit, setStartedEdit] = useState(false)
-  const editTextKey = `note-edit:${editKey}`
   const {
     body: unsentEdit,
     edited,
@@ -87,7 +86,7 @@ export function DiffCommentCard({
     setBody: setUnsentEdit,
     send,
     discard: discardEdit
-  } = useUnsentReviewText(editTextKey)
+  } = useUnsentReviewText(editKey)
   const editing = startedEdit || edited
   const draft = edited ? unsentEdit : body
   const cardRef = useRef<HTMLDivElement | null>(null)
@@ -186,11 +185,11 @@ export function DiffCommentCard({
     return () => {
       stopTracking()
       // Saved, cancelled or unchanged: no edit is left to come back to.
-      if (!hasUnsentReviewText(editTextKey)) {
+      if (!hasUnsentReviewText(editKey)) {
         takeInterruptedNoteEditCaret(editKey)
       }
     }
-  }, [editKey, editTextKey, editing, settleRestoredEdit])
+  }, [editKey, editing, settleRestoredEdit])
 
   const handleCancel = (): void => {
     setStartedEdit(false)

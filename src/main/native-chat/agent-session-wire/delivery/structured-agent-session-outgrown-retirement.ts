@@ -2,7 +2,7 @@
 
 import { provenAccountId } from '../../../runtime/agent-session/records/agent-session-account-move'
 import { trackIdleAccountReplacement } from '../../../telemetry/automatic-account-switch-telemetry'
-import type { AgentJournalSubmission } from '../../../../shared/agent-session/journal/agent-session-journal-types'
+import type { AgentJournalSubmission } from '#shared/agent-session/journal/agent-session-journal-types'
 import { effectiveHandoverExecutionOptions } from './structured-agent-session-handover-dispatch'
 import type { StructuredAgentSessionClientDelivery } from '../publication/subscribers/structured-agent-session-client-delivery'
 import type {
@@ -15,7 +15,7 @@ import {
   structuredAgentSessionChildOwesWork,
   type OutgrownAccountSwitchOutcome
 } from '../recovery/structured-agent-session-outgrown-child'
-import { agentSessionRunLaunchFence } from '../../../../shared/agent-session/lifecycle/agent-session-run-placement'
+import { agentSessionRunLaunchFence } from '#shared/agent-session/lifecycle/agent-session-run-placement'
 import { readJournalSqlWorkAnswerOnce } from '../../agent-session-journal/current-work/journal-sql-work-answer'
 import {
   captureHostStructuredAgentSessionWork,
@@ -31,7 +31,7 @@ type RetirementDeps = Parameters<typeof retireOutgrownStructuredAgentSessionChil
 
 export function retainedStructuredAgentSessionWork(
   source: {
-    deps: Pick<StructuredAgentSessionHostDeps, 'store' | 'adapter'>
+    deps: Pick<StructuredAgentSessionHostDeps, 'store' | 'adapter' | 'usageLimitAutoContinue'>
     sessions: ReadonlyMap<string, StructuredAgentSessionHostSession>
   } & Pick<StructuredAgentSessionClientDelivery, 'readChildWork' | 'childWorkOpen'> &
     Partial<Pick<StructuredAgentSessionClientDelivery, 'childWorkHoldsAccountMove'>>,
@@ -40,6 +40,14 @@ export function retainedStructuredAgentSessionWork(
 ): RetirementDeps['work'] {
   const { deps, sessions } = source
   const holdsMove = source.childWorkHoldsAccountMove
+  const switchingOn = () => {
+    const provider = deps.store.getRecord(id)?.provider
+    return (
+      (provider === 'claude' || provider === 'codex' || provider === 'antigravity') &&
+      deps.usageLimitAutoContinue?.isAutomaticAccountSwitchingOn?.(provider) === true
+    )
+  }
+  const scheduled = () => deps.adapter.usageLimitWork?.(id)?.schedule === true
   return {
     ...(holdsMove ? { childWorkHoldsAccountMove: (spent: boolean) => holdsMove(id, spent) } : {}),
     currentWork: () =>
@@ -48,7 +56,13 @@ export function retainedStructuredAgentSessionWork(
       }),
     childWork: () => source.readChildWork(id),
     childWorkOpen: () => source.childWorkOpen(id),
-    nonAgentChildWorkOpen: () => source.childWorkOpen(id, 'non-agent'),
+    holdsAccountSwitch: () => {
+      const work = deps.adapter.usageLimitWork?.(id)
+      return work?.command === true || work?.schedule === true
+    },
+    nonAgentChildWorkOpen: (atLimit) =>
+      (atLimit && scheduled()) ||
+      source.childWorkOpen(id, atLimit && switchingOn() ? 'blocks-limit-switch' : 'non-agent'),
     // Durable orchestration dispatch custody survives idle-child eviction, so only live child work blocks replacement.
     providerHoldsDispatch: () =>
       deps.adapter.holdsDispatch?.(id) === true ||
@@ -164,6 +178,7 @@ export function createStructuredAgentSessionOutgrownRetirement(input: {
     let retired = false
     return await retireOutgrownStructuredAgentSessionChild(sessionId, session, {
       next,
+      provider: next?.origin === 'host' ? deps.store.getRecord(sessionId)?.provider : undefined,
       keepChild: keepChild ?? policy?.keepChild,
       ...account,
       launchAuthRetired: () => {

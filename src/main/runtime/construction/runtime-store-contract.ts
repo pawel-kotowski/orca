@@ -1,5 +1,5 @@
 /* eslint-disable max-lines -- Why: an upstream file at its limit that the local build (local/orca-glass) pushes a few lines over; the ratchet does not run on this branch. */
-import type { ClientReadableSettings } from '../client/settings/client-readable-settings'
+import type { ClientReadableSettings } from '#shared/rpc-contract/client-ui/client-readable-setting-declarations'
 import type { Store } from '../../persistence/loading-store/store'
 import type { StoreParts } from '../../persistence/loading-store/store-parts'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
@@ -23,6 +23,7 @@ export type RuntimeStoreParts = {
   metadata: StorePart<'metadata'>
   projects: StorePart<'projects'>
   mobileTabSelections?: Partial<StorePart<'mobileTabSelections'>>
+  hostRepoCatalogSnapshots?: Partial<StorePart<'hostRepoCatalogSnapshots'>>
 }
 
 export type RuntimeStore = {

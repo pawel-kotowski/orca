@@ -1,5 +1,7 @@
-import { routeNativeChatHref } from '../../../../../../shared/native-chat/file-access/native-chat-href-routing'
-import type { NativeChatHrefRoute } from '../../../../../../shared/native-chat/file-access/native-chat-href-routing'
+import {
+  routeNativeChatHref,
+  type NativeChatHrefRoute
+} from '#shared/native-chat/file-access/native-chat-href-routing'
 import { toWindowsHostDrivePath } from '../../../../../../shared/file-links/file-uri-path'
 import { normalizeWindowsHostMsysCwd } from '../../../../../../shared/file-links/file-link-path-normalization'
 import {
@@ -18,6 +20,7 @@ export type NativeChatResolvedFileLink = {
   endLine?: number
   /** The link names a directory by its trailing separator; the popover can say "Open folder". */
   isDirectoryHint?: true
+  htmlHash?: string
 }
 
 function hasDirectorySeparator(pathText: string): boolean {
@@ -101,5 +104,6 @@ function resolveInChatFolder(
         }
       : null
   }
-  return resolvePathText(route.pathText, route, base)
+  const target = resolvePathText(route.pathText, route, base)
+  return target && route.anchor ? { ...target, htmlHash: `#${route.anchor}` } : target
 }

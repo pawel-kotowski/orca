@@ -1,5 +1,5 @@
 /* eslint-disable max-lines -- Why: local-build patches on top of upstream push this file past its line limit; split it when upstream next reshapes it. */
-import type { AgentLaunchIntent } from '../../../../../shared/agent-launch/contracts/agent-launch-intent'
+import type { AgentLaunchIntent } from '#shared/agent-launch/contracts/agent-launch-intent'
 import { isAgentCommand } from '../../callers/agent-command'
 import { terminalImageViewerSupported } from '../../../terminal/launch/terminal-image-viewer-env'
 /** Use ordinary user-facing terminal/chat creation; worker factories add redrive, mailbox and background-tab behavior.
@@ -20,7 +20,7 @@ import {
 import { getStructuredAgentSessionHost } from '../../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import type { StructuredAgentSessionHost } from '../../../../native-chat/agent-session-wire/host/structured-agent-session-host'
 import { AgentLaunchSurfaceUnavailableError } from '../../../../agent-launch/agent-launch-surface-refusal'
-import { isNativeLocalLocation } from '../../../../../shared/execution-host/execution-host'
+import { isNativeLocalLocation } from '#shared/execution-host/execution-host'
 import { takeOverClosedChatIfAsked } from '../../../../native-chat/conversation-adoption/closed-chat-takeover'
 import {
   chatLaunchProfiles,
@@ -159,6 +159,8 @@ export function agentLaunchSurfaceFactory(
         () =>
           createStructuredAgentSessionForWorktree({
             runtime: context.runtime,
+            // A person's chat without a picked model starts on the last one, as in agentSession.create.
+            seedSource: isPersonRpcCaller(context) && !seeded?.model ? 'chat' : 'configured',
             ensureHost: async () => {
               await context.runtime.parts.chatHost.ensureStructuredAgentSessionHost()
               const host = requireInstalledHost()

@@ -121,7 +121,7 @@ const HostNotificationSettingsUpdate = lazyZodSchema(() =>
     .strict()
 )
 
-export const SettingsUpdate = lazyZodSchema(() =>
+export const SettingsUpdateObject = lazyZodSchema(() =>
   z
     .object({
       ...HOST_OWNED_SETTING_UPDATE_SHAPE,
@@ -195,5 +195,6 @@ export const SettingsUpdate = lazyZodSchema(() =>
       browserProfileScope: z.enum(['shared', 'repo', 'worktree', 'account']).optional()
     })
     .strict()
-    .default({})
 )
+
+export const SettingsUpdate = lazyZodSchema(() => SettingsUpdateObject.default({}))

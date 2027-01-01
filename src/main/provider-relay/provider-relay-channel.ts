@@ -1,5 +1,6 @@
+import { loginSaves } from '../telemetry/claude-login-save'
 import type { DaemonClient } from '../daemon/transport/client/daemon-client'
-import { jsonProperty } from '../../shared/json-stream/json-value-property'
+import { jsonProperty } from '#shared/json-stream/json-value-property'
 import type { ProviderRelayAckFlags } from './relayed-provider-cut-keys'
 import { ProviderRelayAckBatch } from './provider-relay-ack-batch'
 import { ProviderRelayCompletion } from './provider-relay-completion'
@@ -210,8 +211,9 @@ export class ProviderRelayChannel {
       .catch(() => {})
   }
 
+  /** No limit: giving up breaks the agent's input for good, and a stalled daemon still takes the line. */
   write(relayId: string, data: string): Promise<unknown> {
-    return this.client.request('relayWrite', { relayId, data }, RELAY_REQUEST_TIMEOUT_MS)
+    return this.client.request('relayWrite', { relayId, data }, null)
   }
 
   /** Batched with this connection's other acks due at the same time. */
@@ -235,7 +237,7 @@ export class ProviderRelayChannel {
     const instance = this.client.getDaemonIdentity()?.launchNonce
     const reply = await this.client.request(
       'relayClose',
-      grace ? { relayId, grace } : { relayId },
+      { relayId, grace, waitForLogin: true },
       RELAY_SPAWN_TIMEOUT_MS
     )
     if (
@@ -266,7 +268,7 @@ export class ProviderRelayChannel {
     const settle = !relayIds && instance ? captureProviderRelayInventory(instance) : null
     const reply = await this.client.request<ProviderRelayListResult>(
       'relayList',
-      relayIds ? { relayIds } : undefined,
+      { relayIds, saves: loginSaves.track ? true : undefined },
       timeoutMs
     )
     if (
@@ -275,6 +277,11 @@ export class ProviderRelayChannel {
       this.client.getDaemonIdentity()?.launchNonce === instance
     ) {
       settle(new Set(reply.relays.map(({ relayId }) => relayId)))
+    }
+    if (loginSaves.track && Array.isArray(reply.loginSaves)) {
+      for (const result of reply.loginSaves) {
+        loginSaves.track({ ...result, placement: 'relayed' })
+      }
     }
     return reply
   }

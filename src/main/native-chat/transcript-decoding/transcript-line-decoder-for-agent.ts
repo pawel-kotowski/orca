@@ -1,6 +1,6 @@
-import type { AgentType } from '../../../shared/agent-status/contracts/agent-status-types'
+import type { AgentType } from '#shared/agent-status/contracts/agent-status-types'
 import type { NativeChatLineDecoder } from './transcript-decoded-line'
-import { resolveNativeChatTranscriptAgent } from '../../../shared/native-chat/native-chat-agent-support'
+import { resolveNativeChatTranscriptAgent } from '#shared/native-chat/native-chat-agent-support'
 // Local: Antigravity chat transcripts (feature: antigravity parity).
 import { decodeAntigravityChatTranscriptLine } from './transcript-line-decoders-antigravity-chat-local'
 import { decodeClaudeChatTranscriptLine } from './transcript-line-decoders-claude'

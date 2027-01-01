@@ -1,13 +1,15 @@
 import { isWindowsAbsolutePathLike } from '../../file-access/cross-platform-path'
+import { isHtmlFilePath } from '../../file-links/html-file-url'
 import {
   encodeLocalPathHashes,
   fileLinkFragmentIndex,
+  type ParsedFileLinkLocation,
   isBareFileLinkLocation,
   parseFileLinkLocation,
   type LineHashLocation
 } from '../../file-links/file-link-location'
 import { fileUriToFilesystemPath } from '../../file-links/file-uri-path'
-import { splitLineRangeSuffix } from '../native-chat-code-range'
+import { formatNativeChatFileLocation, splitLineRangeSuffix } from '../native-chat-code-range'
 import { encodeWellFormedURIComponent } from '../../text/well-formed-uri-component'
 import { decodeURIComponentOrOriginal } from '../../text/lenient-uri-decoding'
 
@@ -39,6 +41,14 @@ export function createNativeChatFileHref(
   const prefix =
     pathKind === 'literal' ? NATIVE_CHAT_LITERAL_FILE_HREF_PREFIX : NATIVE_CHAT_FILE_HREF_PREFIX
   return `${prefix}${encodeWellFormedURIComponent(pathText)}`
+}
+
+export function nativeChatLocationHref(
+  link: ParsedFileLinkLocation & { anchor?: string; endLine?: number }
+): string {
+  const href = createNativeChatFileHref(formatNativeChatFileLocation(link))
+  // Literal hashes in the path are escaped. Only the fragment has a raw separator.
+  return link.anchor ? `${href}#${encodeWellFormedURIComponent(link.anchor)}` : href
 }
 
 function decodeNativeChatFileHref(
@@ -112,6 +122,10 @@ function stripQueryAndHash(value: string): { pathText: string; hash: string } {
   const suffixIndex =
     hashIndex === -1 ? queryIndex : queryIndex === -1 ? hashIndex : Math.min(hashIndex, queryIndex)
   const pathText = suffixIndex === -1 ? value : value.slice(0, suffixIndex)
+  if (isHtmlFilePath(pathText)) {
+    const start = value.indexOf('#', pathText.length)
+    return { pathText, hash: start === -1 ? '' : value.slice(start + 1) }
+  }
   const hash =
     hashIndex === -1
       ? ''
@@ -126,6 +140,7 @@ function toFileRoute(
   hash: string,
   includeAnchor: boolean
 ): NativeChatHrefRoute {
+  const html = hash !== '' && isHtmlFilePath(pathText)
   const requireCompleteFragment =
     includeAnchor &&
     hash !== '' &&
@@ -134,10 +149,12 @@ function toFileRoute(
         parseFileLinkLocation(encodedPathText)?.pathText ?? encodedPathText
       )
     )
-  const fragment = parseNativeChatLineFragment(hash, requireCompleteFragment)
+  const fragment = parseNativeChatLineFragment(hash, html || requireCompleteFragment)
   if (!fragment) {
     const route = rangeFileRoute(pathText)
-    return includeAnchor && hash && route.kind === 'file' ? { ...route, anchor: hash } : route
+    return (includeAnchor || html) && hash && route.kind === 'file'
+      ? { ...route, anchor: hash }
+      : route
   }
   return {
     kind: 'file',
@@ -165,6 +182,11 @@ function routeHref(href: string | null | undefined, includeAnchor: boolean): Nat
       ? { kind: 'file', pathText, line: null, column: null, pathKind: 'literal' }
       : { kind: 'none' }
   }
+  const split = trimmed.startsWith(NATIVE_CHAT_FILE_HREF_PREFIX) ? trimmed.indexOf('#', 1) : -1
+  const anchor = split < 0 ? '' : decodeURIComponentOrOriginal(trimmed.slice(split + 1))
+  if (split >= 0) {
+    trimmed = trimmed.slice(0, split)
+  }
   let isLiteralFileLocation = false
   for (let depth = 0; depth < MAX_NATIVE_CHAT_FILE_HREF_DECODES; depth += 1) {
     const encodedFileHref = decodeNativeChatFileHref(trimmed)
@@ -179,7 +201,10 @@ function routeHref(href: string | null | undefined, includeAnchor: boolean): Nat
   }
   if (isLiteralFileLocation) {
     // Why: `#`, `?` and `%XX` are legal filename characters, not URL syntax, in wrapped text.
-    return rangeFileRoute(trimmed)
+    const route = rangeFileRoute(trimmed)
+    return anchor && route.kind === 'file' && isHtmlFilePath(route.pathText)
+      ? { ...route, anchor }
+      : route
   }
   if (trimmed.startsWith('#')) {
     return { kind: 'none' }

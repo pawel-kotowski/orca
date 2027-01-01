@@ -36,6 +36,7 @@ export function NativeChatStructuredPromptCard({
   awaitingAuthority = false,
   onCancel,
   shouldFocus,
+  takesFocusedKeys,
   answerInputRef,
   attachTo,
   declineReply
@@ -52,6 +53,7 @@ export function NativeChatStructuredPromptCard({
   declineReply?: NativeChatApprovalDeclineReply
   onCancel: () => void
   shouldFocus: boolean
+  takesFocusedKeys?: boolean
   answerInputRef: RefObject<HTMLTextAreaElement | null>
   attachTo?: NativeChatQuestionAttachTo
 }): React.JSX.Element | null {
@@ -114,6 +116,7 @@ export function NativeChatStructuredPromptCard({
         onAnswer={(response) => awaitingAuthority || void promptResponse.respond(prompt, response)}
         // Detached while collapsed so a paste cannot edit the hidden draft.
         answerInputRef={collapsed ? undefined : answerInputRef}
+        takesFocusedKeys={takesFocusedKeys}
         joinedAbove={joinsCard ? joined : null}
         attachTo={attachTo}
         collapsed={collapsed}

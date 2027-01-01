@@ -21,6 +21,7 @@ import type { NativeChatComposerSendIntent } from './native-chat-composer-send-i
 import type { NativeChatStructuredComposerTransport } from './native-chat-structured-composer-transport'
 import type { NativeChatStructuredComposerSend } from './use-native-chat-structured-composer-send'
 import type { NativeChatComposerImageAttachment } from '@/store/native-chat/attachments/native-chat-image-attachment'
+import { showOrcaAwayNow } from '@/runtime/orca-away/orca-away-status'
 import { nativeChatImagesHoldSend } from '../../attachments/chips/native-chat-image-reattach'
 import type { NativeChatPtySendDelivery } from './use-native-chat-pty-composer-send'
 import {
@@ -237,7 +238,7 @@ export function useNativeChatComposerSubmit(args: {
   const setGoal = useCallback(
     (intent?: NativeChatComposerSendIntent) => {
       const submitted = readNativeChatComposerDraft(draftScopeKey)
-      // A host goal is one line; a provider /goal is sent as a message, so its notes keep their own lines.
+      // A host goal keeps its notes inline; a provider /goal is sent as a message, so its notes keep their own lines.
       const objective = structuredAgentSessionGoalObjective(
         threadGoal || mayHoldAgentReferences(draft)
           ? serializeNativeChatAgentReferences(
@@ -314,7 +315,11 @@ export function useNativeChatComposerSubmit(args: {
       const intent: NativeChatComposerSendIntent | undefined =
         structuredTransport && pressed?.sendNow ? { alternate: true } : pressed
       // Even /btw must see the pending chips before deciding whether the draft is text-only.
-      if (preparingDrop || orcaCommands?.consume(draft)) {
+      if (preparingDrop) {
+        return
+      }
+      const away = (draft.trim() !== '' || imageAttachments.length > 0) && showOrcaAwayNow()
+      if (away ? orcaCommands?.matchesDraft(draft) : orcaCommands?.consume(draft)) {
         return
       }
       if (held) {

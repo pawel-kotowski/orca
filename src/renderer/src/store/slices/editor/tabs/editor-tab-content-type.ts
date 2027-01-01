@@ -1,5 +1,6 @@
 import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import type { Tab } from '../../../../../../shared/workspace-layout/tab-groups/tab-types'
+import { isCombinedDiffSource } from '#shared/workspace-layout/published-layout/session-tabs-rowless-tabs'
 import type { OpenFile } from '../types/open-file'
 import { translate } from '@/i18n/i18n'
 
@@ -36,6 +37,16 @@ export function isVirtualEditorFile(file: Pick<OpenFile, 'mode'>): boolean {
     file.mode === 'chat-visual' ||
     file.mode === 'pull-request'
   )
+}
+
+// Why: combined diffs and Conflict Review store a display title in relativePath and the worktree root in filePath.
+export function editorRelativePathForCopy(
+  file: Pick<OpenFile, 'mode' | 'diffSource' | 'relativePath'>
+): string {
+  return file.mode === 'conflict-review' ||
+    (file.mode === 'diff' && isCombinedDiffSource(file.diffSource))
+    ? '.'
+    : file.relativePath
 }
 
 export function editorTabContentTypeForMode(mode: OpenFile['mode']): EditorTabContentType {

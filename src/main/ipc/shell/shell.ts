@@ -5,6 +5,9 @@ import type { IpcHandleRegistrar } from '../lazy-ipc-handle-group'
 import { showSingleFlightOpenDialog } from '../dialogs/single-flight-open-dialog'
 import { readFile, stat } from 'node:fs/promises'
 import { basename, extname, posix, win32 } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { isHtmlFilePath } from '#shared/file-links/html-file-url'
+import { escapeLiteralPercent } from '#shared/file-links/file-uri-path'
 import type {
   ShellOpenExternalEditorRequest,
   ShellOpenExternalEditorResult,
@@ -22,6 +25,7 @@ import {
   launchExternalEditor,
   resolveExternalEditorLaunchSpec
 } from '../../external-editors/external-editor-launch'
+import { openHtmlFragmentInSystemBrowser } from '../../system/open-html-fragment-in-system-browser'
 import { resolveRemoteSshEditorLaunchSpec } from '../../external-editors/remote-ssh-editor-launch'
 import { resolveOpenInEditorCommand } from '../../external-editors/open-in-editor-command'
 import {
@@ -113,7 +117,8 @@ async function openWithSystemDefault(
   pathValue: string,
   ownerHostId: unknown,
   textInEditor: boolean,
-  location?: RuntimeFileOpenPosition
+  location?: RuntimeFileOpenPosition,
+  htmlHash?: unknown
 ): Promise<ShellOpenFileResult> {
   // Why owned resolution: a WSL host's file opens in place, through its share or its Windows drive.
   const target = await resolveOwnedPathTarget(pathValue, ownerHostId, core)
@@ -132,6 +137,21 @@ async function openWithSystemDefault(
     }
     if (action !== 'open') {
       return (await openInFileManager(core, pathValue, ownerHostId)).ok ? 'revealed' : 'failed'
+    }
+    if (htmlHash !== undefined) {
+      if (
+        typeof htmlHash !== 'string' ||
+        !htmlHash.startsWith('#') ||
+        target.isDirectory ||
+        !isHtmlFilePath(target.path) ||
+        /\p{Cc}/u.test(decodeURIComponent(escapeLiteralPercent(htmlHash)))
+      ) {
+        return 'failed'
+      }
+      // The inspected path stays a filesystem path until the OS browser handoff.
+      const url = pathToFileURL(target.path)
+      url.hash = htmlHash
+      return (await openHtmlFragmentInSystemBrowser(url)) ? 'opened' : 'failed'
     }
     const errorMessage = await openPathInDefaultApp(target.path, location)
     return errorMessage.length === 0 ? 'opened' : 'failed'
@@ -203,9 +223,11 @@ export function registerShellHandlers(
       _event,
       filePath: string,
       ownerHostId: unknown,
-      location?: RuntimeFileOpenPosition
+      location?: RuntimeFileOpenPosition,
+      htmlHash?: unknown
     ): Promise<boolean> =>
-      (await openWithSystemDefault(core, filePath, ownerHostId, false, location)) !== 'failed'
+      (await openWithSystemDefault(core, filePath, ownerHostId, false, location, htmlHash)) !==
+      'failed'
   )
 
   ipc.handle(

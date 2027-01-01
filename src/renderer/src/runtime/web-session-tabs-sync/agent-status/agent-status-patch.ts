@@ -10,7 +10,7 @@ import {
 import { agentProviderSessionsEqual } from '../../../../../shared/agent-session/lifecycle/resume/agent-provider-session-equality'
 import { carryAgentReachOut } from '../../../../../shared/agent-status/contracts/agent-reach-out'
 import type { AgentStatusEntry } from '../../../../../shared/agent-status/contracts/agent-status-types'
-import { withMirroredEvidenceReceipt } from '../../../../../shared/agent-status/contracts/agent-status-freshness'
+import { withMirroredEvidenceReceipt } from '#shared/agent-status/contracts/agent-status-freshness'
 import { agentEntryCompletionAt } from '../../../../../shared/agent-status/lifecycle/agent-completion-time'
 import { agentMainAgentVerdict } from '../../../../../shared/agent-status/lifecycle/agent-main-agent-verdict'
 import { normalizeCompatibleAgentStatusEntryForOwner } from '../../../../../shared/agent-status/title/agent-title-owner'
@@ -132,12 +132,15 @@ export function buildMirroredAgentStatusPatch(
       hostAgentStatusPiercesClientAuthority(entry) ||
       hostChildWorkOutranksClientDone(existing, entry)
     const clientOwnsEntry = clientAgentStatusFencesHost(entry.paneKey, existing, entry, now)
+    // Client clocks cannot order a seed against the host (#38942); it outranks only the host row it replaced, or an older one.
+    const outranksHostEntry =
+      existing?.mirroredEvidenceReceivedAt !== undefined
+        ? existing.updatedAt > entry.updatedAt
+        : (existing?.replacedHostUpdatedAt ?? -Infinity) >= entry.updatedAt
     const nextEntry =
       existing &&
       (clientOwnsEntry ||
-        (!hostPiercesAuthority &&
-          isAgentStatusFresh(existing, now) &&
-          existing.updatedAt > entry.updatedAt))
+        (!hostPiercesAuthority && isAgentStatusFresh(existing, now) && outranksHostEntry))
         ? {
             ...normalizeCompatibleAgentStatusEntryForOwner(existing, entry.agentType),
             ...(clientOwnsEntry && existing.state === 'working' && entry.state === 'working'

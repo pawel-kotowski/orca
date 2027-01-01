@@ -1,18 +1,19 @@
 /* eslint-disable max-lines -- Why: local-build patches on top of upstream push this file past its line limit; split it when upstream next reshapes it. */
 import { agentShownMessage } from '#shared/agent-status/presentation/agent-shown-message'
 import { markdownPlainText } from '#shared/markdown/markdown-plain-text'
+import { sliceAtGraphemeCodeUnitLimit } from '#shared/text/surrogate-safe-text-slice'
 import {
   agentListStatusNeedsYou,
   type AgentListStatus as ActivityThreadStatusId
-} from '../../../../../shared/agent-status/presentation/agent-list-status'
-import { formatAgentTypeLabel } from '../../../../../shared/agent-status/presentation/agent-type-label'
-import { getAgentRowPrimaryText } from '../../../../../shared/agent-status/presentation/agent-row-primary-text'
-import { showsAgentToolPreview } from '../../../../../shared/agent-status/presentation/agent-row-tool-preview'
+} from '#shared/agent-status/presentation/agent-list-status'
+import { formatAgentTypeLabel } from '#shared/agent-status/presentation/agent-type-label'
+import { getAgentRowPrimaryText } from '#shared/agent-status/presentation/agent-row-primary-text'
+import { showsAgentToolPreview } from '#shared/agent-status/presentation/agent-row-tool-preview'
 import {
   agentMainAgentVerdict,
   agentVerdictDisplayMark,
   type AgentMainAgentVerdictSource
-} from '../../../../../shared/agent-status/lifecycle/agent-main-agent-verdict'
+} from '#shared/agent-status/lifecycle/agent-main-agent-verdict'
 import {
   getActivityThreadTaskTitle,
   getActivityThreadWorkspaceTitle,
@@ -21,14 +22,14 @@ import {
 import { formatUiRelativeTime } from '@/i18n/relative-time-format'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
-import type { Repo } from '../../../../../shared/repository/repo-types'
-import type { Worktree } from '../../../../../shared/worktree/types'
-import type { ActivityGroupBy } from '../../../../../shared/agent-status/presentation/agents-view-thread-filters'
+import type { Repo } from '#shared/repository/repo-types'
+import type { Worktree } from '#shared/worktree/types'
+import type { ActivityGroupBy } from '#shared/agent-status/presentation/agents-view-thread-filters'
 import type {
   AgentStatusEntry,
   AgentStatusState
-} from '../../../../../shared/agent-status/contracts/agent-status-types'
-import type { TerminalTab } from '../../../../../shared/workspace-layout/terminal-tab-types'
+} from '#shared/agent-status/contracts/agent-status-types'
+import type { TerminalTab } from '#shared/workspace-layout/terminal-tab-types'
 import { isHistoricalActivityState } from '../events/activity-event-state'
 import type {
   ActivityEvent,
@@ -61,19 +62,7 @@ export function formatRelativeTime(
   return formatUiRelativeTime(timestamp - now, intlLocale, now)
 }
 
-function truncatePreservingSurrogates(value: string, maxLength: number): string {
-  if (value.length <= maxLength) {
-    return value
-  }
-  const truncated = value.slice(0, maxLength)
-  const lastCode = truncated.charCodeAt(truncated.length - 1)
-  if (lastCode >= 0xd800 && lastCode <= 0xdbff) {
-    return truncated.slice(0, -1)
-  }
-  return truncated
-}
-
-export function activityThreadResponseRenderPreview({
+function activityThreadResponseRenderPreview({
   responsePreview
 }: {
   responsePreview: string
@@ -82,7 +71,7 @@ export function activityThreadResponseRenderPreview({
   if (trimmed.length <= ACTIVITY_THREAD_RESPONSE_RENDER_PREVIEW_MAX_LENGTH) {
     return trimmed
   }
-  return `${truncatePreservingSurrogates(
+  return `${sliceAtGraphemeCodeUnitLimit(
     trimmed,
     ACTIVITY_THREAD_RESPONSE_RENDER_PREVIEW_MAX_LENGTH
   ).trimEnd()}...`
@@ -253,9 +242,9 @@ export function activityStatusLabel(status: ActivityThreadStatusId, t: Translate
   }
 }
 
-export type ActivityThreadStatusKind = 'tool' | 'message' | 'state' | 'none'
+type ActivityThreadStatusKind = 'tool' | 'message' | 'state' | 'none'
 
-export type ActivityThreadRowCopy = {
+type ActivityThreadRowCopy = {
   taskTitle: string
   statusLine: string
   statusKind: ActivityThreadStatusKind

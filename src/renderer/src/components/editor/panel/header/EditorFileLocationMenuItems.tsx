@@ -12,6 +12,7 @@ import {
 import { copyPathText } from '@/lib/clipboard/copy-path-text'
 import { useTranslate } from '@/i18n/use-translate'
 import { tourSnapshotRepoPathsOf } from '@/agent-show/tour/tour-snapshot-tab'
+import { editorRelativePathForCopy } from '@/store/slices/editor/tabs/editor-tab-content-type'
 
 export function EditorFileLocationMenuItems({
   file,
@@ -42,7 +43,9 @@ export function EditorFileLocationMenuItems({
         <Copy />
         {t('auto.components.editor.EditorPanelHeader.7c08a1f990', 'Copy Path')}
       </DropdownMenuItem>
-      <DropdownMenuItem onSelect={() => void copyPathText(snapshot?.relative ?? file.relativePath)}>
+      <DropdownMenuItem
+        onSelect={() => void copyPathText(snapshot?.relative ?? editorRelativePathForCopy(file))}
+      >
         <Copy />
         {t('auto.components.editor.EditorPanelHeader.269ce4842b', 'Copy Relative Path')}
       </DropdownMenuItem>

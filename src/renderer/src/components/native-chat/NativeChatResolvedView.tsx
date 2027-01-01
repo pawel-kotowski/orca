@@ -1,10 +1,19 @@
 /* eslint-disable max-lines -- Why: upstream's view sits at the limit; local features (the terminal
    chat's held-message queue among them) add a few wiring lines and keep their logic in their own
    files, and moving upstream's own code out would fork the view from upstream on every merge. */
+import { backendChatDelivery } from './session/terminal/send/native-chat-runtime-send'
 import { useAgentStatusSelector } from '@/runtime/agent-status/use-agent-status'
 import { useShallow } from '@/store/shallow'
 import { useNativeChatDeliveryProjection } from './session/terminal/delivery/use-native-chat-delivery-projection'
-import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState
+} from 'react'
 import { workspaceOwnerKeys } from '@/lib/workspace/ownership/worktree-runtime-owner-state'
 import { useAppStoreEntry, useAppStoreFields } from '@/store/use-app-store-keys'
 import { useNativeChatLaunchDraftSignal } from './drafts/use-native-chat-launch-draft-adoption'
@@ -35,7 +44,7 @@ import { NativeChatPromptStrip } from './prompts/NativeChatPromptCollapse'
 import { NativeChatEmptyState } from './host-access/NativeChatEmptyState'
 import { useNativeChatInteractiveSend } from './session/terminal/send/use-native-chat-interactive-send'
 import { shouldClearNativeChatWorkingSuppression } from '../../../../shared/native-chat/transcript/streaming/native-chat-working-suppression'
-import { nativeChatHookWorkingStartedAt } from '../../../../shared/native-chat/transcript/streaming/native-chat-live-status'
+import { nativeChatHookWorkingStartedAt } from '#shared/native-chat/transcript/streaming/native-chat-live-status'
 import { resolveNativeChatTerminalTurn } from '../../../../shared/native-chat/transcript/turns/native-chat-terminal-turn'
 import { useNativeChatTerminalTurnTiming } from './conversation/turns/use-native-chat-terminal-turn-timing'
 import { shouldPruneLaunchPrompt } from './session/terminal/delivery/native-chat-pending'
@@ -290,12 +299,29 @@ export function NativeChatResolvedView({
   const turnTiming = useNativeChatTerminalTurnTiming(paneKey, session.messages, turnActive)
   useRecheckNativeChatFileLinksWhenTurnEnds(turnActive)
 
+  const stopRequest = useRef(0)
+  useLayoutEffect(
+    () => () => {
+      stopRequest.current++
+    },
+    [paneKey, targetPtyId, sessionId, turnEpoch]
+  )
   const stopAgent = useCallback(() => {
     setWorkingInterrupted(true)
-    // Stop can outlive its delayed-write handle; clear cached echoes explicitly to prevent ghost prompts.
     clear()
-    interactiveSend.cancel()
-  }, [interactiveSend, clear])
+    const delivery = targetPtyId && backendChatDelivery(targetPtyId)
+    if (!delivery) {
+      interactiveSend.cancel()
+      return
+    }
+    const request = ++stopRequest.current
+    interactiveSend.cancel((ok) => {
+      if (!ok && request === stopRequest.current) {
+        setWorkingInterrupted(false)
+        delivery.onDeliverySettled(false)
+      }
+    })
+  }, [interactiveSend, clear, targetPtyId])
   const onSplit = useMemo<NativeChatSurfaceArgs['onSplit']>(
     () =>
       contextMenuActions
@@ -336,11 +362,7 @@ export function NativeChatResolvedView({
           transcriptPath={transcriptPath ?? null}
           messages={sessionWithPending.messages}
           isWorking={turnActive}
-          handOff={
-            contextMenuActions?.canContinueAgentSessionInNewSession
-              ? contextMenuActions.onContinueAgentSessionInNewSession
-              : undefined
-          }
+          handOff={contextMenuActions?.onHandOff}
           joinTo={shownPromptCard ? 'standalone' : 'composer'}
         >
           <NativeChatDockTranscript>
@@ -441,11 +463,13 @@ export function NativeChatResolvedView({
                 canSend={canSend}
                 isWorking={isWorking}
                 onStop={stopAgent}
+                turnId={`${turnEpoch}:${workingEpoch}`}
                 onOptimisticSend={onOptimisticSend}
                 onOptimisticSendCanceled={delivery.cancel}
                 optimisticSendOutcome={{
                   reject: delivery.reject,
                   holdUnconfirmed: delivery.holdUnconfirmed,
+                  holdUnanswered: delivery.holdUnanswered,
                   returnToComposer: delivery.returnToComposer
                 }}
                 onSlashCommand={onSlashCommand}

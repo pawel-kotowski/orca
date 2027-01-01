@@ -1,27 +1,27 @@
 /* eslint-disable max-lines -- Why: local-build patches on top of upstream push this file past its line limit; split it when upstream next reshapes it. */
-import { orchestrationMailPointerSource } from '../../../shared/native-chat/transcript/native-chat-orchestration-mail-pointer'
+import { orchestrationMailPointerSource } from '#shared/native-chat/transcript/native-chat-orchestration-mail-pointer'
 import { isClaudeNarrationThinking } from '../claude-narration-thinking'
 import {
   NATIVE_CHAT_INTERRUPTED_STATUS_TEXT,
   type NativeChatBlock,
   type NativeChatEditPatch,
   type NativeChatMessage
-} from '../../../shared/native-chat/native-chat-types'
+} from '#shared/native-chat/native-chat-types'
 import { asRecord } from '../../ai-vault/parsing/session-record-fields'
-import { extractString } from '../../../shared/text/trimmed-string'
+import { extractString } from '#shared/text/trimmed-string'
 import { parseJsonObject } from '../../ai-vault/parsing/session-json-object'
 import { timestampMs } from '../../ai-vault/parsing/session-record-time'
 import { claudeEditPatch } from './claude-edit-patch'
 import { claudeContentBlocks, isImageSourceRecord } from './transcript-record-blocks'
-import { isClaudeToolResultContent } from '../../../shared/agent-hook-listener/providers/claude/transcripts/claude-tool-content'
-import { isKnownRasterImageMimeType } from '../../../shared/file-preview/raster-image-preview-limits'
-import { dropClaudeLeadingSystemReminders } from '../../../shared/agent-hook-listener/providers/claude/transcripts/claude-leading-system-reminder'
-import { unwrapClaudePastedContentBlock } from '../../../shared/agent-hook-listener/providers/claude/transcripts/claude-pasted-content'
-import { unwrapClaudeBashInputBlock } from '../../../shared/agent-hook-listener/providers/claude/transcripts/claude-bash-input'
+import { isClaudeToolResultContent } from '#shared/agent-hook-listener/providers/claude/transcripts/claude-tool-content'
+import { isKnownRasterImageMimeType } from '#shared/file-preview/raster-image-preview-limits'
+import { dropClaudeLeadingSystemReminders } from '#shared/agent-hook-listener/providers/claude/transcripts/claude-leading-system-reminder'
+import { unwrapClaudePastedContentBlock } from '#shared/agent-hook-listener/providers/claude/transcripts/claude-pasted-content'
+import { unwrapClaudeBashInputBlock } from '#shared/agent-hook-listener/providers/claude/transcripts/claude-bash-input'
 import { claudeInterruptedMessageId } from './transcript-turn-markers'
 import { claudeStopHookFeedbackRow } from '../../claude/structured/journal/claude-stop-hook-feedback'
 import { claudeCompactionRow } from '../../claude/structured/journal/claude-journal-compactions'
-import { structuredAgentSessionStatusBlock } from '../../../shared/agent-session/view/structured-agent-session-status-block'
+import { structuredAgentSessionStatusBlock } from '#shared/agent-session/view/structured-agent-session-status-block'
 import { claudeTerminalGoalOnUserRow, claudeTerminalGoalRow } from '../claude-terminal-goal-rows'
 import { claudeApiErrorStatusMessage } from '../claude-api-error-row'
 import {
@@ -35,7 +35,7 @@ import {
   isClaudeInjectedUserMessage,
   isClaudeTaskNotificationTurnStart
 } from '../../claude/structured/journal/claude-internal-message-content'
-import { NATIVE_CHAT_PROVIDER_TURN_START_PRESENTATION } from '../../../shared/native-chat/transcript/turns/native-chat-provider-turn-start'
+import { NATIVE_CHAT_PROVIDER_TURN_START_PRESENTATION } from '#shared/native-chat/transcript/turns/native-chat-provider-turn-start'
 import { NATIVE_CHAT_NARRATION_PRESENTATION } from '#shared/native-chat/transcript/row-content/native-chat-narration'
 import { isClaudeNarration } from '../../claude/transcripts/claude-narration'
 import { isClaudeDeliveredTurnStart } from '../../claude/transcripts/claude-delivered-message'

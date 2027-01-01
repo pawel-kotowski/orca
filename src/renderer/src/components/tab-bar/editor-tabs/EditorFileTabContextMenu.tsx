@@ -21,7 +21,10 @@ import { copyPathText } from '@/lib/clipboard/copy-path-text'
 import { TabWorkspaceLayoutMenuSection } from '../pane-actions/TabWorkspaceLayoutMenuSection'
 import { CopyTabIdMenuItem } from '../pane-actions/CopyTabIdMenuItem'
 import { tourSnapshotRepoPathsOf } from '@/agent-show/tour/tour-snapshot-tab'
-import { isVirtualEditorFile } from '@/store/slices/editor/tabs/editor-tab-content-type'
+import {
+  editorRelativePathForCopy,
+  isVirtualEditorFile
+} from '@/store/slices/editor/tabs/editor-tab-content-type'
 import { CloseSplitPaneMenuItem } from '../pane-actions/CloseSplitPaneMenuItem'
 
 type EditorFileTabContextMenuProps = {
@@ -199,7 +202,9 @@ export function EditorFileTabContextMenu({
             {t('auto.components.tab.bar.EditorFileTabContextMenu.5b85754786', 'Copy Path')}
           </ContextMenuItem>
           <ContextMenuItem
-            onSelect={() => void copyPathText(snapshot?.relative ?? file.relativePath)}
+            onSelect={() =>
+              void copyPathText(snapshot?.relative ?? editorRelativePathForCopy(file))
+            }
           >
             <Copy className="size-3.5" />
             {t('auto.components.tab.bar.EditorFileTabContextMenu.52ce4f4605', 'Copy Relative Path')}

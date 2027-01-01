@@ -8,10 +8,11 @@ export function enqueueRuntimeCall<T>(
   method: string,
   run: () => Promise<T>,
   signal?: AbortSignal,
-  params?: unknown
+  params?: unknown,
+  chatImage?: boolean
 ): Promise<T> {
   // Local: a full queue logs which calls filled it (runtime-call-queue-overload-log-local.ts).
   return trackRuntimeCall(selector, method, () =>
-    runtimeCallQueuePool.enqueue(selector, method, run, 0, signal, params)
+    runtimeCallQueuePool.enqueue(selector, method, run, 0, signal, params, chatImage)
   )
 }

@@ -62,6 +62,7 @@ export function StatusBarVisibilityMenu({
               }
               toggleStatusBarItem(id)
             }}
+            onSelect={(event) => event.preventDefault()}
           >
             {icon}
             {label}

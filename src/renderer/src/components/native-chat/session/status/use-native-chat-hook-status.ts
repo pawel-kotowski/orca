@@ -1,11 +1,11 @@
 import { useAgentStatusSelector } from '@/runtime/agent-status/use-agent-status'
-import { isAgentStatusFresh } from '../../../../../../shared/agent-status/contracts/agent-status-freshness'
-import type { AgentStatusState } from '../../../../../../shared/agent-status/contracts/agent-status-types'
+import { isAgentStatusFresh } from '#shared/agent-status/contracts/agent-status-freshness'
+import type { AgentStatusState } from '#shared/agent-status/contracts/agent-status-types'
 import {
   nativeChatHookHasWorkingSubagents,
   nativeChatHookWorkingStartedAt,
   resolveNativeChatHookState
-} from '../../../../../../shared/native-chat/transcript/streaming/native-chat-live-status'
+} from '#shared/native-chat/transcript/streaming/native-chat-live-status'
 
 export function useNativeChatHookStatus(
   paneKey: string

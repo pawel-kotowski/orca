@@ -13,6 +13,7 @@ import type { StepEffort } from '#shared/native-chat/input/session-options/nativ
 import { NativeChatComposerMenus } from '../pickers/NativeChatComposerMenus'
 import { NativeChatComposerActions } from '../controls/NativeChatComposerActions'
 import { NativeChatComposerNotices } from '../controls/NativeChatComposerNotices'
+import { NativeChatEscapeStopToast } from '../controls/NativeChatEscapeStopToast'
 import { NativeChatReplyStrip } from '../reply/NativeChatReplyStrip'
 import { NativeChatImageAttachmentPreview } from '../../attachments/chips/NativeChatImageAttachmentPreview'
 import {
@@ -33,6 +34,8 @@ import {
 } from './native-chat-prompt-suggestion-accept'
 import { NativeChatPromptSuggestionBadge } from './NativeChatPromptSuggestionBadge'
 import { noteComposerKey } from '@/lib/text-input/focus/native-chat-prompt-card-draft-handoff'
+import { noteNativeChatImeTyping } from '@/store/native-chat/mounted-composers/native-chat-composer-ime-hold'
+import { isImeOwnedKeyboardEvent } from '@/lib/text-input/ime/ime-composition-keyboard-event'
 import { useNativeChatDockJoinedCard } from '../../pane/dock/native-chat-dock-joined-card'
 
 function noop(): void {}
@@ -121,6 +124,7 @@ export function NativeChatComposerField({
   alternateSend,
   alternateSendShortcut,
   isStopping = false,
+  escapeStopArmed = false,
   afterStop,
   attachDisabled,
   dictationDisabled,
@@ -213,6 +217,7 @@ export function NativeChatComposerField({
   const stepEffort = useRef<StepEffort | null>(null)
   const editorKeyDownCapture = useLatestHandler((event: React.KeyboardEvent<HTMLDivElement>) => {
     noteComposerKey(event)
+    noteNativeChatImeTyping(draftScopeKey, isImeOwnedKeyboardEvent(event) ? 'ime' : 'key')
     if (textInput.ownsKeyDown(event.nativeEvent)) {
       event.preventDefault()
       return
@@ -220,6 +225,8 @@ export function NativeChatComposerField({
     const effortStep = pressedEffortStep(event.nativeEvent)
     if (
       effortStep !== null &&
+      // With text in the box, Shift+↑/↓ selects it.
+      (textareaRef.current?.value ?? draft) === '' &&
       !event.defaultPrevented &&
       !disabled &&
       !event.nativeEvent.isComposing &&
@@ -317,6 +324,7 @@ export function NativeChatComposerField({
             onChooseMention={onChooseMentionFile}
             onHoverMention={onHoverMentionOption}
           />
+          {docked ? <NativeChatEscapeStopToast shown={escapeStopArmed} /> : null}
           <NativeChatComposerNotices
             notices={notices.map((notice) =>
               // A dismissed row takes its focused × with it; the message box gets focus back.

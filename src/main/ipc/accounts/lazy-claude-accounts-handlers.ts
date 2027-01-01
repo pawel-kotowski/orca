@@ -1,20 +1,9 @@
+import { CLAUDE_ACCOUNT_IPC_CHANNELS } from '#shared/backend/backend-accounts-ipc-channels'
 import type { ClaudeAccountService } from '../../claude-accounts/service'
 import { openAccountSignInLink } from './account-sign-in-link-opener'
 import type { MoveUnheldClaudeSessions } from './claude-accounts'
 import { registerLazyIpcHandleGroup } from '../lazy-ipc-handle-group'
 import { registerNativeChatClaudeContextWindowsHandler } from '../native-chat-claude-context-windows'
-
-const CLAUDE_ACCOUNT_IPC_CHANNELS = [
-  'claudeAccounts:list',
-  'claudeAccounts:add',
-  'claudeAccounts:cancelPendingLogin',
-  'claudeAccounts:reauthenticate',
-  'claudeAccounts:waitForSignInLink',
-  'claudeAccounts:remove',
-  'claudeAccounts:rename',
-  'claudeAccounts:select',
-  'claudeAccounts:moveUnheldRunningSessions'
-] as const
 
 export function registerLazyClaudeAccountHandlers(
   claudeAccounts: ClaudeAccountService,

@@ -42,6 +42,7 @@ function ToolLineDetail({
   block,
   hasDiffRow,
   body,
+  isCommand,
   fullCommand,
   commandLanguage,
   toolArguments,
@@ -50,6 +51,7 @@ function ToolLineDetail({
   block: NativeChatBlock
   hasDiffRow: boolean
   body: NativeChatToolResultBlock | undefined
+  isCommand: boolean
   fullCommand: string | null
   commandLanguage: string | null
   toolArguments: readonly NativeChatToolArgument[]
@@ -70,7 +72,7 @@ function ToolLineDetail({
       {!diff && toolArguments.length > 0 ? (
         <NativeChatToolArguments toolArguments={toolArguments} />
       ) : null}
-      {body ? <NativeChatToolOutput body={body} /> : null}
+      {body ? <NativeChatToolOutput body={body} command={isCommand} /> : null}
     </div>
   )
 }
@@ -226,6 +228,7 @@ export function NativeChatToolLine({
             block={block}
             hasDiffRow={hasDiffRow}
             body={body}
+            isCommand={label?.command === true}
             fullCommand={fullCommand}
             commandLanguage={label?.commandLanguage ?? null}
             toolArguments={toolArguments}

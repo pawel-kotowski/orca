@@ -18,6 +18,7 @@ import type { PtyHost } from '../../terminal/lifecycle/pty-host-contract'
 import type { TerminalRecords } from '../../terminal/records/terminal-records-contract'
 import type { WorkspaceLookups } from '../../workspaces/catalog/workspace-lookups-contract'
 import type { ChatTabs } from './chat-tabs-contract'
+import type { Threads } from '../../threads/threads-contract'
 import type { StructuredAgentAccountHomes } from './structured-session-account-home'
 import type { StructuredSessionCliWriterGuard } from './structured-session-cli-writer-guard'
 import type { StructuredChatTerminalHolds } from './structured-chat-terminal-hold-host'
@@ -76,4 +77,5 @@ export type StructuredChatHostDeps = {
     'chatWorkerModelWait' | 'workerAutoReleaseActivity' | 'workerTurnStopReportDeps'
   >
   usageLimits: Late<AgentUsageLimits, 'usageLimitAutoContinueHostDeps'>
+  threads: Late<Threads, 'chatTabHidden'>
 }

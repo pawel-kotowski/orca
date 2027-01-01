@@ -153,7 +153,10 @@ function SessionOptionPopover(props: SessionOptionPopoverProps): React.JSX.Eleme
         (!props.isWorking || descriptor.transport === 'agent-session')
     )
   // Why here: this unmounts with the pill, so a picker that went away comes back closed.
-  const [open, setOpen] = useState(Boolean(props.defaultOpen))
+  const [picker, setPicker] = useState({ open: Boolean(props.defaultOpen) })
+  const { open } = picker
+  const setOpen = (next: boolean) =>
+    setPicker((current) => (current.open === next ? current : { open: next }))
   const [seenRequest, setSeenRequest] = useState<NativeChatOptionPickerRequest | null>(null)
   // The option a slash command asked for, focused in place of the search by that opening only.
   const [requestedOptionId, setRequestedOptionId] = useState<string | null>(null)
@@ -271,6 +274,11 @@ function SessionOptionPopover(props: SessionOptionPopoverProps): React.JSX.Eleme
         compactAgentIcon={shownAgent ?? props.agent}
         modelLabel={modelLabel}
         provider={nativeChatModelProvider(model, modelLabel)}
+        answeringModel={
+          pendingSwitch || harnessSwitch?.pickedTargetSelection || pendingIds.has(model.id)
+            ? undefined
+            : model.answeringModelLabel
+        }
         optionsLabel={optionsLabel}
         tooltipLabel={tooltipLabel}
         pendingSwitchHint={pendingSwitchHint}
@@ -356,7 +364,8 @@ function SessionOptionPopover(props: SessionOptionPopoverProps): React.JSX.Eleme
             cliUpdate={props.cliUpdate}
             onActiveCliUpdated={demandModelCatalog}
             onSetOption={set}
-            onClose={() => setOpen(false)}
+            // A slow save may finish after the user closes and reopens the picker.
+            onClose={() => setPicker((current) => (current === picker ? { open: false } : current))}
             onNotePick={focusReturn.notePick}
           />
         ) : (

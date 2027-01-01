@@ -1,14 +1,14 @@
 import { useState } from 'react'
-import { isQuietTurnEnd } from '../../../../../shared/agent-status/lifecycle/agent-quiet-turn'
+import { isQuietTurnEnd } from '#shared/agent-status/lifecycle/agent-quiet-turn'
 
-import { migrationUnsupportedToAgentStatusEntry } from '../../../../../shared/agent-status/presentation/migration-unsupported-agent-entry'
+import { migrationUnsupportedToAgentStatusEntry } from '#shared/agent-status/presentation/migration-unsupported-agent-entry'
 import { useAppStoreWithHostStatuses } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import { createAgentStatusEpochSelector } from '@/lib/agent-status/evidence/agent-status-epoch-selector'
 import type { AppState } from '@/store/types'
 import type {
   AgentStatusEntry,
   AgentStatusOrchestrationContext
-} from '../../../../../shared/agent-status/contracts/agent-status-types'
+} from '#shared/agent-status/contracts/agent-status-types'
 import { selectVisibleAgentOrchestration } from '@/runtime/agent-orchestration/visible-agent-orchestration'
 import { hasWorkerParentPointer } from '../threads/activity-thread-child-agent'
 import { agentAttentionTurnAt } from '#shared/agent-status/presentation/agent-turn-unread'
