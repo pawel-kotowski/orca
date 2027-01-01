@@ -2,6 +2,10 @@
    chat's held-message queue among them) add a few wiring lines and keep their logic in their own
    files, and moving upstream's own code out would fork the view from upstream on every merge. */
 import { backendChatDelivery } from './session/terminal/send/native-chat-runtime-send'
+import {
+  useNativeChatComposerImeHold,
+  useNativeChatHeldComposerHandoff
+} from '@/store/native-chat/mounted-composers/native-chat-composer-ime-hold'
 import { useAgentStatusSelector } from '@/runtime/agent-status/use-agent-status'
 import { useShallow } from '@/store/shallow'
 import { useNativeChatDeliveryProjection } from './session/terminal/delivery/use-native-chat-delivery-projection'
@@ -234,6 +238,9 @@ export function NativeChatResolvedView({
   })
   const { card: shownPromptCard, collapsedCard } = promptCardPresentation
   const mountedPromptCard = shownPromptCard ?? collapsedCard
+  // Ported from the structured chat (#93858): text still typed through an input method keeps the box.
+  const imeHoldsComposer = useNativeChatComposerImeHold(paneKey, shownPromptCard !== null)
+  const cardHoldsInput = shownPromptCard !== null && !imeHoldsComposer
   const composerReady = shownPromptCard === null && targetPtyId !== null && canSend
   const pendingMessages = useMemo(
     () => pendingSendsAsMessages(pending, sessionAfterCommandBoundaries.messages, sendWorkingEpoch),
@@ -339,7 +346,7 @@ export function NativeChatResolvedView({
     transcriptRef: messageListRef,
     fileLinkContext,
     composerReady,
-    surfaceReady: shownPromptCard !== null,
+    surfaceReady: cardHoldsInput,
     conversationShown: isConversation,
     menu: { onSwitchToTerminal, actions: contextMenuActions },
     onSplit,
@@ -350,6 +357,7 @@ export function NativeChatResolvedView({
       }
     }
   })
+  useNativeChatHeldComposerHandoff(surface.rootRef, paneKey, imeHoldsComposer)
 
   return (
     // Relative: a subagent sheet slides up over this pane.
@@ -417,7 +425,8 @@ export function NativeChatResolvedView({
                       ? undefined
                       : promptCardPresentation.collapse
                   }
-                  shouldFocus={shownPromptCard !== null && isVisible && isFocusedGroup}
+                  shouldFocus={cardHoldsInput && isVisible && isFocusedGroup}
+                  takesFocusedKeys={imeHoldsComposer}
                   answerInputRef={questionAnswerInputRef}
                   answerPaneKey={paneKey}
                 />
@@ -450,12 +459,12 @@ export function NativeChatResolvedView({
             <div
               data-native-chat-dock-contents
               data-native-chat-composer-dock-sibling=""
-              hidden={shownPromptCard !== null}
+              hidden={cardHoldsInput}
               className="contents"
             >
               <NativeChatComposer
-                ref={shownPromptCard ? undefined : composerRef}
-                inputOwnedByCard={shownPromptCard !== null}
+                ref={cardHoldsInput ? undefined : composerRef}
+                inputOwnedByCard={cardHoldsInput}
                 terminalTabId={terminalTabId}
                 paneKey={paneKey}
                 targetPtyId={targetPtyId}

@@ -9,7 +9,10 @@ const mocks = vi.hoisted(() => ({
   submitNativeChatPrompt: vi.fn()
 }))
 
-vi.mock('../../session/terminal/send/native-chat-runtime-send', () => mocks)
+vi.mock('../../session/terminal/send/native-chat-runtime-send', () => ({
+  ...mocks,
+  backendChatDelivery: () => undefined
+}))
 vi.mock('../../session/terminal/send/native-chat-runtime-image-send', () => ({
   sendNativeChatMessageWithImageAttachments: vi.fn(() => null)
 }))

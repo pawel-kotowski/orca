@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('../../session/terminal/send/native-chat-runtime-send', () => ({
+  backendChatDelivery: () => undefined,
   sendNativeChatMessage: mocks.sendNativeChatMessage,
   sendNativeChatTypedCommand: mocks.sendNativeChatTypedCommand,
   submitNativeChatPrompt: mocks.submitNativeChatPrompt

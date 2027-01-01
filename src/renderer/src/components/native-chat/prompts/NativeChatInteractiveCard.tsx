@@ -28,6 +28,7 @@ export function NativeChatInteractiveCard({
   requiresTerminal = false,
   onAnswerInTerminal,
   shouldFocus = false,
+  takesFocusedKeys = false,
   answerInputRef,
   answerPaneKey
 }: {
@@ -41,6 +42,8 @@ export function NativeChatInteractiveCard({
   onAnswerInTerminal?: () => void
   /** Take focus when the card takes the input region from the composer. */
   shouldFocus?: boolean
+  /** The composer keeps focus for an input method while this card shows above it. */
+  takesFocusedKeys?: boolean
   /** Paste target while the prompt card replaces the composer. */
   answerInputRef?: React.RefObject<HTMLTextAreaElement | null>
   /** Local: the pane whose saved drafts keep a question's unsent answer across a window reload. */
@@ -127,6 +130,7 @@ export function NativeChatInteractiveCard({
         }}
         onCollapse={onCollapse}
         shouldFocus={shouldFocus}
+        takesFocusedKeys={takesFocusedKeys}
         onCancel={() => {
           if (card.prompt.replyAsMessage) {
             // The agent is not waiting on this card, and Escape would interrupt its turn.
