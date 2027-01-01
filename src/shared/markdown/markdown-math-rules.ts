@@ -146,7 +146,7 @@ function isShellArgument(
 // A double quote can be a prime in math or a shell argument boundary.
 function isQuotedMathExpression(body: string, before: string | undefined, next: string): boolean {
   if (
-    !/[\p{L}\p{N}\p{Pe}]['"′″]+$/u.test(body) ||
+    !/[\p{L}\p{N}\p{Pe}]['"\u2032\u2033]+$/u.test(body) ||
     !/"\s*(?:[-\p{Sm}!^*/(,]|\\(?!(?:\\\\)*[[\]]))/u.test(body)
   ) {
     return false
