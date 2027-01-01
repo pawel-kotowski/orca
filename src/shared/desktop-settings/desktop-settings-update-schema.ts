@@ -12,12 +12,14 @@ type SharedRpcKey = Exclude<keyof typeof SettingsUpdateObject.shape, RpcOnlyKey>
 const isSharedRpcKey = (k: string): k is SharedRpcKey =>
   !RPC_ONLY.has(k) && Object.hasOwn(SettingsUpdateObject.shape, k)
 const own = G.ownValue
+/** Local: these are client settings params too, and that schema (which knows the local values) decides. */
+type LocalRpcDeskKey = 'browserProfileScope' | 'nativeChatAppearance'
 type NonDesk = SharedRpcKey | Portable.PortableSettingKey | keyof typeof F.PROT_CHECKS
 type Covered = NonDesk | keyof typeof F.DESK_CHECKS
 const _EXHAUSTIVE: [
   Exclude<keyof GlobalSettings, Covered>,
   Exclude<Covered, keyof GlobalSettings>,
-  Extract<keyof typeof F.DESK_CHECKS, NonDesk>
+  Extract<Exclude<keyof typeof F.DESK_CHECKS, LocalRpcDeskKey>, NonDesk>
 ] extends [never, never, never]
   ? true
   : never = true

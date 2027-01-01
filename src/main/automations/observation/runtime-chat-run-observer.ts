@@ -128,7 +128,7 @@ export async function observeAutomationChatRun(
     const limitMs = 6 * 60 * 60 * 1000
     // Local: a run waiting for a chat that is open in a terminal has not begun; its time starts then.
     const stopFollowingHold = onStructuredChatTerminalHoldEnded((ended) => {
-      if (ended.sessionId === sessionId && !settled) {
+      if (ended.sessionId === sessionId && !state.settled) {
         clearTimeout(deadline)
         deadline = setTimeout(pastLimit, limitMs)
       }

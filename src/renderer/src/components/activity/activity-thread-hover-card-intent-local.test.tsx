@@ -22,8 +22,6 @@ function Row({ id }: { id: string }): ReactElement {
     <ActivityThreadHoverCardRoot
       open={open}
       onOpenChange={setOpen}
-      openDelay={200}
-      closeDelay={120}
       enabled
       opensFromLeftHalf
       trigger={

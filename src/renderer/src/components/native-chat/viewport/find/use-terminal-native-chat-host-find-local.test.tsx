@@ -86,9 +86,13 @@ describe('terminal chat Find over the whole transcript (local)', () => {
       })
     )
     // The pages render on their own, as the live session's do: the hook waits for them.
-    expect(await result.current!.openAt(150)).toBe(true)
+    expect(
+      await result.current!.openAt({ itemId: 'hit', sequence: 150, occurrence: 0, index: 0 })
+    ).toBe(true)
     expect(session.loadEarlier).toHaveBeenCalledTimes(2)
-    expect(await result.current!.openAt(5)).toBe(false)
+    expect(
+      await result.current!.openAt({ itemId: 'hit', sequence: 5, occurrence: 0, index: 0 })
+    ).toBe(false)
   })
 
   it('offers no whole-chat Find before the chat has a session', () => {

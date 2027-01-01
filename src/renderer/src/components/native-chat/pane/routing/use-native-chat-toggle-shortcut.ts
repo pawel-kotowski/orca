@@ -30,7 +30,7 @@ import { pressStructuredTerminalSwitch } from '../../native-chat-structured-term
 import { addAppKeyListener, removeAppKeyListener } from '@/lib/keyboard/app-keyboard-router'
 import { isModalBackdropShown } from '@/lib/overlay-interaction/visible-overlay'
 
-function resolveNativeChatToggleShortcutDetectedAgent({
+export function resolveNativeChatToggleShortcutDetectedAgent({
   terminalTabId,
   terminalLayout,
   agentStatusByPaneKey,

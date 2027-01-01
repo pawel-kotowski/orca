@@ -50,7 +50,10 @@ export async function launchCreatedWorktreeInWindow(args: {
   const onCreationHost = creationHostId ? { executionHostId: creationHostId } : {}
   const structuredLaunch = preparedRequest.agentLaunchRoute === 'structured-native-chat'
   if (!structuredLaunch) {
-    expectRemoteWorkspaceAgentView(worktree.id, preparedRequest.agent ?? null)
+    expectRemoteWorkspaceAgentView(
+      worktree.id,
+      isTuiAgent(preparedRequest.agent) ? preparedRequest.agent : null
+    )
   }
   const backendSpawned = result.startupTerminal?.spawned === true
   const windowStartup = windowStartupAfterCreate(creationId, preparedRequest, result)

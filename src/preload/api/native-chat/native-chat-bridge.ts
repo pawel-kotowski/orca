@@ -105,8 +105,7 @@ export const nativeChatApi = {
     coreIpc.invoke('nativeChat:claudeContextWindows', transcriptPath),
   readClaudeSubagents: (
     args: NativeChatReadSubagentsArgs
-  ): Promise<NativeChatReadSubagentsResult> =>
-    coreIpc.invoke('nativeChat:claudeSubagents', args),
+  ): Promise<NativeChatReadSubagentsResult> => coreIpc.invoke('nativeChat:claudeSubagents', args),
   forkClaudeTranscript: (
     args: NativeChatForkClaudeTranscriptArgs
   ): Promise<NativeChatForkClaudeTranscriptResult> =>

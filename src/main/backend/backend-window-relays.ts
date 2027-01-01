@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Why: upstream's file sits at the limit and the local build (local/orca-glass) adds a few lines here; it never goes upstream. */
 import { onSpeechWindowFocus } from '../speech/speech-model-warmup'
 import { resumeSyntheticTitleSpinnerTimer } from '../startup/main-window/synthetic-title-runtime'
 import { EventEmitter } from 'node:events'

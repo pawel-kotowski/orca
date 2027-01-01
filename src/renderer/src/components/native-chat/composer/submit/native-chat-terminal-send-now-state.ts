@@ -1,5 +1,7 @@
 import { isMacPlatform } from '../../../../lib/keyboard/native-chat-shortcut'
-import type { NativeChatComposerSendState } from './native-chat-composer-send-state'
+import type { nativeChatComposerSendState } from './native-chat-composer-send-state'
+
+export type NativeChatComposerSendState = ReturnType<typeof nativeChatComposerSendState>
 
 /** Claude's send-now chord as the box names it: Control on a Mac too, never Command. */
 export function nativeChatCtrlEnterLabel(): string {

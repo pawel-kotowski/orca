@@ -12,7 +12,6 @@ import {
   type AntigravityWorkspaceAccountSettings
 } from '../../../../shared/antigravity-workspace-account'
 import type { AntigravityAccountState } from '../../../../shared/agent-accounts/antigravity/antigravity-account-types'
-import type { TuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent'
 import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import type { ComposerAntigravityAccountFieldProps } from './ComposerAntigravityAccountField'
 
@@ -91,7 +90,8 @@ export function resolveComposerAntigravityAccounts(input: {
 export function useComposerAntigravityAccount(input: {
   workspace: ProspectiveWorkspace | undefined
   projectName: string
-  agent: TuiAgent | null
+  /** A custom agent's id too; only the provider's own agent has accounts here. */
+  agent: string | null
 }): ComposerAntigravityAccount {
   const settings = useAppStore((s) => s.settings)
   const repoId = input.workspace?.repoId ?? null

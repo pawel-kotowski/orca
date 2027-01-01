@@ -1,4 +1,7 @@
-import { USAGE_URGENT_PERCENT, USAGE_WARNING_PERCENT } from '../status-bar/usage/usage-health-tone'
+import {
+  USAGE_URGENT_PERCENT,
+  USAGE_WARNING_PERCENT
+} from '#shared/agent-usage/display/usage-percentage-display'
 
 /**
  * How full a limit is, as the theme says it: green while there is room, yellow as it nears, red

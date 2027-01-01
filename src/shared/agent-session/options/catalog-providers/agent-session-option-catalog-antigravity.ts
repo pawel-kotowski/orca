@@ -21,7 +21,9 @@ export const ANTIGRAVITY_EFFORT_LEVELS = [
 
 export type AntigravityEffortLevel = (typeof ANTIGRAVITY_EFFORT_LEVELS)[number]
 
-const ANTIGRAVITY_LEVEL_SUFFIX = new RegExp(`^(.+)[-:](${ANTIGRAVITY_EFFORT_LEVELS.join('|')})$`)
+export const ANTIGRAVITY_LEVEL_SUFFIX = new RegExp(
+  `^(.+)[-:](${ANTIGRAVITY_EFFORT_LEVELS.join('|')})$`
+)
 
 /** A leveled Antigravity id names its effort, so no separate effort may override it (#45701). */
 export function isAntigravityLeveledModel(agent: string, modelId: string): boolean {

@@ -6,7 +6,6 @@ import {
   isHostClaudeAccount,
   projectDefaultClaudeAccountId
 } from '../../../../shared/claude-workspace-account'
-import type { TuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent'
 import type { ComposerClaudeAccountFieldProps } from './ComposerClaudeAccountField'
 
 export type ComposerClaudeAccount = {
@@ -20,7 +19,8 @@ export type ComposerClaudeAccount = {
 export function useComposerClaudeAccount(input: {
   workspace: ProspectiveWorkspace | undefined
   projectName: string
-  agent: TuiAgent | null
+  /** A custom agent's id too; only the provider's own agent has accounts here. */
+  agent: string | null
 }): ComposerClaudeAccount {
   const settings = useAppStore((s) => s.settings)
   const repoId = input.workspace?.repoId ?? null

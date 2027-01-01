@@ -3,6 +3,7 @@ import type { AgentType } from '../../../../../../shared/agent-status/contracts/
 import type { AgentJournalRenderItem } from '../../../../../../shared/agent-session/journal/agent-session-journal-types'
 import type { NativeChatMessage } from '../../../../../../shared/native-chat/native-chat-types'
 import type {
+  NativeChatFindHit,
   NativeChatFindInput,
   NativeChatFindResult
 } from '../../../../../../shared/native-chat/find/native-chat-session-find'
@@ -117,7 +118,10 @@ export function useTerminalNativeChatHostFind({
     if (!search) {
       return null
     }
-    const openAt = async (sequence: number, signal?: AbortSignal): Promise<boolean> => {
+    const openAt = async (
+      { sequence }: NativeChatFindHit,
+      signal?: AbortSignal
+    ): Promise<boolean> => {
       let unchanged = 0
       for (;;) {
         if (signal?.aborted) {

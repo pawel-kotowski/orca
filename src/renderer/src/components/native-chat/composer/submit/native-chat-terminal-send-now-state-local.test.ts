@@ -6,7 +6,7 @@ vi.mock('../../../../lib/keyboard/native-chat-shortcut', () => ({
 }))
 
 import { withNativeChatTerminalSendNow } from './native-chat-terminal-send-now-state'
-import type { NativeChatComposerSendState } from './native-chat-composer-send-state'
+import type { NativeChatComposerSendState } from './native-chat-terminal-send-now-state'
 
 const base: NativeChatComposerSendState = {
   sendBlockedReason: null,

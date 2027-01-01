@@ -230,15 +230,15 @@ export function useNativeChatPtyComposerSend(args: {
       let pendingId: string | undefined
       let pendingHandle: NativeChatSendHandle | null = null
       let writeRefused = false
-      const delivery = backendChatDelivery(target.ptyId, () =>
+      const backendDelivery = backendChatDelivery(target.ptyId, () =>
         Boolean(pendingId && args.optimisticSendOutcome)
       )
       // Observed writes report a refusal; a slash send has no pending row, so its outcome must.
       const sendOptions =
-        args.agent === 'claude' || classification !== 'chat' || delivery
+        args.agent === 'claude' || classification !== 'chat' || backendDelivery
           ? {
               ...launchSendOptions,
-              ...delivery,
+              ...backendDelivery,
               ...(sendNow && classification === 'chat'
                 ? { submitKey: CLAUDE_SEND_NOW_SUBMIT }
                 : {}),
@@ -251,7 +251,7 @@ export function useNativeChatPtyComposerSend(args: {
               },
               onWriteUnconfirmed: () => {
                 if (pendingId) {
-                  args.optimisticSendOutcome?.holdUnconfirmed(pendingId, Boolean(delivery))
+                  args.optimisticSendOutcome?.holdUnconfirmed(pendingId, Boolean(backendDelivery))
                 }
               }
             }
@@ -299,7 +299,7 @@ export function useNativeChatPtyComposerSend(args: {
               if (outcome === 'not-submitted') {
                 args.optimisticSendOutcome?.reject(id)
               } else if (outcome === 'uncertain') {
-                args.optimisticSendOutcome?.holdUnconfirmed(id, Boolean(delivery))
+                args.optimisticSendOutcome?.holdUnconfirmed(id, Boolean(backendDelivery))
               }
             })
           }

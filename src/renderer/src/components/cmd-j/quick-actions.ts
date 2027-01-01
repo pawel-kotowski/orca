@@ -149,7 +149,7 @@ export const getCmdJQuickActions = createLocalizedCatalog((): CmdJQuickAction[] 
       if (!worktreeId || gitGraphSupport(worktreeId) !== true) {
         return { status: 'unavailable', reason: 'loading' }
       }
-      await runInWorkspaceView(() => openGitGraph(worktreeId))
+      await runInWorkspaceView(() => void openGitGraph(worktreeId))
       return { status: 'ok' }
     }
   },

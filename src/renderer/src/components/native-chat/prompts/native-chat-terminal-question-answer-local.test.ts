@@ -29,7 +29,7 @@ function ask(question: string, onDismiss = vi.fn()) {
       send: {
         sendAnswer: () => ({ settleAfterMs: 0 }),
         sendRaw: () => {},
-        sendRawVerified: async () => true,
+        sendChoice: async () => true,
         cancelPending: () => {},
         cancelAsk: async () => true,
         cancel: () => {}

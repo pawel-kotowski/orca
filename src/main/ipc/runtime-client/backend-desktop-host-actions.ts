@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Why: upstream's file sits at the limit and the local build (local/orca-glass) adds a few lines here; it never goes upstream. */
 import { WSL_HOST_PUSH_CHANNELS } from '#shared/backend/backend-wsl-ipc-channels'
 import { routeWslHostSend } from './backend-host-signals'
 import {

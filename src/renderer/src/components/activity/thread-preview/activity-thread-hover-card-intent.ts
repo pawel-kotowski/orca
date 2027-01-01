@@ -91,7 +91,14 @@ export function useActivityThreadHoverCardIntent({
   const dismissedRef = useRef(false)
   // A card closed by a press or scroll doesn't make the next one open at once.
   const closesColdRef = useRef(false)
-  const latestRef = useRef({ open, onOpenChange, pointerOpenMode, enabled, restMs, opensFromLeftHalf })
+  const latestRef = useRef({
+    open,
+    onOpenChange,
+    pointerOpenMode,
+    enabled,
+    restMs,
+    opensFromLeftHalf
+  })
   useLayoutEffect(() => {
     latestRef.current = { open, onOpenChange, pointerOpenMode, enabled, restMs, opensFromLeftHalf }
   })
@@ -271,17 +278,18 @@ export function useActivityThreadHoverCardIntent({
         dismissForControl()
         return
       }
+      if (latestRef.current.opensFromLeftHalf) {
+        const rect = event.currentTarget.getBoundingClientRect()
+        if (event.clientX > rect.left + rect.width / 2) {
+          cancelPendingOpen()
+          return
+        }
+      }
       const { open, enabled } = latestRef.current
       if (!moved || !enabled || open || openTimersRef.current || dismissedRef.current) {
         return
       }
       triggerRef.current = event.currentTarget
-      if (latestRef.current.opensFromLeftHalf) {
-        const rect = event.currentTarget.getBoundingClientRect()
-        if (event.clientX > rect.left + rect.width / 2) {
-          return
-        }
-      }
       if (waitForHeldCard(card, openNow)) {
         return
       }
@@ -295,7 +303,7 @@ export function useActivityThreadHoverCardIntent({
         openOrWait()
       }
     },
-    [card, dismissForControl, dismissForPress, openNow, openOrWait]
+    [cancelPendingOpen, card, dismissForControl, dismissForPress, openNow, openOrWait]
   )
 
   const onPointerLeave = useCallback(

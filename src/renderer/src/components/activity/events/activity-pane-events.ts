@@ -76,7 +76,7 @@ export function buildPaneActivityEvents(args: PaneEventInputs): ActivityEvent[] 
   const entry = args.entry
   const state: ActivityEventState = isHistoricalActivityState(entry.state) ? entry.state : 'done'
   // A silent turn moves no clock: the card keeps the time of the last turn that was news.
-  const news = isQuietTurnEnd(entry) ? newestActivityHistoryEntries(entry.stateHistory, 1)[0] : null
+  const news = isQuietTurnEnd(entry) ? newestActivityHistoryEntries(entry.stateHistory)[0] : null
   const timestamp = news?.startedAt ?? entry.stateStartedAt
   const observedAt = news
     ? (news.observedAt ?? news.startedAt)
